@@ -276,6 +276,8 @@ async function boot() {
       game.gates.forEach((g) => { g.group.visible = false; });
       const sg = scene.getObjectByName('StartGate');
       if (sg) sg.visible = false;
+      if (rivals) rivals.setVisible(false);
+      if (minimap) minimap.show(false);
       game.hud.hideTitle();
       game.hud.show();
       game.hud.setCountdown(null);
