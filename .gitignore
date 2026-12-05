@@ -1,2 +1,18 @@
+# dependencies / local env
 node_modules/
+.env
+.env.*
+.venv-tts/
+.DS_Store
 dist/
+production/fal/
+
+# internal tool state
+.v2c/
+.video_agent/
+
+# heavy verification imagery (kept out of git; JSON evidence is committed)
+review/**/*.png
+review/**/*.jpg
+review/**/*.jpeg
+out/cmp/

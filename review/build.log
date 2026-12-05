@@ -1,0 +1,68 @@
+# Build / serve verification — Sandstone Rapids (static ES modules, no bundler)
+Date: 2026-11-11
+Runtime: Chrome 141 (headless, ANGLE Metal), Apple M3 Pro, macOS 15.5
+Server: python3 -m http.server 8123 --directory app
+
+HTTP checks (GET, expected 200):
+GET / -> 200
+GET /index.html -> 200
+GET /styles.css -> 200
+GET /src/main.js -> 200
+GET /src/world.js -> 200
+GET /src/game.js -> 200
+GET /src/boat.js -> 200
+GET /src/track.js -> 200
+GET /src/effects.js -> 200
+GET /src/audio.js -> 200
+GET /src/hud.js -> 200
+GET /src/quality.js -> 200
+GET /vendor/three.module.js -> 200
+GET /vendor/addons/loaders/GLTFLoader.js -> 200
+GET /vendor/addons/postprocessing/EffectComposer.js -> 200
+GET /vendor/addons/postprocessing/UnrealBloomPass.js -> 200
+GET /assets/boat.glb -> 200
+GET /assets/rocks.glb -> 200
+GET /assets/plants.glb -> 200
+GET /assets/voice/go.mp3 -> 200
+
+Asset sizes:
+  324K	app/assets/boat.glb
+  120K	app/assets/plants.glb
+   60K	app/assets/rocks.glb
+   12K	app/assets/voice/boost.mp3
+   12K	app/assets/voice/checkpoint.mp3
+  8.0K	app/assets/voice/count_1.mp3
+   12K	app/assets/voice/count_2.mp3
+   12K	app/assets/voice/count_3.mp3
+   12K	app/assets/voice/final_gate.mp3
+   12K	app/assets/voice/finish.mp3
+  8.0K	app/assets/voice/go.mp3
+   12K	app/assets/voice/newbest.mp3
+   12K	app/assets/voice/timeup.mp3
+
+Vendor: three.js r170 (npm three@0.170.0), MIT; addons used: GLTFLoader, BufferGeometryUtils, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, SMAAPass, OutputPass.
+Node syntax check:
+Static server only; no build step, no VITE_ secrets, no CDN requests at runtime.
+
+Update 2026-11-11 (boat v2 + weather):
+  boat.glb 1.1M	app/assets/boat.glb
+GET /src/weather.js -> 200
+GET /index.html?q=high&w=night -> 200
+GET /index.html?q=high&w=rain -> 200
+Weather presets served from app/src/weather.js; rain/thunder synthesised in WebAudio; no extra assets.
+
+Update 3 (painted assets + reference display):
+  224K	app/assets/reference-photo.jpg
+   64K	app/assets/painted/backdrop_sky.jpg
+  232K	app/assets/painted/cliff_left.png
+  204K	app/assets/painted/cliff_right.png
+   28K	app/assets/painted/foam.png
+  104K	app/assets/painted/foreground_left.png
+  124K	app/assets/painted/foreground_right.png
+  192K	app/assets/painted/matte_day.jpg
+  104K	app/assets/painted/sky_day.jpg
+   68K	app/assets/painted/water_day.jpg
+GET /assets/reference-photo.jpg -> 200
+GET /assets/painted/sky_day.jpg -> 200
+GET /assets/painted/matte_day.jpg -> 200
+GET /index.html?view=ref -> 200

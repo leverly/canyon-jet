@@ -1,115 +1,199 @@
 {
   "status": "ready",
-  "premise": "Arcade jet-boat race down a red sandstone canyon river: beat three rival boats to the lagoon while threading gates, collecting suns, hitting boost pads and ramps, and surviving the waterfall leap.",
+  "premise": "A third-person arcade jetboat race through red-rock canyon circuits. Four closed-loop tracks, 3 laps each, with six boats on the grid (player plus five AI rivals), a minimap and live positions. Per lap: four ordered checkpoints, then the start/finish line. Turquoise river, white water, orange jetboat, HUD timer / lap / position / score / speed, rock obstacles, boost, restart.",
   "actions": [
-    "Throttle (W/Up, RT, touch)",
-    "Brake/reverse (S/Down)",
-    "Steer (A/D, Left/Right, stick)",
-    "Boost (Space/Shift, A button) spends boost meter",
-    "Reset to course (R)",
-    "Pause (Esc/P)",
-    "Mute (M)",
-    "Toggle chase/cockpit camera (C)"
+    {
+      "input": "W / ArrowUp",
+      "effect": "throttle 0..1 with 1.2s ramp; held input persists until keyup"
+    },
+    {
+      "input": "S / ArrowDown",
+      "effect": "brake then reverse, capped at 25% of top speed"
+    },
+    {
+      "input": "A / D / ArrowLeft / ArrowRight",
+      "effect": "steer -1..1 with yaw rate scaled by speed; no steering while stopped"
+    },
+    {
+      "input": "Shift / Space",
+      "effect": "boost while nitro > 0: +45% top speed, 1.35x yaw authority, drains 34%/s, regenerates 9%/s off-boost"
+    },
+    {
+      "input": "R",
+      "effect": "restart run from the start gate; resets timer, score, nitro, checkpoints, particles, audio"
+    },
+    {
+      "input": "P / Escape",
+      "effect": "pause/unpause; simulation freezes, timer stops, audio ducks"
+    },
+    {
+      "input": "M",
+      "effect": "mute/unmute all audio; persists for the session only"
+    }
   ],
   "loop": {
-    "goal": "Finish the point-to-point canyon course in the best position and time with the highest score",
-    "success": "Cross the finish gate; result shows position, time, score and medal",
-    "failure_or_pressure": "Three AI rivals; rocks and walls cost speed and combo; missed gates add a time penalty; DNF if the clock exceeds the limit",
-    "restart": "Restart from results or pause menu fully resets race state, entities, effects, audio and input"
+    "goal": "Complete 3 laps on the chosen circuit. Each lap requires passing four ordered checkpoint gates, then crossing the start/finish line.",
+    "success": "Results screen with score, time left, laps 3/3, best lap and best score; best stored per circuit in localStorage.",
+    "failure_or_pressure": "Countdown budget = 3x the circuit's lap budget. Rock hits cost 1.6 s and most speed. Leaving the channel grinds speed away. Missing a checkpoint means turning back; crossing the line with fewer than four checkpoints does not count the lap.",
+    "restart": "Press R on the results screen or any time; the run rebuilds from the start line with all state, particles and audio reset. Pause menu also offers restart."
   },
   "mechanics": [
     {
-      "id": "drive",
-      "source": "authored",
-      "input": "throttle/steer",
-      "precondition": "race running",
-      "mutation": "fixed-step hull velocity/heading integration with lateral grip, river current",
-      "feedback": "bank, bow lift, spray, engine pitch, speed card",
-      "rejection": "ignored during countdown/pause/finish"
+      "id": "throttle",
+      "input": "W held",
+      "precondition": "running",
+      "state": "throttle ramps toward 1; forward speed integrates toward top speed * throttle with quadratic drag",
+      "feedback": "engine pitch rises, bow lifts, stern spray grows, speed panel ticks up",
+      "rejection": "none; throttle is analog and reversible"
     },
     {
-      "id": "gates",
-      "source": "authored",
-      "input": "pass between gate buoys",
-      "precondition": "gate is the next ordered gate",
-      "mutation": "next gate index +1, score +250*combo, combo +1",
-      "feedback": "chime, gate flash, popup",
-      "rejection": "passing outside marks the gate missed once: +3 s penalty, combo reset"
-    },
-    {
-      "id": "suns",
-      "source": "authored (emblem motif from HUD)",
-      "input": "touch sun pickup",
-      "precondition": "pickup id not yet collected",
-      "mutation": "score +100*combo, boost meter +8%",
-      "feedback": "chime, sparkle",
-      "rejection": "each id once per race"
+      "id": "steering",
+      "input": "A/D",
+      "precondition": "|speed| > 0.5 m/s",
+      "state": "yaw += steer * yawRate * speedFactor * dt; lateral slip decays velocity toward heading",
+      "feedback": "boat banks 4-9 degrees, camera lags laterally, wake curves",
+      "rejection": "no yaw when stopped; steering authority halves above 90% top speed"
     },
     {
       "id": "boost",
-      "source": "authored",
-      "input": "boost button",
-      "precondition": "meter > 0",
-      "mutation": "extra thrust and higher top speed while held; meter drains",
-      "feedback": "FOV kick, speed lines, whoosh",
-      "rejection": "no effect when empty"
+      "input": "Shift or Space",
+      "precondition": "nitro > 0.02 and running",
+      "state": "nitro -= 0.34*dt; top speed *= 1.45; emits plume; camera FOV +14",
+      "feedback": "white plume, rumble, speed panel flashes",
+      "rejection": "empty nitro disables boost until 0.15 regenerated, with a short HUD shake"
     },
     {
-      "id": "pads",
-      "source": "authored",
-      "input": "drive over boost pad",
-      "precondition": "not airborne",
-      "mutation": "timed surge, meter +20%",
-      "feedback": "whoosh, flash",
-      "rejection": "per-pad cooldown"
+      "id": "checkpoint",
+      "input": "cross gate plane between two buoys",
+      "precondition": "gate index == nextGate and |lateral offset| < gate half-width",
+      "state": "nextGate++, score += 1500 + timeBonus, timer += 4s, nitro += 0.25",
+      "feedback": "gate arch pulses, two-note chime, score chip ticks, checkpoint pips advance",
+      "rejection": "out-of-order or outside buoys: no score; HUD shows 'MISSED GATE' briefly; gate stays pending"
     },
     {
-      "id": "ramps and falls",
-      "source": "authored",
-      "input": "drive up a ramp or off the waterfall lip",
-      "precondition": "speed over ramp",
-      "mutation": "vertical velocity, airborne state, air-time score on landing",
-      "feedback": "camera lift, landing splash",
-      "rejection": "none"
+      "id": "rock-collision",
+      "input": "boat circle overlaps rock circle (swept at boosted speed)",
+      "precondition": "cooldown 0.6s per rock",
+      "state": "speed *= 0.28, timer -= 1.6s, camera shake 0.35s, heading nudged away from rock normal",
+      "feedback": "foam burst, low thud, red timer flash",
+      "rejection": "same rock cannot hit twice inside cooldown"
     },
     {
-      "id": "collisions",
-      "source": "authored",
-      "input": "contact with rock, bank or rival",
-      "precondition": "swept overlap",
-      "mutation": "velocity reflected/damped, combo reset on rock/bank",
-      "feedback": "scrape sound, shake, spray",
-      "rejection": "none"
+      "id": "bank-contact",
+      "input": "distance from river centreline exceeds half-width - 0.5m",
+      "precondition": "running",
+      "state": "lateral position clamped, speed *= 0.985 per frame while scraping, heading aligned to channel tangent",
+      "feedback": "spray along the hull, scrape rumble, camera roll",
+      "rejection": "boat cannot leave the channel; no clipping through walls"
     },
     {
-      "id": "recovery",
-      "source": "authored",
-      "input": "R or automatic when stuck > 2.5 s",
-      "precondition": "race running",
-      "mutation": "placed on centerline at last progress, speed zero, +2 s penalty",
-      "feedback": "fade",
-      "rejection": "cooldown 1 s"
+      "id": "finish",
+      "input": "cross finish gate after gate 8",
+      "precondition": "all 8 gates passed",
+      "state": "state -> finished; timer freezes; score += remaining seconds * 120",
+      "feedback": "checker arch flash, results card slides in, engine idles down",
+      "rejection": "finish gate is inert until gates are complete"
+    },
+    {
+      "id": "pause",
+      "input": "P or Escape or window blur",
+      "precondition": "running",
+      "state": "simulation dt = 0; input cleared; audio gain ducked",
+      "feedback": "pause card",
+      "rejection": "cannot pause on the results screen"
+    },
+    {
+      "id": "weather-grip",
+      "input": "weather selected at launch (day/night/rain)",
+      "precondition": "running",
+      "state": "rain multiplies lateral grip by 0.8; day/night use 1.0. Rain also lowers exposure and visibility but not top speed.",
+      "feedback": "rain streaks, darker water, fog, lightning flash and thunder; night nav lights/spotlight and gate lamps",
+      "rejection": "weather is fixed for a run; switching reloads the title screen"
     }
   ],
   "invariants": [
-    "Gates count only in order; each gate resolves exactly once (passed or missed)",
-    "Each sun pickup awards once per race",
-    "Score never decreases; combo resets on rock/bank hit or missed gate",
-    "Boat stays inside the river corridor at boosted speed (swept collision)",
-    "Progress is monotonic for finish detection; finish requires all gates resolved",
-    "Restart restores the exact initial state (deterministic sim: same inputs -> same result)",
-    "An autopilot using only the public input struct can finish the course"
+    "Checkpoints are strictly ordered; each increments nextGate exactly once (no double score on re-entry).",
+    "Collision uses swept circles at boosted speed; the boat never tunnels through a rock.",
+    "Speed readout is derived from simulation velocity each frame, never from input.",
+    "Timer never goes below 0; at 0 the run ends as 'time up' with the results card.",
+    "Restart clears checkpoints, score, timer, nitro, rock cooldowns, particles, camera shake and audio nodes.",
+    "Window blur and pause both clear held keys so the boat cannot accelerate unattended.",
+    "Three laps per race; each lap needs all four ordered checkpoints before the start/finish line counts.",
+    "Rocks are placed with a >= 5 m clear lane; verified for every circuit.",
+    "The boat follows the circuit elevation and pitches with its slope; the timer freezes while paused.",
+    "Six boats start in a grid with the player last; rank is ordered by (lap, progress from the finish line)."
   ],
   "levels": [
     {
-      "id": "red-river",
-      "source": "app/src/game/course.ts",
-      "description": "~2.4 km point-to-point river: start basin, S-bends, rapids with rocks, narrow gorge, ramp, waterfall drop, lagoon finish"
+      "id": "redstone",
+      "name": "Redstone Loop",
+      "length_m": 1193,
+      "width_m": "16-34",
+      "laps": 3,
+      "checkpoints_per_lap": 4,
+      "elevation_m": "-5 to +10",
+      "difficulty": "balanced",
+      "spawn": "start line at t=0.022, loop forward",
+      "goal": "cross the start/finish line 3 times with 4/4 checkpoints each lap",
+      "authored": true,
+      "weather": "day | night | rain presets; same course geometry",
+      "field_size": 6,
+      "rivals": 5
+    },
+    {
+      "id": "granite",
+      "name": "Granite Narrows",
+      "length_m": 1089,
+      "width_m": "12.5-29 (half-width 6.2 min)",
+      "laps": 3,
+      "checkpoints_per_lap": 4,
+      "elevation_m": "-4 to +14",
+      "difficulty": "technical",
+      "spawn": "start line at t=0.022, loop forward",
+      "goal": "cross the start/finish line 3 times with 4/4 checkpoints each lap",
+      "authored": true,
+      "weather": "day | night | rain presets; same course geometry",
+      "field_size": 6,
+      "rivals": 5
+    },
+    {
+      "id": "ember",
+      "name": "Ember Basin",
+      "length_m": 1380,
+      "width_m": "19-43",
+      "laps": 3,
+      "checkpoints_per_lap": 4,
+      "elevation_m": "-5 to +8",
+      "difficulty": "fast",
+      "spawn": "start line at t=0.022, loop forward",
+      "goal": "cross the start/finish line 3 times with 4/4 checkpoints each lap",
+      "authored": true,
+      "weather": "day | night | rain presets; same course geometry",
+      "field_size": 6,
+      "rivals": 5
+    },
+    {
+      "id": "serpent",
+      "name": "Serpent Coil",
+      "length_m": 1219,
+      "width_m": "12.5-32",
+      "laps": 3,
+      "checkpoints_per_lap": 4,
+      "elevation_m": "-8 to +14",
+      "difficulty": "expert",
+      "spawn": "start line at t=0.022, loop forward",
+      "goal": "cross the start/finish line 3 times with 4/4 checkpoints each lap",
+      "authored": true,
+      "weather": "day | night | rain presets; same course geometry",
+      "field_size": 6,
+      "rivals": 5
     }
   ],
   "assumptions": [
-    "A single still cannot show rules; all mechanics are authored",
-    "Timer in reference is treated as elapsed race time",
-    "Score in reference motivates pickups/gates/combo"
+    "The still shows one straight; the four closed circuits, their elevation, gorges and obstacle placement are invented to make playable 3-lap races.",
+    "Riders are stylised low-poly characters seen from behind; no facial detail is required by the chase camera.",
+    "Audio is synthesised with WebAudio (engine, water, chimes) because no audio reference was supplied.",
+    "Target: desktop Chrome/Safari at 1280x720 and up, keyboard input, 60 fps on integrated GPU. Touch controls are out of scope for this build.",
+    "Weather lighting/particles and the luxury interior are authored; the reference still cannot govern night or rain."
   ]
 }

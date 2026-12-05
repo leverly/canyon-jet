@@ -1,0 +1,153 @@
+{
+  "reference": "/Users/sunzhidong/Desktop/thinking/english/jetboat-canyon/references/ref-001-image-186b8e6ee3f71a2ac1b1bb27007e0d23.png",
+  "implementation": "/Users/sunzhidong/Desktop/thinking/english/jetboat-canyon/review/ref-match-14.png",
+  "size": [
+    1150,
+    648
+  ],
+  "scores": {
+    "palette": 0.5025,
+    "regions": 0.772,
+    "composition": 0.6929,
+    "hud": 0.5263
+  },
+  "composite": 63.4,
+  "weights": {
+    "palette": 0.32,
+    "regions": 0.28,
+    "composition": 0.28,
+    "hud": 0.12
+  },
+  "palette_bins": 6,
+  "regions": [
+    {
+      "name": "sky",
+      "sim": 0.7205,
+      "delta_e": 13.97,
+      "ref_rgb": [
+        110.8,
+        150.9,
+        196.4
+      ],
+      "shot_rgb": [
+        102.3,
+        138.5,
+        162.3
+      ]
+    },
+    {
+      "name": "left cliff",
+      "sim": 0.849,
+      "delta_e": 7.55,
+      "ref_rgb": [
+        83.7,
+        70.7,
+        59.8
+      ],
+      "shot_rgb": [
+        65.0,
+        61.2,
+        58.3
+      ]
+    },
+    {
+      "name": "right cliff",
+      "sim": 0.839,
+      "delta_e": 8.05,
+      "ref_rgb": [
+        91.5,
+        62.9,
+        51.9
+      ],
+      "shot_rgb": [
+        87.6,
+        73.2,
+        66.9
+      ]
+    },
+    {
+      "name": "water",
+      "sim": 0.7475,
+      "delta_e": 12.62,
+      "ref_rgb": [
+        131.3,
+        154.4,
+        154.0
+      ],
+      "shot_rgb": [
+        173.3,
+        179.5,
+        181.9
+      ]
+    },
+    {
+      "name": "subject",
+      "sim": 0.7041,
+      "delta_e": 14.8,
+      "ref_rgb": [
+        139.3,
+        122.4,
+        115.0
+      ],
+      "shot_rgb": [
+        148.3,
+        152.0,
+        153.4
+      ]
+    }
+  ],
+  "composition": {
+    "masks": [
+      {
+        "name": "sky",
+        "ref": 0.3056,
+        "shot": 0.2772
+      },
+      {
+        "name": "water",
+        "ref": 0.2007,
+        "shot": 0.3454
+      }
+    ],
+    "subject": [
+      {
+        "ref": 0.45,
+        "shot": 0.4686
+      },
+      {
+        "ref": 0.24,
+        "shot": 0.2368
+      },
+      {
+        "ref": 0.81,
+        "shot": 0.7285
+      }
+    ]
+  },
+  "largest_weighted_gaps": [
+    {
+      "dimension": "palette",
+      "weighted_loss": 0.1592,
+      "score": 0.5025
+    },
+    {
+      "dimension": "composition",
+      "weighted_loss": 0.086,
+      "score": 0.6929
+    },
+    {
+      "dimension": "regions",
+      "weighted_loss": 0.0638,
+      "score": 0.772
+    },
+    {
+      "dimension": "hud",
+      "weighted_loss": 0.0568,
+      "score": 0.5263
+    }
+  ],
+  "diagnostic": {
+    "blurred_ssim": 0.5178
+  },
+  "note": "Art-direction composite; not pixel identity. Fix the first weighted gap, re-capture at the same camera state, and keep the config fixed."
+}

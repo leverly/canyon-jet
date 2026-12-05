@@ -1,0 +1,24 @@
+const puppeteer=require('puppeteer-core');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ const b=await puppeteer.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:'new',args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist','--window-size=1280,760','--hide-scrollbars','--mute-audio']});
+ const p=await b.newPage(); await p.setViewport({width:1280,height:720});
+ await p.goto('http://127.0.0.1:8123/index.html?q=high',{waitUntil:'networkidle0'});
+ await p.waitForFunction('window.__boot&&window.__boot.ready===true',{timeout:90000});
+ await p.evaluate(()=>{window.__game.game.begin();});
+ await p.waitForFunction('window.__game.snapshot().mode==="running"',{timeout:20000});
+ const h0=(await p.evaluate(()=>window.__game.snapshot())).heading;
+ await p.keyboard.down('KeyW');
+ await p.keyboard.down('KeyD');
+ await wait(1400);
+ const sD=await p.evaluate(()=>window.__game.snapshot());
+ await p.screenshot({path:'review/steer-right.png'});
+ await p.keyboard.up('KeyD');
+ await p.keyboard.down('KeyA');
+ await wait(2200);
+ const sA=await p.evaluate(()=>window.__game.snapshot());
+ await p.keyboard.up('KeyA');
+ await p.keyboard.up('KeyW');
+ console.log(JSON.stringify({h0, afterD:sD.heading, afterA:sA.heading, dHeadingD:sD.heading-h0, dHeadingA:sA.heading-sD.heading, speed:sA.speedKmh},null,2));
+ await b.close();
+})();

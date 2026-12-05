@@ -1,0 +1,15 @@
+[
+  {"role":"sky zenile","uv":[0.44,0.08],"radius":6,"reference_id":"ref-001"},
+  {"role":"sky horizon haze","uv":[0.62,0.30],"radius":5,"reference_id":"ref-001"},
+  {"role":"rock lit","uv":[0.14,0.30],"radius":6,"reference_id":"ref-001"},
+  {"role":"rock deep shadow","uv":[0.86,0.18],"radius":5,"reference_id":"ref-001"},
+  {"role":"water shallow turquoise","uv":[0.68,0.55],"radius":5,"reference_id":"ref-001"},
+  {"role":"water deep teal","uv":[0.60,0.72],"radius":6,"reference_id":"ref-001"},
+  {"role":"foam white","uv":[0.76,0.66],"radius":3,"reference_id":"ref-001"},
+  {"role":"boat orange","uv":[0.46,0.52],"radius":4,"reference_id":"ref-001"},
+  {"role":"boat navy trim","uv":[0.405,0.545],"radius":2,"reference_id":"ref-001"},
+  {"role":"foliage green","uv":[0.06,0.78],"radius":5,"reference_id":"ref-001"},
+  {"role":"flower pink","uv":[0.145,0.56],"radius":3,"reference_id":"ref-001"},
+  {"role":"hud panel dark","uv":[0.875,0.13],"radius":4,"reference_id":"ref-001"},
+  {"role":"hud sun disc","uv":[0.063,0.095],"radius":3,"reference_id":"ref-001"}
+]

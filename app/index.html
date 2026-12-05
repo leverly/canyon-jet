@@ -2,64 +2,176 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2715%27 fill=%27%2317404a%27/%3E%3Ccircle cx=%2716%27 cy=%2714%27 r=%277%27 fill=%27%23f8d84a%27/%3E%3Cpath d=%27M4 20q4-3 8 0t8 0 8 0v8H4z%27 fill=%27%23f4f7f2%27/%3E%3C/svg%3E" />
-<title>Canyon Jet · 红河峡谷喷射艇</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Sandstone Rapids — Canyon Jetboat</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230e3b3f'/%3E%3Ccircle cx='16' cy='12' r='5' fill='%23f3e3b4'/%3E%3Cpath d='M7 21q3-2 5 0t5 0 5 0 3 0' stroke='%238fe0d0' fill='none' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/"
+  }
+}
+</script>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="speedlines"></div>
-<div id="hud" class="hidden">
-  <div id="emblem">
-    <svg viewBox="0 0 120 130" aria-hidden="true">
-      <defs><clipPath id="sunclip"><rect x="0" y="0" width="120" height="66"/></clipPath></defs>
-      <circle cx="60" cy="65" r="55" fill="#17404a" stroke="#a9c0c2" stroke-width="3"/>
-      <circle cx="60" cy="65" r="49" fill="none" stroke="#0f2d35" stroke-width="2"/>
-      <g clip-path="url(#sunclip)">
-        <circle cx="60" cy="62" r="21" fill="#f8d84a"/>
-        <g fill="#f8d84a">
-          <path d="M60 22l4 12h-8z"/><path d="M33 33l11 8-6 5z"/><path d="M87 33l-5 13-6-5z"/>
-          <path d="M22 57l13 0-2 7z"/><path d="M98 57l-11 7-2-7z"/><path d="M45 25l7 11-7 3z"/><path d="M75 25l0 14-7-3z"/>
+<canvas id="c"></canvas>
+<div class="grade"></div>
+<div id="flash"></div>
+<img id="keyart" src="./assets/reference-photo.jpg" alt="Reference key art" />
+<div class="keyart-badge" id="keyart-badge">REFERENCE KEY ART · 1150×648</div>
+
+<div id="hud" class="hud hidden">
+  <div class="hud-left">
+    <div class="sun-badge" aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="46" fill="#0e3b3f" fill-opacity="0.88" stroke="#8fe0d0" stroke-width="2.2"/>
+        <circle cx="50" cy="50" r="38" fill="none" stroke="#8fe0d0" stroke-opacity="0.35" stroke-width="1"/>
+        <circle cx="50" cy="34" r="11" fill="#f3e3b4"/>
+        <g stroke="#f3e3b4" stroke-width="2.6" stroke-linecap="round">
+          <line x1="50" y1="14" x2="50" y2="19"/>
+          <line x1="29" y1="21" x2="33" y2="25"/>
+          <line x1="71" y1="21" x2="67" y2="25"/>
+          <line x1="24" y1="40" x2="29" y2="40"/>
+          <line x1="76" y1="40" x2="71" y2="40"/>
         </g>
-      </g>
-      <g fill="none" stroke="#f4f7f2" stroke-width="5" stroke-linecap="round">
-        <path d="M24 70q9-7 18 0t18 0 18 0 18 0"/><path d="M28 82q8-6 16 0t16 0 16 0 16 0"/><path d="M36 94q6-5 12 0t12 0 12 0 12 0"/>
-      </g>
-      <path d="M60 14l-6-9h12z" fill="#e8f0ee"/><path d="M60 116l-6 9h12z" fill="#e8f0ee"/>
-    </svg>
-    <div id="timer">0:00</div>
-  </div>
-  <div id="score"><span class="lbl">SCORE</span><span id="scoreVal">0</span></div>
-  <div id="combo">x1</div>
-  <div id="speed"><div class="in"><span class="lbl">SPEED</span><span id="speedVal">0</span><span class="unit">KM/H</span></div></div>
-  <div id="boost"><span>BOOST</span><div class="bar"><i id="boostFill"></i></div></div>
-  <div id="pos"><b id="posVal">4</b><small>/4</small><span id="gateVal">GATE 0/19</span></div>
-  <div id="progress"><i></i><b class="d r1"></b><b class="d r2"></b><b class="d r3"></b><b class="d me"></b></div>
-  <div id="center"></div>
-  <div id="popups"></div>
-  <div id="warn"></div>
-</div>
-<div id="touch" class="hidden">
-  <button data-k="left">◀</button><button data-k="right">▶</button>
-  <button data-k="brake" class="r2">刹</button><button data-k="boost" class="r1">BOOST</button>
-</div>
-<div id="corner"><button id="btnMute" title="静音 (M)">♪</button><button id="btnPause" title="暂停 (Esc)">Ⅱ</button></div>
-<div id="menu" class="overlay">
-  <div class="card">
-    <h1>CANYON <em>JET</em></h1>
-    <h2>红河峡谷 · 喷射艇竞速</h2>
-    <p class="tag">穿过检查门，收集太阳币，飞越瀑布，抢在三位对手之前冲进泻湖。</p>
-    <button id="btnStart" class="big">开始比赛</button>
-    <div class="keys">
-      <span><kbd>W</kbd>/<kbd>↑</kbd> 油门</span><span><kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> 转向</span><span><kbd>S</kbd>/<kbd>↓</kbd> 刹车</span>
-      <span><kbd>空格</kbd> 加速</span><span><kbd>R</kbd> 复位</span><span><kbd>C</kbd> 视角</span><span><kbd>Esc</kbd> 暂停</span><span><kbd>M</kbd> 静音</span>
+        <g fill="none" stroke="#f3e3b4" stroke-width="2.8" stroke-linecap="round">
+          <path d="M28 55 q6 -5 12 0 t12 0 t12 0 t8 0"/>
+          <path d="M28 65 q6 -5 12 0 t12 0 t12 0 t8 0" stroke-opacity="0.75"/>
+          <path d="M32 75 q6 -5 12 0 t12 0 t8 0" stroke-opacity="0.5"/>
+        </g>
+      </svg>
     </div>
-    <div class="row"><label>画质</label><div id="quality"><button data-q="0">低</button><button data-q="1">中</button><button data-q="2">高</button></div><span id="best"></span></div>
+    <div class="timer-pill"><span class="label">TIME</span><span id="timer">2:00</span></div>
+    <div class="lap-pill"><span class="label">LAP</span><span id="lap">1 / 3</span></div>
+    <div class="pos-pill" id="pos"><b>6</b><i>/6</i></div>
+    <div class="score-chip">
+      <span class="label">SCORE</span>
+      <span id="score">0</span>
+      <div id="pips" class="pips"></div>
+    </div>
+  </div>
+
+  <div class="hud-right">
+    <div class="speed-panel">
+      <span class="label">SPEED</span>
+      <span id="speed">0</span>
+      <span class="unit">KM/H</span>
+      <svg class="boost-arc" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="26" class="arc-track"/>
+        <circle id="boost-arc" cx="32" cy="32" r="26" class="arc-fill"/>
+      </svg>
+      <span class="boost-label">BOOST</span>
+    </div>
+    <button id="mute" class="mute" type="button" aria-label="Toggle sound">SOUND ON</button>
+  </div>
+
+  <div class="minimap-panel" id="minimap-panel">
+    <div class="minimap-head">
+      <span class="label">TRACK MAP</span>
+      <span id="minimap-rank"><b>6</b><span>/6</span></span>
+    </div>
+    <div class="minimap-disc">
+      <canvas id="minimap" width="236" height="236"></canvas>
+    </div>
+    <div class="minimap-foot">
+      <span id="minimap-gap">LEADER</span>
+      <span class="mm-live"><i></i>LIVE</span>
+    </div>
+    <ol id="board" class="board"></ol>
+  </div>
+
+  <div class="hint">
+    <b>W</b> 油门 <b>S</b> 刹车 <b>A</b>/<b>D</b> 转向 <b>SHIFT</b> 氮气
+    <span class="sep">·</span> <b>P</b> 暂停 <b>R</b> 重开 <b>M</b> 静音
+  </div>
+  <div id="toast" class="toast"></div>
+  <div id="countdown" class="countdown hidden">3</div>
+</div>
+
+<div id="loading" class="overlay">
+  <div class="load-card">
+    <div class="load-title">SANDSTONE RAPIDS</div>
+    <div class="load-sub">正在搭建峡谷赛道…</div>
+    <div class="load-track"><div id="load-bar" class="load-bar"></div></div>
+    <div id="load-status" class="load-status">loading boat, rock kit, vegetation</div>
   </div>
 </div>
-<div id="pause" class="overlay hidden"><div class="card small"><h1>暂停</h1><button id="btnResume" class="big">继续</button><button id="btnRestart2">重新开始</button><button id="btnMenu2">返回标题</button></div></div>
-<div id="results" class="overlay hidden"><div class="card"><h1 id="resTitle">FINISH</h1><div id="resMedal"></div><table id="resTable"></table><button id="btnRestart" class="big">再来一局</button><button id="btnMenu">返回标题</button></div></div>
-<div id="loading">LOADING…</div>
-<script type="module" src="/src/main.ts"></script>
+
+<div id="title" class="overlay hidden">
+  <div class="title-card">
+    <div class="eyebrow">CANYON JETBOAT · 3-LAP CIRCUIT</div>
+    <h1>SANDSTONE<br/><span>RAPIDS</span></h1>
+    <p class="lede">环形峡谷赛道，<b>六条船</b>同场，<b>三圈</b>定胜负 —— 每条都有窄峡、爬坡和发卡弯。小地图上盯住五个对手。</p>
+    <div class="track-grid" id="track-grid"></div>
+    <div class="controls-grid compact">
+      <div><b>W / ↑</b><span>油门</span></div>
+      <div><b>S / ↓</b><span>刹车</span></div>
+      <div><b>A D / ← →</b><span>转向</span></div>
+      <div><b>SHIFT</b><span>氮气</span></div>
+      <div><b>P / ESC</b><span>暂停</span></div>
+      <div><b>R</b><span>重开</span></div>
+    </div>
+    <button id="start-btn" class="primary" type="button">开始比赛 <span>ENTER</span></button>
+    <div class="title-footer">
+      <div class="quality-row weather-row">
+        <span>天气</span>
+        <button type="button" data-w="day">DAY</button>
+        <button type="button" data-w="night">NIGHT</button>
+        <button type="button" data-w="rain">RAIN</button>
+      </div>
+      <div class="quality-row">
+        <span>画质</span>
+        <button type="button" data-q="low">LOW</button>
+        <button type="button" data-q="medium">MED</button>
+        <button type="button" data-q="high">HIGH</button>
+      </div>
+      <button id="ref-btn" class="ref-link" type="button">参考原图</button>
+    </div>
+    <div id="best-line" class="best-line"></div>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="pause-card">
+    <div class="eyebrow">PAUSED</div>
+    <h2>暂停</h2>
+    <p>水流会等你。</p>
+    <button id="resume-btn" class="primary" type="button">继续 <span>P</span></button>
+    <button id="restart-btn" class="ghost" type="button">重新开始 <span>R</span></button>
+  </div>
+</div>
+
+<div id="ref-viewer" class="overlay hidden">
+  <div class="ref-frame">
+    <img src="./assets/reference-photo.jpg" alt="Reference photo" />
+    <div class="ref-caption">
+      <b>REFERENCE PHOTO</b>
+      <span>1150×648 原图，像素一致率 100%（展示视图，不参与玩法）。游戏主体是实时 3D 复刻。</span>
+    </div>
+    <button id="ref-close" class="primary" type="button">返回 <span>ESC</span></button>
+  </div>
+</div>
+
+<div id="results" class="overlay hidden">
+  <div class="results-card">
+    <div id="res-eyebrow" class="eyebrow">RUN COMPLETE</div>
+    <h2 id="res-title">FINISH</h2>
+    <div class="stats">
+      <div class="stat-place"><span class="k">POSITION</span><span id="res-place" class="v">—</span></div>
+      <div><span class="k">SCORE</span><span id="res-score" class="v">0</span></div>
+      <div><span class="k">TIME LEFT</span><span id="res-time" class="v">0:00</span></div>
+      <div><span class="k">LAPS</span><span id="res-laps" class="v">0 / 3</span></div>
+      <div><span class="k">BEST LAP</span><span id="res-lapbest" class="v">—</span></div>
+      <div><span class="k">CHECKPOINTS</span><span id="res-gates" class="v">0 / 12</span></div>
+      <div><span class="k">BEST SCORE</span><span id="res-best" class="v">0</span></div>
+    </div>
+    <div id="res-note" class="res-note"></div>
+    <button id="again-btn" class="primary" type="button">再跑一次 <span>R</span></button>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,158 @@
+[
+  {
+    "role": "sky zenile",
+    "hex": "#518dd2",
+    "uv": [
+      0.44,
+      0.08
+    ],
+    "sample_radius_px": 6,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "sky horizon haze",
+    "hex": "#76b7e3",
+    "uv": [
+      0.62,
+      0.3
+    ],
+    "sample_radius_px": 5,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "rock lit",
+    "hex": "#5a2c2a",
+    "uv": [
+      0.14,
+      0.3
+    ],
+    "sample_radius_px": 6,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "rock deep shadow",
+    "hex": "#3b3914",
+    "uv": [
+      0.86,
+      0.18
+    ],
+    "sample_radius_px": 5,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "water shallow turquoise",
+    "hex": "#9fc1c7",
+    "uv": [
+      0.68,
+      0.55
+    ],
+    "sample_radius_px": 5,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "water deep teal",
+    "hex": "#a2cfc8",
+    "uv": [
+      0.6,
+      0.72
+    ],
+    "sample_radius_px": 6,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "foam white",
+    "hex": "#ada464",
+    "uv": [
+      0.76,
+      0.66
+    ],
+    "sample_radius_px": 3,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "boat orange",
+    "hex": "#443127",
+    "uv": [
+      0.46,
+      0.52
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "boat navy trim",
+    "hex": "#923c20",
+    "uv": [
+      0.405,
+      0.545
+    ],
+    "sample_radius_px": 2,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "foliage green",
+    "hex": "#b5aaa5",
+    "uv": [
+      0.06,
+      0.78
+    ],
+    "sample_radius_px": 5,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "flower pink",
+    "hex": "#2c2f1f",
+    "uv": [
+      0.145,
+      0.56
+    ],
+    "sample_radius_px": 3,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "hud panel dark",
+    "hex": "#451a15",
+    "uv": [
+      0.875,
+      0.13
+    ],
+    "sample_radius_px": 4,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  },
+  {
+    "role": "hud sun disc",
+    "hex": "#a9a65e",
+    "uv": [
+      0.063,
+      0.095
+    ],
+    "sample_radius_px": 3,
+    "source_sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
+    "reference_id": "ref-001",
+    "note": "Median encoded RGB; review ICC/color interpretation before locking."
+  }
+]

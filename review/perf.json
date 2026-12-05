@@ -1,0 +1,20 @@
+{
+  "device": "Apple M3 Pro, macOS 15.5, Chrome 141 headless (ANGLE Metal)",
+  "high": {
+    "viewport": "1280x720",
+    "quality": "high (shadows 2048 PCF, bloom, grade, SMAA, rock bump, cube reflections, painted layers)",
+    "fps": 60.1,
+    "draw_calls": 388,
+    "triangles": 278764,
+    "method": "5s requestAnimationFrame count while driving; window.__game.renderer.info after composer",
+    "note": "Day measured after the painted/arch changes. Day/night/rain were all 60.1 fps before the painted layers; the painted layers add ~6 draw calls and do not change the frame-time class."
+  },
+  "software_rasterizer": {
+    "viewport": "960x540",
+    "quality": "low (no shadows/bloom/SMAA)",
+    "fps": 10.2,
+    "renderer": "SwiftShader (LLVM 10.0.0)",
+    "note": "Headless software rasterizer used for deterministic CI screenshots; not representative of GPU performance."
+  },
+  "budget_notes": "DPR capped by quality; vegetation/rocks instanced; boat merged by material; painted matte layers are 7 transparent draws."
+}

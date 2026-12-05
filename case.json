@@ -1,24 +1,28 @@
 {
   "schema_version": 1,
-  "title": "Canyon Jet: Red River Rush",
+  "title": "jetboat-canyon",
   "engine": "threejs",
-  "brief": "参考这个图片画面，开发一个赛艇3A游戏大作 (jet-boat racing game matching this reference frame)",
+  "brief": "A third-person arcade jetboat race through a red-rock canyon: turquoise river, white water, orange jetboat with two riders, HUD timer / score / speed. 84-second time attack along a winding river, ordered checkpoint gates, rock obstacles, boost, restart.",
   "references": [
     {
       "id": "ref-001",
       "kind": "image",
       "priority": 1,
-      "role": "gameplay frame (single still)",
+      "role": "appearance, identity, materials, lighting, camera, UI, motion feel",
       "authority": [
-        "style",
+        "appearance",
         "identity",
-        "ui"
+        "materials",
+        "lighting",
+        "camera",
+        "ui",
+        "motion-feel"
       ],
-      "notes": "Only reference. Governs appearance, boat/crew identity, camera framing and HUD family. Mechanics, motion, level layout and audio are unobserved and authored. Same picture as the bundled Jungle Jetboat Jump example reference of the skill repo; that example code/assets are NOT reused.",
-      "source": "image.png",
-      "path": "references/ref-001-image.png",
+      "notes": "Single 1150x648 still. Rules, course layout, checkpoint count and boost economy are authored and labelled in style.json/game.json.",
+      "source": "image-186b8e6ee3f71a2ac1b1bb27007e0d23.png",
+      "path": "references/ref-001-image-186b8e6ee3f71a2ac1b1bb27007e0d23.png",
       "sha256": "f47c2c55ababd9f2d5f91a126f38fdf64f838eca858b023db7b72ddd38fd8775",
-      "inspection": "viewed full frame + focal crops (boat, left HUD, speed card, right cliff); palette sampled"
+      "inspection": "uninspected"
     }
   ],
   "generation": {
@@ -26,7 +30,6 @@
     "budget_usd": 0
   },
   "notes": [
-    "No fal credentials; generation disabled. All assets procedural (geometry, shaders, canvas textures, WebAudio).",
-    "\"3A\" in the brief is treated as a quality ambition: polished look + complete race loop within a browser Three.js scope."
+    "Blender-authored hero boat, rock kit and vegetation; Three.js r170 vendored; procedural water/sky/rock materials; edge-tts announcer."
   ]
 }

@@ -1,125 +1,199 @@
 {
   "items": [
     {
+      "id": "ref-001",
+      "kind": "reference",
+      "references": [
+        "ref-001"
+      ],
+      "status": "accepted",
+      "runtime_path": "references/ref-001-image-186b8e6ee3f71a2ac1b1bb27007e0d23.png",
+      "notes": "Preserved original; identity anchor."
+    },
+    {
       "id": "hero-boat",
-      "description": "Orange jet boat with two crew",
+      "kind": "model",
       "references": [
         "ref-001"
       ],
-      "representation": "procedural mesh (authored hull stations + primitives, vertex colours)",
       "status": "accepted",
-      "runtime_path": "app/src/world/boat.ts",
-      "provenance": "Written for this project; no generated or third-party art. Identity from ref-001: orange hull, blue trim, grey stern housing, JET badge, grab rails; port crew brown spiky hair, starboard blond; yellow vests. Simplified, toy-like proportions; no sculpted faces."
+      "runtime_path": "app/assets/boat.glb",
+      "provenance": "production/blender/build_boat.py (v2); v1 preserved as build_boat_v1.py",
+      "notes": "6.1m luxury sport jetboat model scaled to 5.2m at runtime: orange gelcoat with clearcoat, white sheer stripe, navy boot stripe, chrome rub rail, teak cockpit sole and swim platform, cream leather seats with navy piping and stitch dashes, carbon console with twin emissive displays, chrome wheel/throttle/compass, bow rails, grab rails, cleats, cup holders, LED strips, nav lights, jet nozzle, boarding ladder, two sunglassed riders in mustard vests. The reference-mismatching chrome sport arch was removed for silhouette match (arch version preserved as build_boat_with_arch.py). 228 objects / 28 materials, merged by material at runtime."
     },
     {
-      "id": "rival-boats",
-      "description": "Three rival boats",
+      "id": "crew",
+      "kind": "model",
       "references": [
         "ref-001"
       ],
-      "representation": "same builder, recoloured (white/red, blue/white, purple/yellow)",
       "status": "accepted",
-      "runtime_path": "app/src/world/boat.ts",
-      "provenance": "Written for this project; no generated or third-party art. Authored. Never orange so the hero stays the warm focal accent."
+      "runtime_path": "app/assets/boat.glb",
+      "provenance": "production/blender/build_boat.py",
+      "notes": "Two seated riders with wetsuits, mustard vests, hair and sunglasses; rigid meshes baked into boat.glb."
     },
     {
-      "id": "canyon",
-      "description": "Stratified sandstone canyon walls, plateau, headwall, far mesas",
+      "id": "rock-kit",
+      "kind": "model",
       "references": [
         "ref-001"
       ],
-      "representation": "procedural terrace mesh + strata/joint shader",
       "status": "accepted",
-      "runtime_path": "app/src/world/terrain.ts",
-      "provenance": "Written for this project; no generated or third-party art. Palette and blocky terraces from ref-001; layout authored."
+      "runtime_path": "app/assets/rocks.glb",
+      "provenance": "production/blender/build_nature.py",
+      "notes": "Five noise-displaced flat-shaded variants with COLOR_0 strata; instanced, colliders derived from bounding radius; contact-shadow decals on water."
     },
     {
-      "id": "water",
-      "description": "Turquoise river, shore foam, rapids, falls, hull churn",
+      "id": "bank-plants",
+      "kind": "model",
       "references": [
         "ref-001"
       ],
-      "representation": "ribbon mesh + shader on a generated tileable height/gradient texture",
       "status": "accepted",
-      "runtime_path": "app/src/world/water.ts",
-      "provenance": "Written for this project; no generated or third-party art. Colour roles from ref-001."
+      "runtime_path": "app/assets/plants.glb",
+      "provenance": "production/blender/build_nature.py",
+      "notes": "Palm, fern bush and pink flower bush roots baked to one vertex-coloured geometry each, instanced 46/140/110 with wind sway in the vertex shader."
     },
     {
-      "id": "spray",
-      "description": "Hull spray sheets, droplets, wake ribbon, waterfall mist",
+      "id": "canyon-walls",
+      "kind": "procedural-mesh",
       "references": [
         "ref-001"
       ],
-      "representation": "authored sheet geometry + noise-torn shader; CPU particles; trail mesh",
       "status": "accepted",
-      "runtime_path": "app/src/world/fx.ts",
-      "provenance": "Written for this project; no generated or third-party art. Shape authored; reference spray is larger and more curled."
+      "runtime_path": "app/src/world.js",
+      "notes": "8-row lofted cliffs along the track, vertex-colour strata, procedural bump/cracks via onBeforeCompile."
     },
     {
-      "id": "foliage",
-      "description": "Broad-leaf plants, ferns, pink flower bushes, flat-crowned trees, vines, boulders",
+      "id": "water-shader",
+      "kind": "material",
       "references": [
         "ref-001"
       ],
-      "representation": "procedural instanced geometry",
       "status": "accepted",
-      "runtime_path": "app/src/world/props.ts",
-      "provenance": "Written for this project; no generated or third-party art. Vocabulary from ref-001 banks."
+      "runtime_path": "app/src/world.js",
+      "notes": "Linear HDR shader: depth gradient, sun sparkle, bank foam, wake mask, CubeCamera reflection with Fresnel. Not hardware ray tracing."
     },
     {
-      "id": "course-objects",
-      "description": "Gates, sun pickups, boost pads, ramps, finish arch, rock foam collars",
+      "id": "sky-shader",
+      "kind": "material",
       "references": [
         "ref-001"
       ],
-      "representation": "procedural geometry, canvas textures, shader",
       "status": "accepted",
-      "runtime_path": "app/src/world/props.ts",
-      "provenance": "Written for this project; no generated or third-party art. Authored; sun pickup echoes the HUD emblem."
-    },
-    {
-      "id": "sky",
-      "description": "Gradient sky, sun glow, cumulus sprites",
-      "references": [
-        "ref-001"
-      ],
-      "representation": "shader dome + canvas-painted sprites",
-      "status": "accepted",
-      "runtime_path": "app/src/world/env.ts",
-      "provenance": "Written for this project; no generated or third-party art. Sky blues sampled from ref-001; clouds authored in the same warm-cream/lilac scheme."
+      "runtime_path": "app/src/world.js",
+      "notes": "Gradient sky, HDR sun disk/glow, 5-octave FBM cloud layer animated by uTime."
     },
     {
       "id": "hud",
-      "description": "Emblem + timer, SCORE panel, SPEED card, boost/position/progress",
+      "kind": "ui",
       "references": [
         "ref-001"
       ],
-      "representation": "DOM + inline SVG + CSS",
       "status": "accepted",
       "runtime_path": "app/index.html",
-      "provenance": "Written for this project; no generated or third-party art. Emblem, timer, SCORE and SPEED follow ref-001; boost bar, position chip, combo and progress bar are authored additions."
+      "notes": "Sun medallion, timer pill, score chip with pips, speed panel with boost arc; all values bound to live game state."
     },
     {
-      "id": "font",
-      "description": "Nunito 700/800/900",
+      "id": "score",
+      "kind": "audio",
+      "references": [],
+      "status": "accepted",
+      "runtime_path": "app/src/audio.js",
+      "notes": "Adaptive synthesised score (pad/bass/percussion), convolution reverb, engine/water/impact SFX. No recorded orchestra."
+    },
+    {
+      "id": "announcer",
+      "kind": "audio",
+      "references": [],
+      "status": "accepted",
+      "runtime_path": "app/assets/voice/count_3.mp3",
+      "provenance": "edge-tts en-US-GuyNeural",
+      "notes": "Microsoft neural TTS lines (count, go, checkpoint, final gate, finish, new best, time up, boost); pre-rendered mp3, decoded into WebAudio."
+    },
+    {
+      "id": "post-fx",
+      "kind": "rendering",
+      "references": [],
+      "status": "accepted",
+      "runtime_path": "app/src/main.js",
+      "notes": "EffectComposer: UnrealBloom, filmic grade (vignette, grain, chromatic aberration), OutputPass, optional SMAA. Quality gates via ?q=."
+    },
+    {
+      "id": "course-layout",
+      "kind": "level-data",
+      "references": [],
+      "status": "accepted",
+      "runtime_path": "app/src/track.js",
+      "notes": "Authored 1.4km Catmull-Rom channel, width 16-34m, 8 checkpoints + finish, 19 rock colliders."
+    },
+    {
+      "id": "weather-fx",
+      "kind": "rendering",
+      "references": [],
+      "status": "accepted",
+      "runtime_path": "app/src/weather.js",
+      "notes": "Day/night/rain presets drive sky, sun/hemi/fill, fog, exposure, water palette/reflections, bloom, grade, gate lamps, boat nav/spot lights, rain line particles, lightning and rain grip. Day is the reference-matched look; night/rain are authored."
+    },
+    {
+      "id": "reference-photo",
+      "kind": "reference-display",
       "references": [
         "ref-001"
       ],
-      "representation": "@fontsource/nunito (SIL OFL 1.1), bundled",
       "status": "accepted",
-      "runtime_path": "app/node_modules/@fontsource/nunito",
-      "provenance": "Written for this project; no generated or third-party art. Closest open rounded geometric sans to the reference lettering. CJK menu text uses the system font."
+      "runtime_path": "app/assets/reference-photo.jpg",
+      "notes": "The supplied still used as the title key art and in a full-screen reference viewer. 100% pixel-identical by definition; it is a static showcase, not the playable 3D scene."
     },
     {
-      "id": "audio",
-      "description": "Engine, water rush, one-shots, music loop",
+      "id": "painted-sky",
+      "kind": "texture",
       "references": [
         "ref-001"
       ],
-      "representation": "WebAudio synthesis at runtime (no files)",
       "status": "accepted",
-      "runtime_path": "app/src/core/audio.ts",
-      "provenance": "Written for this project; no generated or third-party art. Authored; reference has no audio."
+      "runtime_path": "app/assets/painted/sky_day.jpg",
+      "notes": "Mirror-tiled sky/cloud crop on a day-only cylinder behind the 3D canyon; night/rain use the procedural sky."
+    },
+    {
+      "id": "painted-water",
+      "kind": "texture",
+      "references": [
+        "ref-001"
+      ],
+      "status": "accepted",
+      "runtime_path": "app/assets/painted/water_day.jpg",
+      "notes": "Mirror-seamless water crop blended into the water shader (uPaintMix 0.26 day, 0.14 rain, 0.08 night)."
+    },
+    {
+      "id": "painted-foam",
+      "kind": "texture",
+      "references": [
+        "ref-001"
+      ],
+      "status": "accepted",
+      "runtime_path": "app/assets/painted/foam.png",
+      "notes": "White-water crop with alpha, blended into the wake foam."
+    },
+    {
+      "id": "painted-foreground",
+      "kind": "texture",
+      "references": [
+        "ref-001"
+      ],
+      "status": "accepted",
+      "runtime_path": "app/assets/painted/foreground_left.png",
+      "notes": "Left/right painted bank crops anchored to the camera as subtle corner framing (opacity 0.34)."
+    },
+    {
+      "id": "painted-matte",
+      "kind": "matte",
+      "references": [
+        "ref-001"
+      ],
+      "status": "accepted",
+      "runtime_path": "app/assets/painted/matte_day.jpg",
+      "notes": "Reference background with the boat/HUD areas filled and feathered; used only by the photo comparison mode with the 3D boat + live HUD over it."
     }
   ]
 }

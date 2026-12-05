@@ -1,0 +1,670 @@
+import * as THREE from 'three';
+import { Spray } from './effects.js';
+import { RACE_LAPS } from './track.js';
+
+export const FIELD_SIZE = 6; // player + five rivals
+
+export const PLAYER_TEAM = { id: 'you', name: 'YOU', color: '#f3e3b4', accent: '#e8703a' };
+
+export const RIVAL_TEAMS = [
+  { id: 'viper', name: 'VIPER', color: '#2ec4b6', accent: '#0b4f49' },
+  { id: 'kestrel', name: 'KESTREL', color: '#f0b429', accent: '#6a4a06' },
+  { id: 'mantis', name: 'MANTIS', color: '#d1495b', accent: '#5c1622' },
+  { id: 'cobra', name: 'COBRA', color: '#7b61ff', accent: '#2c1d6b' },
+  { id: 'wren', name: 'WREN', color: '#8bbf3a', accent: '#35521a' },
+];
+
+// Starting grid: six slots, two abreast, three rows. A larger t is further
+// along the lap, so slot 0 sits on the front row and slot 5 (the player) at
+// the back of the pack.
+export function gridSlots(track) {
+  const rowGap = 9.2 / track.totalArc; // metres -> fraction of a lap
+  const slots = [];
+  for (let i = 0; i < FIELD_SIZE; i++) {
+    const row = Math.floor(i / 2);
+    slots.push({
+      t: track.wrapT(track.startT + (2 - row) * rowGap),
+      lateral: (i % 2 ? 1 : -1) * 3.05,
+      row,
+    });
+  }
+  return slots;
+}
+
+const angleDelta = (a, b) => {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+};
+
+const clamp = THREE.MathUtils.clamp;
+
+// ---------------------------------------------------------------- geometry
+// A rival is one merged vertex-coloured mesh (~600 tris): lofted planing hull,
+// cream deck, dark cockpit, driver + team helmet, engine hatch and bow number
+// plate. One draw call per boat keeps a six-boat field affordable.
+class Builder {
+  constructor() {
+    this.p = [];
+    this.c = [];
+  }
+
+  vert(v, col) {
+    this.p.push(v.x, v.y, v.z);
+    this.c.push(col.r, col.g, col.b);
+  }
+
+  tri(a, b, c, col) {
+    this.vert(a, col); this.vert(b, col); this.vert(c, col);
+  }
+
+  quad(a, b, c, d, col) {
+    this.tri(a, b, c, col);
+    this.tri(a, c, d, col);
+  }
+
+  box(cx, cy, cz, w, h, d, col) {
+    const x0 = cx - w / 2, x1 = cx + w / 2;
+    const y0 = cy - h / 2, y1 = cy + h / 2;
+    const z0 = cz - d / 2, z1 = cz + d / 2;
+    const p = (x, y, z) => ({ x, y, z });
+    this.quad(p(x0, y1, z0), p(x1, y1, z0), p(x1, y1, z1), p(x0, y1, z1), col);
+    this.quad(p(x0, y0, z1), p(x1, y0, z1), p(x1, y0, z0), p(x0, y0, z0), col);
+    this.quad(p(x0, y0, z0), p(x1, y0, z0), p(x1, y1, z0), p(x0, y1, z0), col);
+    this.quad(p(x1, y0, z1), p(x0, y0, z1), p(x0, y1, z1), p(x1, y1, z1), col);
+    this.quad(p(x0, y0, z1), p(x0, y0, z0), p(x0, y1, z0), p(x0, y1, z1), col);
+    this.quad(p(x1, y0, z0), p(x1, y0, z1), p(x1, y1, z1), p(x1, y1, z0), col);
+  }
+
+  sphere(cx, cy, cz, r, col, seg = 9, rings = 6) {
+    for (let j = 0; j < rings; j++) {
+      const a0 = -Math.PI / 2 + (j / rings) * Math.PI;
+      const a1 = -Math.PI / 2 + ((j + 1) / rings) * Math.PI;
+      const y0 = Math.sin(a0) * r, rr0 = Math.cos(a0) * r;
+      const y1 = Math.sin(a1) * r, rr1 = Math.cos(a1) * r;
+      for (let i = 0; i < seg; i++) {
+        const t0 = (i / seg) * Math.PI * 2, t1 = ((i + 1) / seg) * Math.PI * 2;
+        const p = (y, rr, th) => ({ x: cx + Math.cos(th) * rr, y: cy + y, z: cz + Math.sin(th) * rr });
+        this.quad(p(y0, rr0, t0), p(y0, rr0, t1), p(y1, rr1, t1), p(y1, rr1, t0), col);
+      }
+    }
+  }
+
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    g.computeVertexNormals();
+    return g;
+  }
+}
+
+function buildRivalGeometry(team) {
+  const B = new Builder();
+  const teamC = new THREE.Color(team.color);
+  const accent = new THREE.Color(team.accent);
+  const cream = new THREE.Color('#f2ecdc');
+  const dark = new THREE.Color('#171d24');
+  const carbon = new THREE.Color('#2b333c');
+  const seatC = new THREE.Color('#3a2a22');
+  const suit = new THREE.Color('#1b2a3a');
+  const glass = new THREE.Color('#1d3542');
+  const cyan = new THREE.Color('#7fe3ff');
+
+  const N = 16;
+  const Z0 = -2.78, Z1 = 2.92;
+  const st = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const z = Z0 + (Z1 - Z0) * u;
+    // beam: full at the transom, a small tumblehome waist, then a long
+    // sharp bow — the profile that reads as a sport boat, not a pontoon
+    let w;
+    if (u < 0.5) {
+      w = 0.86 + 0.09 * Math.sin(Math.PI * u * 1.8);
+    } else {
+      w = 0.9 * Math.pow(Math.max(0, 1 - (u - 0.5) / 0.5), 1.35);
+    }
+    w = Math.max(0.035, w);
+    // keel: deep V amidships, lifting towards the bow
+    const d = Math.max(0.05, 0.6 * (1 - 0.9 * Math.pow(u, 1.5)));
+    // sheer: low at the transom, rising into a tall bow
+    const sh = 0.38 + 0.62 * Math.pow(u, 1.55);
+    st.push({ z, w, d, sh });
+  }
+  const section = (s, sign) => [
+    { x: 0, y: -s.d, z: s.z },
+    { x: sign * s.w * 0.5, y: -s.d * 0.8, z: s.z },
+    { x: sign * s.w * 0.88, y: -s.d * 0.25, z: s.z },
+    { x: sign * s.w, y: s.sh * 0.5, z: s.z },
+    { x: sign * s.w * 0.97, y: s.sh, z: s.z },
+  ];
+
+  for (let i = 0; i < N; i++) {
+    const a = st[i], b = st[i + 1];
+    for (const sign of [1, -1]) {
+      const A = section(a, sign), C = section(b, sign);
+      for (let k = 0; k < 4; k++) {
+        const col = k === 3 ? accent : teamC; // coloured sheer strake
+        B.quad(A[k], A[k + 1], C[k + 1], C[k], col);
+      }
+    }
+  }
+
+  // deck: team livery with a cream spine, cockpit cut out of the middle
+  for (let i = 0; i < N; i++) {
+    const u = (i + 0.5) / N;
+    if (u > 0.26 && u < 0.62) continue; // cockpit opening
+    const a = st[i], b = st[i + 1];
+    const pa = section(a, 1)[4], qa = section(a, -1)[4];
+    const pb = section(b, 1)[4], qb = section(b, -1)[4];
+    const ca = { x: 0, y: a.sh + 0.045, z: a.z };
+    const cb = { x: 0, y: b.sh + 0.045, z: b.z };
+    B.quad(qa, ca, cb, qb, teamC);
+    B.quad(ca, pa, pb, cb, teamC);
+  }
+  // cream spine stripe down the deck centreline
+  for (let i = 0; i < N; i++) {
+    const u = (i + 0.5) / N;
+    if (u > 0.26 && u < 0.62) continue;
+    const a = st[i], b = st[i + 1];
+    if (a.w < 0.55) continue;
+    const y0 = a.sh + 0.048, y1 = b.sh + 0.048;
+    const w0 = Math.min(0.17, a.w * 0.24), w1 = Math.min(0.17, b.w * 0.24);
+    B.quad(
+      { x: -w0, y: y0, z: a.z }, { x: w0, y: y0, z: a.z },
+      { x: w1, y: y1, z: b.z }, { x: -w1, y: y1, z: b.z }, cream
+    );
+  }
+  // team-coloured gunwale cap: the stripe you read at chase distance
+  for (const sign of [1, -1]) {
+    for (let i = 0; i < N; i++) {
+      const a = st[i], b = st[i + 1];
+      const wa = a.w * 0.94, wb = b.w * 0.94;
+      B.quad(
+        { x: sign * wa, y: a.sh + 0.055, z: a.z },
+        { x: sign * wa * 0.72, y: a.sh + 0.058, z: a.z },
+        { x: sign * wb * 0.72, y: b.sh + 0.058, z: b.z },
+        { x: sign * wb, y: b.sh + 0.055, z: b.z }, accent
+      );
+    }
+  }
+  // cockpit coaming: four team-coloured rails around the opening
+  B.box(0.78, 0.66, -0.5, 0.1, 0.24, 2.0, accent);
+  B.box(-0.78, 0.66, -0.5, 0.1, 0.24, 2.0, accent);
+  B.box(0, 0.7, 0.52, 1.6, 0.28, 0.12, accent);
+  B.box(0, 0.62, -1.55, 1.62, 0.2, 0.12, accent);
+
+  // transom
+  const A0 = section(st[0], 1), Q0 = section(st[0], -1);
+  for (let k = 0; k < 4; k++) B.quad(Q0[k], Q0[k + 1], A0[k + 1], A0[k], teamC);
+
+  // cockpit sole, seat and dash sit inside the cut-out
+  B.box(0, 0.32, -0.5, 1.15, 0.06, 1.7, dark);
+  B.box(0, 0.46, -1.0, 0.78, 0.17, 0.52, seatC);
+  B.box(0, 0.64, -1.24, 0.78, 0.36, 0.12, seatC);
+
+  B.box(0, 0.53, 0.3, 0.9, 0.22, 0.34, carbon);
+  B.quad({ x: -0.24, y: 0.53, z: 0.135 }, { x: 0.24, y: 0.53, z: 0.135 },
+    { x: 0.24, y: 0.65, z: 0.135 }, { x: -0.24, y: 0.65, z: 0.135 }, cyan);
+  B.quad({ x: -0.48, y: 0.58, z: 0.55 }, { x: 0.48, y: 0.58, z: 0.55 },
+    { x: 0.4, y: 0.86, z: 0.45 }, { x: -0.4, y: 0.86, z: 0.45 }, glass);
+
+  // driver: suit, shoulders, helmet with visor
+  B.box(0, 0.76, -1.02, 0.4, 0.46, 0.3, suit);
+  B.box(0, 0.95, -1.02, 0.46, 0.14, 0.32, suit);
+  B.sphere(0, 1.08, -1.02, 0.15, teamC);
+  B.quad({ x: -0.11, y: 1.01, z: -0.873 }, { x: 0.11, y: 1.01, z: -0.873 },
+    { x: 0.11, y: 1.13, z: -0.873 }, { x: -0.11, y: 1.13, z: -0.873 }, dark);
+
+  // engine hatch and bow number plate
+  B.box(0, 0.5, -2.12, 1.56, 0.16, 0.9, teamC);
+  B.box(0, 0.585, -2.12, 0.34, 0.02, 0.82, cream);
+  B.box(0, 0.72, 1.62, 0.42, 0.02, 0.34, cream);
+  B.box(0, 0.733, 1.62, 0.24, 0.02, 0.2, accent);
+
+  // jet nozzle
+  B.box(0, -0.02, -2.84, 0.34, 0.22, 0.16, carbon);
+
+  return B.geometry();
+}
+
+function markerTexture(color) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 64, 64);
+  // a slim down-chevron: reads as "rival ahead", never as scenery
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 9;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(14, 20);
+  ctx.lineTo(32, 40);
+  ctx.lineTo(50, 20);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(16, 21);
+  ctx.lineTo(32, 38);
+  ctx.lineTo(48, 21);
+  ctx.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// ---------------------------------------------------------------- rivals
+export class Rivals {
+  constructor({ scene, track, colliders }) {
+    this.scene = scene;
+    this.track = track;
+    this.colliders = colliders;
+    this.group = new THREE.Group();
+    this.group.name = 'Rivals';
+    scene.add(this.group);
+
+    this.spray = new Spray(scene, 240);
+    this.rngSeed = 0x5eed1;
+    this.time = 0;
+    this.contact = 0;
+    this.speedProfile = this.buildSpeedProfile();
+    // static obstacle lines, resolved once instead of every physics step
+    this.rockLines = colliders.map((c) => {
+      const cp = track.projectGlobal(c);
+      return {
+        x: c.x,
+        z: c.z,
+        r: c.r,
+        halfWidth: cp.halfWidth,
+        line: clamp(cp.lateral / Math.max(1, cp.halfWidth), -1, 1),
+      };
+    });
+    this.material = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      flatShading: true,
+      roughness: 0.52,
+      metalness: 0.12,
+      envMapIntensity: 0.7,
+      side: THREE.DoubleSide,
+    });
+    this.shadowTex = this.blobShadowTexture();
+    this.racers = RIVAL_TEAMS.map((team, i) => this.makeRacer(team, i));
+    this.player = {
+      ...PLAYER_TEAM,
+      isPlayer: true,
+      progress: 0,
+      lap: 1,
+      finished: false,
+      finishTime: Infinity,
+      pos: new THREE.Vector3(),
+      heading: 0,
+      speed: 0,
+    };
+    this.others = [...this.racers, this.player];
+  }
+
+  buildSpeedProfile() {
+    const track = this.track;
+    const n = track.samples;
+    const step = track.totalArc / n;
+    const curv = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = track.tans[i];
+      const b = track.tans[(i + 4) % n];
+      const ang = Math.acos(clamp(a.dot(b), -1, 1));
+      curv[i] = ang / (step * 4);
+    }
+    const v = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      // lateral grip budget: tighter corners force a lower speed
+      v[i] = clamp(Math.sqrt(15.5 / Math.max(curv[i], 2.5e-3)), 9.0, 23.8);
+    }
+    // brake early enough for the corner ahead
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = n - 1; i >= 0; i--) {
+        const j = (i + 1) % n;
+        v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * 6.2 * step));
+      }
+    }
+    return v;
+  }
+
+  blobShadowTexture() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 96;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(48, 48, 4, 48, 48, 46);
+    g.addColorStop(0, 'rgba(0,0,0,0.5)');
+    g.addColorStop(0.55, 'rgba(0,0,0,0.2)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 96, 96);
+    return new THREE.CanvasTexture(c);
+  }
+
+  makeRacer(team, index) {
+    const root = new THREE.Group();
+    root.name = `Rival_${team.id}`;
+    const pivot = new THREE.Group();
+    root.add(pivot);
+
+    const geo = buildRivalGeometry(team);
+    const mesh = new THREE.Mesh(geo, this.material);
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    pivot.add(mesh);
+
+    const shadow = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.5, 7.0),
+      new THREE.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false, opacity: 0.5 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.06;
+    shadow.renderOrder = 2;
+    pivot.add(shadow);
+
+    const markerMat = new THREE.SpriteMaterial({
+      map: markerTexture(team.color),
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.85,
+    });
+    const marker = new THREE.Sprite(markerMat);
+    marker.scale.set(0.8, 0.8, 1);
+    marker.position.y = 1.9;
+    root.add(marker);
+
+    root.scale.setScalar(0.95);
+    this.group.add(root);
+
+    return {
+      ...team,
+      index,
+      root,
+      pivot,
+      marker,
+      markerMat,
+      pos: new THREE.Vector3(),
+      heading: 0,
+      speed: 0,
+      hint: 0,
+      lastT: 0,
+      tNow: 0,
+      lineNow: 0,
+      progress: 0,
+      lap: 1,
+      line: 0,
+      phase: index * 1.7,
+      skill: 0.95 - index * 0.013,
+      bank: 0,
+      pitch: 0,
+      bob: Math.random() * 6.28,
+      finished: false,
+      finishTime: Infinity,
+      contactCooldown: 0,
+    };
+  }
+
+  reset(slots) {
+    // the player entry always reflects the same order as the rival array
+    this.racers.forEach((r, i) => {
+      const slot = slots[i] || slots[slots.length - 1];
+      const f = this.track.frameAt(slot.t);
+      r.pos.copy(f.p).addScaledVector(f.right, slot.lateral);
+      r.pos.y = f.p.y;
+      r.heading = Math.atan2(f.tan.x, f.tan.z);
+      r.speed = 0;
+      r.hint = Math.round(this.track.wrapT(slot.t) * this.track.samples);
+      r.lastT = this.track.wrapT(slot.t);
+      r.tNow = r.lastT;
+      r.progress = this.track.wrapT(slot.t - this.track.finishT);
+      r.lap = 1;
+      r.line = slot.lateral / Math.max(1, f.halfWidth) * 0.5;
+      r.lineNow = r.line;
+      r.skill = 0.95 - i * 0.013;
+      r.bank = 0;
+      r.pitch = 0;
+      r.finished = false;
+      r.finishTime = Infinity;
+      r.contactCooldown = 0;
+      r.root.visible = true;
+      r.root.position.copy(r.pos);
+      r.root.rotation.set(0, r.heading, 0);
+      r.pivot.rotation.set(-0.02, 0, 0);
+    });
+    this.player.progress = 0;
+    this.player.finished = false;
+    this.player.finishTime = Infinity;
+    this.player.lap = 1;
+    this.contact = 0;
+  }
+
+  setVisible(on) {
+    this.group.visible = on;
+    this.spray.points.visible = on;
+  }
+
+  setPlayer({ progress, lap, pos, heading, speed, t, lateral, halfWidth }) {
+    const p = this.player;
+    p.progress = progress;
+    p.lap = lap;
+    p.pos.copy(pos);
+    p.heading = heading;
+    p.speed = speed;
+    if (t != null) p.tNow = t;
+    if (lateral != null) p.lineNow = clamp(lateral / Math.max(1, halfWidth || 10), -1, 1);
+  }
+
+  markPlayerFinished(time) {
+    this.player.finished = true;
+    this.player.finishTime = time;
+  }
+
+  idle(dt, time) {
+    // grid idle: bob on the water, no forward motion
+    this.time = time;
+    for (const r of this.racers) {
+      const bob = Math.sin(time * 1.6 + r.bob) * 0.03;
+      r.root.position.set(r.pos.x, r.pos.y + bob, r.pos.z);
+      r.root.rotation.set(0, r.heading, 0);
+      r.pivot.rotation.set(-0.02, 0, Math.sin(time * 1.1 + r.bob) * 0.02);
+      r.markerMat.opacity = 0.8;
+    }
+    this.updateSpray(dt);
+  }
+
+  update(dt, time, ctx) {
+    this.time = time;
+    this.contact = 0;
+    const track = this.track;
+    const n = track.samples;
+
+    for (const r of this.racers) {
+      const proj = track.project(r.pos, r.hint, 40);
+      r.hint = proj.index;
+      const hw = proj.halfWidth;
+
+      let vTarget;
+      if (r.finished) {
+        vTarget = 8.5;
+      } else {
+        const idx = Math.floor(track.wrapT(proj.t) * n) % n;
+        const gap = ctx.playerProgress - r.progress;
+        // gentle rubber band keeps the pack in sight without teleporting it
+        let rubber = 1;
+        if (gap > 0.055) rubber = 1 + Math.min(0.085, (gap - 0.055) * 0.8);
+        else if (gap < -0.05) rubber = 1 - Math.min(0.07, (-gap - 0.05) * 0.6);
+        vTarget = this.speedProfile[idx] * r.skill * rubber;
+      }
+
+      // preferred line: gentle weave plus obstacle avoidance
+      let line = clamp(r.line + Math.sin(r.phase + r.progress * 22) * 0.07, -0.55, 0.55);
+      const fwd = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
+      const ahead = r.pos.clone().addScaledVector(fwd, Math.max(6, r.speed * 0.75));
+
+      for (const rock of this.rockLines) {
+        const dx = rock.x - ahead.x, dz = rock.z - ahead.z;
+        if (dx * dx + dz * dz > 26 * 26) continue;
+        if (Math.abs(rock.line - line) < 0.34 + rock.r / Math.max(4, rock.halfWidth)) {
+          line = clamp(rock.line + (line >= rock.line ? 0.55 : -0.55), -0.66, 0.66);
+        }
+      }
+
+      // keep clear of the other five boats, using last step's cached lines
+      for (const o of this.others) {
+        if (o === r) continue;
+        const dT = track.deltaT(r.tNow, o.tNow);
+        if (dT <= 0.0005 || dT > 0.008) continue;
+        const sep = Math.abs(o.lineNow - line) * hw;
+        if (sep < 2.6) {
+          line = clamp(line + (line >= o.lineNow ? 0.3 : -0.3), -0.7, 0.7);
+          if (dT < 0.0035) vTarget = Math.min(vTarget, Math.max(9, (o.speed || 0) * 0.97));
+        }
+      }
+
+      const look = 0.010 + r.speed * 0.00042;
+      const aimT = track.wrapT(proj.t + look);
+      const f = track.frameAt(aimT);
+      const aim = f.p.clone().addScaledVector(f.right, clamp(line, -0.72, 0.72) * f.halfWidth);
+      const want = Math.atan2(aim.x - r.pos.x, aim.z - r.pos.z);
+      const dAng = angleDelta(r.heading, want);
+      const turn = clamp(dAng * 3.4, -1.5, 1.5);
+      r.heading += turn * dt;
+
+      const accel = 12.5;
+      const brake = 16;
+      if (r.speed < vTarget) r.speed = Math.min(vTarget, r.speed + accel * dt);
+      else r.speed = Math.max(vTarget, r.speed - brake * dt);
+      r.speed = clamp(r.speed, 0, 27.5);
+
+      const nf = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
+      r.pos.addScaledVector(nf, r.speed * dt);
+
+      const p2 = track.project(r.pos, r.hint, 40);
+      r.hint = p2.index;
+      r.pos.y = p2.height;
+      const maxLat = p2.halfWidth - 1.3;
+      if (Math.abs(p2.lateral) > maxLat) {
+        const sign = Math.sign(p2.lateral);
+        r.pos.copy(p2.point).addScaledVector(p2.right, sign * maxLat);
+        r.speed *= 0.985;
+      }
+
+      const dT = track.deltaT(r.lastT, p2.t);
+      r.progress += dT;
+      r.lastT = p2.t;
+      r.tNow = p2.t;
+      r.lineNow = clamp(p2.lateral / Math.max(1, p2.halfWidth), -1, 1);
+      r.lap = Math.min(RACE_LAPS, 1 + Math.floor(r.progress));
+
+      // soft contact with the player
+      r.contactCooldown = Math.max(0, r.contactCooldown - dt);
+      if (r.contactCooldown <= 0 && !r.finished) {
+        const dx = r.pos.x - ctx.playerBoat.pos.x;
+        const dz = r.pos.z - ctx.playerBoat.pos.z;
+        const d = Math.hypot(dx, dz);
+        const minD = 2.35;
+        if (d < minD && d > 0.001) {
+          const push = (minD - d) * 0.5;
+          const nx = dx / d, nz = dz / d;
+          r.pos.x += nx * push;
+          r.pos.z += nz * push;
+          ctx.playerBoat.pos.x -= nx * push * 0.65;
+          ctx.playerBoat.pos.z -= nz * push * 0.65;
+          r.speed *= 0.94;
+          r.contactCooldown = 0.45;
+          this.contact = Math.max(this.contact, (minD - d) / minD);
+        }
+      }
+
+      if (!r.finished && r.progress >= RACE_LAPS) {
+        r.finished = true;
+        r.finishTime = ctx.raceClock;
+      }
+
+      // ---- visuals
+      const bob = Math.sin(time * 2.05 + r.bob) * 0.028;
+      const norm = clamp(r.speed / 24.5, 0, 1.3);
+      const lift = norm * 0.05;
+      r.root.position.set(r.pos.x, r.pos.y + bob + lift, r.pos.z);
+      r.root.rotation.set(0, r.heading, 0);
+      const slope = track.slopeAt(p2.t);
+      r.pitch += (Math.atan(slope) * (r.speed > 1 ? 1 : 0) - r.pitch) * Math.min(1, dt * 3);
+      r.bank += (-turn * 0.075 - r.bank) * Math.min(1, dt * 5);
+      r.pivot.rotation.x = -0.02 - norm * 0.06 - r.pitch * 0.85;
+      r.pivot.rotation.z = r.bank;
+
+      const dist = r.pos.distanceTo(ctx.playerBoat.pos);
+      r.markerMat.opacity = clamp(1.15 - dist / 95, 0, 0.92);
+
+      this.emitRivalSpray(r, dt, dist);
+    }
+
+    this.updateSpray(dt);
+    this.spray.points.visible = this.group.visible;
+  }
+
+  emitRivalSpray(r, dt, dist) {
+    if (dist > 55 || r.speed < 6) return;
+    if (Math.random() > Math.min(0.85, r.speed * 0.03)) return;
+    const fwd = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
+    const right = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const p = r.pos.clone().addScaledVector(fwd, -2.0);
+    const side = Math.random() < 0.5 ? 1 : -1;
+    p.addScaledVector(right, side * (0.5 + Math.random() * 0.4));
+    p.y += 0.15;
+    this.spray.emit(p, {
+      x: -fwd.x * (2 + Math.random() * 3) + right.x * side,
+      y: 1.0 + Math.random() * 1.6,
+      z: -fwd.z * (2 + Math.random() * 3) + right.z * side,
+    }, 0.4 + Math.random() * 0.3, 0.45 + Math.random() * 0.4);
+  }
+
+  updateSpray(dt) {
+    this.spray.update(dt);
+  }
+
+  // order: finished boats by finish time, then everyone else by race distance
+  standings() {
+    const list = this.racers.map((r) => ({
+      name: r.name,
+      color: r.color,
+      isPlayer: false,
+      progress: r.progress,
+      lap: r.lap,
+      finished: r.finished,
+      finishTime: r.finishTime,
+      pos: r.pos,
+      heading: r.heading,
+      speed: r.speed,
+    }));
+    const p = this.player;
+    list.push({
+      name: p.name,
+      color: p.color,
+      isPlayer: true,
+      progress: p.progress,
+      lap: p.lap,
+      finished: p.finished,
+      finishTime: p.finishTime,
+      pos: p.pos,
+      heading: p.heading,
+      speed: p.speed,
+    });
+    list.sort((a, b) => {
+      if (a.finished && b.finished) return a.finishTime - b.finishTime;
+      if (a.finished) return -1;
+      if (b.finished) return 1;
+      return b.progress - a.progress;
+    });
+    return list;
+  }
+
+  rankingIndex() {
+    return this.standings().findIndex((e) => e.isPlayer);
+  }
+}

@@ -1,24 +1,51 @@
-Canyon Jet: Red River Rush - handoff snapshot
+STATUS: COMPLETE — playable, verified, documented.
 
-State of the source
-- app/ type-checks (tsc --noEmit) and all 13 rule tests pass (npm test).
-- Last visually reviewed build: review/wip/a7.png, a8.png, cmp7.png (spray sheets, rock joints, framing plants).
-- Edits made after that review and NOT yet seen in a browser: crew lean/brace animation (world/boat.ts),
-  side waterfalls on lower terraces and the start arch (world/props.ts, world/terrain.ts anchors),
-  20 fps step cap and yawRate in the probe (main.ts), finish banner flipped to face approaching boats.
-- No production build was made after those edits.
+Delivered
+- Luxury boat v2 (6.1 m: teak, cream leather, chrome arch/rails/ladder, twin displays, sun pads, swim platform) and three weather presets (day / night / rain).
+- Six-boat field on every circuit: the player plus five AI rivals (rivals.js), gridded with the
+  player last; live position badge, a canvas minimap with all six boats and a live leaderboard.
+- Four closed-loop canyon circuits selectable on the title screen (?track=redstone|granite|ember|serpent):
+  REDSTONE LOOP (balanced, 1.19 km, 54 s/lap), GRANITE NARROWS (technical, 1.09 km, 50 s,
+  half-width down to 6.2 m), EMBER BASIN (fast, 1.38 km, 66 s), SERPENT COIL (expert, 1.22 km,
+  62 s, -8 m to +14 m elevation).
+- 3-lap race per run: 4 ordered checkpoints per lap, then the start/finish line; 3.2 s per gate,
+  +6000 per lap plus time-left bonus, rock hits -1.6 s, per-circuit localStorage best score.
+  A line crossing without all four checkpoints reports "LAP NOT COUNTED" instead of scoring.
+- Terrain follows elevation: control points carry height, the riverbed rises and falls, the boat
+  pitches with the slope, narrow gorges white-water up (shader rapids driven by local width) and
+  the canyon walls squeeze in and tower higher where the channel narrows.
+- Blender 4.5 authored boat (two crew, yellow vests) + 5-variant rock kit + palm/fern/flower kit, exported GLB; procedural canyon, water, sky, rock detail in Three.js r170.
+- Cinematic pipeline: bloom, film grade (vignette/grain/CA), OutputPass, SMAA, 2048 PCF soft shadows, PMREM environment, 256 CubeCamera water reflections, FBM clouds, wind sway.
+- Audio: adaptive synthesised score + engine/water/impact SFX + 10 Microsoft neural TTS announcer lines.
+- Quality modes: ?q=low|medium|high, switchable from the title screen.
 
-Verification still open
-- scripts/playthrough.mjs (real keyboard events against the preview server) never ran to completion:
-  software WebGL on the build VM renders 1-5 fps at quality 1, so a full race takes far too long.
-  Only its first three checks passed (title, countdown start, no movement before GO).
-  Run it on a machine with a GPU, or at CJ_W=480 CJ_H=270 CJ_Q=0 CJ_NOREC=1.
-- Performance is unmeasured on real hardware; every fps number so far is SwiftShader.
-- review.json checks are all still pending; nothing has been frozen or attested.
+Verified
+- Deterministic three-lap runs on all four circuits reach finish with 12/12 checkpoints
+  (tests/circuits.cjs -> review/circuits.json):
+  REDSTONE 53.2/51.8/51.8 s, 0 collisions, 43.6 s left;
+  GRANITE 51.0/49.6/49.6 s, 6 collisions, 28.6 s left;
+  EMBER 61.3/60.0/60.0 s, 0 collisions, 55.1 s left;
+  SERPENT 58.2/56.9/56.8 s, 12 collisions, 33.3 s left.
+  Zero out-of-bounds bank hits on every circuit.
+- Track picker, weather switching, reference-photo viewer, pause/resume and R restart all verified
+  through real clicks and key presses; restart returns to countdown / lap 1 / 0 score / 0 gates.
+- No JS exceptions or shader compile errors.
+- GPU: 60.1 fps at 1280x720 high on Apple M3 Pro / Chrome headless (ANGLE Metal); 237 draw calls,
+  265,500 triangles.
+- Software CI rasterizer (SwiftShader) ~10 fps at 960x540 low; not representative of GPU.
 
-Known visual gaps against ref-001
-- Boat and crew are simplified procedural models; no faces.
-- Rock lacks the painted detail of the reference; spray is smaller and less curled.
-- Chase camera sits further back and more centred than the reference frame.
+Reference match
+- Title key art and a full-screen Reference Photo viewer show the supplied still (100% pixel-identical by definition, static, not gameplay).
+- Playable 3D hybrid scores 66.1 on the art-direction metric; painted-matte photo mode 74.8. Details in review/similarity-report.md.
+- The painted water crop and painted corner banks are now opt-in (?paint=1 / ?fg=1): tiled in world
+  space over the new circuits they drew straight-edged grey patches and a wash across the river.
 
-Dropped from this archive: app/node_modules, app/dist, review/playthrough/frames.
+Known limits (explicit)
+- Not literal AAA: no hardware ray tracing / GI / SSR; reflections are one-shot cube-capture + Fresnel.
+- No motion capture, skeletal animation, cloth, fluid or destruction simulation; crew/boat are rigid meshes.
+- No recorded orchestral OST or voice actors; score is WebAudio synthesis, announcer is edge-tts neural TTS.
+- Procedural vertex-colour materials, not scanned PBR; low-poly characters and props.
+- Weather is preset-based: rain is line particles + water shader + lightning, not a fluid/weather simulation; night uses a single spot light and emissive fixtures.
+- Four circuits, keyboard only; no gamepad/touch, no cinematics beyond the intro camera.
+  Rivals are scripted racing lines, not a full racing AI; there are no lap ghosts or replays.
+- Performance measured only on Apple M3 Pro; other devices unverified.

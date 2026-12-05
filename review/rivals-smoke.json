@@ -1,0 +1,433 @@
+{
+  "grid": {
+    "rivals": 5,
+    "racerNames": [
+      "VIPER",
+      "KESTREL",
+      "MANTIS",
+      "COBRA",
+      "WREN"
+    ],
+    "playerStart": {
+      "t": 0.0215,
+      "lateral": 3.05
+    },
+    "rivalStarts": [
+      {
+        "n": "VIPER",
+        "t": 0.0374,
+        "p": 0.0254
+      },
+      {
+        "n": "KESTREL",
+        "t": 0.0374,
+        "p": 0.0254
+      },
+      {
+        "n": "MANTIS",
+        "t": 0.0297,
+        "p": 0.0177
+      },
+      {
+        "n": "COBRA",
+        "t": 0.0297,
+        "p": 0.0177
+      },
+      {
+        "n": "WREN",
+        "t": 0.022,
+        "p": 0.01
+      }
+    ],
+    "board": [
+      {
+        "name": "VIPER",
+        "isPlayer": false,
+        "progress": 0.0254,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      },
+      {
+        "name": "KESTREL",
+        "isPlayer": false,
+        "progress": 0.0254,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      },
+      {
+        "name": "MANTIS",
+        "isPlayer": false,
+        "progress": 0.0177,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      },
+      {
+        "name": "COBRA",
+        "isPlayer": false,
+        "progress": 0.0177,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      },
+      {
+        "name": "WREN",
+        "isPlayer": false,
+        "progress": 0.01,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      },
+      {
+        "name": "YOU",
+        "isPlayer": true,
+        "progress": 0.0095,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      }
+    ],
+    "rank": 6,
+    "boardRows": 6,
+    "minimapVisible": false,
+    "posText": "6/6"
+  },
+  "run": {
+    "samples": [
+      {
+        "s": 0,
+        "rank": 6,
+        "player": 0.011,
+        "boats": [
+          0.028,
+          0.028,
+          0.02,
+          0.02,
+          0.013,
+          0.011
+        ]
+      },
+      {
+        "s": 2,
+        "rank": 6,
+        "player": 0.022,
+        "boats": [
+          0.054,
+          0.054,
+          0.046,
+          0.041,
+          0.033,
+          0.022
+        ]
+      },
+      {
+        "s": 4,
+        "rank": 6,
+        "player": 0.056,
+        "boats": [
+          0.089,
+          0.088,
+          0.081,
+          0.08,
+          0.072,
+          0.056
+        ]
+      },
+      {
+        "s": 6,
+        "rank": 6,
+        "player": 0.096,
+        "boats": [
+          0.13,
+          0.123,
+          0.121,
+          0.115,
+          0.107,
+          0.096
+        ]
+      },
+      {
+        "s": 8,
+        "rank": 6,
+        "player": 0.138,
+        "boats": [
+          0.169,
+          0.163,
+          0.161,
+          0.154,
+          0.146,
+          0.139
+        ]
+      },
+      {
+        "s": 10,
+        "rank": 6,
+        "player": 0.172,
+        "boats": [
+          0.209,
+          0.202,
+          0.196,
+          0.189,
+          0.181,
+          0.172
+        ]
+      },
+      {
+        "s": 12,
+        "rank": 6,
+        "player": 0.213,
+        "boats": [
+          0.244,
+          0.237,
+          0.235,
+          0.228,
+          0.215,
+          0.212
+        ]
+      },
+      {
+        "s": 14,
+        "rank": 6,
+        "player": 0.246,
+        "boats": [
+          0.285,
+          0.276,
+          0.27,
+          0.263,
+          0.254,
+          0.246
+        ]
+      },
+      {
+        "s": 16,
+        "rank": 6,
+        "player": 0.288,
+        "boats": [
+          0.326,
+          0.317,
+          0.309,
+          0.302,
+          0.289,
+          0.288
+        ]
+      },
+      {
+        "s": 18,
+        "rank": 5,
+        "player": 0.329,
+        "boats": [
+          0.365,
+          0.352,
+          0.344,
+          0.337,
+          0.329,
+          0.328
+        ]
+      },
+      {
+        "s": 20,
+        "rank": 6,
+        "player": 0.362,
+        "boats": [
+          0.405,
+          0.391,
+          0.383,
+          0.376,
+          0.363,
+          0.362
+        ]
+      },
+      {
+        "s": 22,
+        "rank": 5,
+        "player": 0.404,
+        "boats": [
+          0.44,
+          0.426,
+          0.418,
+          0.41,
+          0.404,
+          0.402
+        ]
+      },
+      {
+        "s": 24,
+        "rank": 5,
+        "player": 0.445,
+        "boats": [
+          0.48,
+          0.466,
+          0.457,
+          0.45,
+          0.445,
+          0.436
+        ]
+      },
+      {
+        "s": 26,
+        "rank": 5,
+        "player": 0.478,
+        "boats": [
+          0.521,
+          0.505,
+          0.498,
+          0.484,
+          0.478,
+          0.47
+        ]
+      },
+      {
+        "s": 28,
+        "rank": 5,
+        "player": 0.521,
+        "boats": [
+          0.56,
+          0.54,
+          0.533,
+          0.524,
+          0.521,
+          0.511
+        ]
+      },
+      {
+        "s": 30,
+        "rank": 4,
+        "player": 0.561,
+        "boats": [
+          0.596,
+          0.581,
+          0.572,
+          0.561,
+          0.558,
+          0.55
+        ]
+      },
+      {
+        "s": 32,
+        "rank": 4,
+        "player": 0.595,
+        "boats": [
+          0.636,
+          0.62,
+          0.607,
+          0.595,
+          0.592,
+          0.585
+        ]
+      },
+      {
+        "s": 34,
+        "rank": 4,
+        "player": 0.635,
+        "boats": [
+          0.675,
+          0.655,
+          0.646,
+          0.635,
+          0.631,
+          0.619
+        ]
+      },
+      {
+        "s": 36,
+        "rank": 4,
+        "player": 0.677,
+        "boats": [
+          0.716,
+          0.694,
+          0.686,
+          0.677,
+          0.666,
+          0.658
+        ]
+      },
+      {
+        "s": 38,
+        "rank": 4,
+        "player": 0.711,
+        "boats": [
+          0.756,
+          0.735,
+          0.721,
+          0.711,
+          0.705,
+          0.693
+        ]
+      }
+    ],
+    "final": {
+      "mode": "running",
+      "rank": 4,
+      "lap": 1,
+      "gates": 3,
+      "boats": [
+        {
+          "name": "VIPER",
+          "isPlayer": false,
+          "progress": 0.7921,
+          "lap": 1,
+          "finished": false,
+          "kmh": 82
+        },
+        {
+          "name": "KESTREL",
+          "isPlayer": false,
+          "progress": 0.7706,
+          "lap": 1,
+          "finished": false,
+          "kmh": 81
+        },
+        {
+          "name": "MANTIS",
+          "isPlayer": false,
+          "progress": 0.7627,
+          "lap": 1,
+          "finished": false,
+          "kmh": 80
+        },
+        {
+          "name": "YOU",
+          "isPlayer": true,
+          "progress": 0.7515,
+          "lap": 1,
+          "finished": false,
+          "kmh": 81
+        },
+        {
+          "name": "COBRA",
+          "isPlayer": false,
+          "progress": 0.7412,
+          "lap": 1,
+          "finished": false,
+          "kmh": 79
+        },
+        {
+          "name": "WREN",
+          "isPlayer": false,
+          "progress": 0.734,
+          "lap": 1,
+          "finished": false,
+          "kmh": 78
+        }
+      ],
+      "player": 0.75147442815626
+    }
+  },
+  "hud": {
+    "pos": "4/6",
+    "board": [
+      "1VIPERL1",
+      "2KESTRELL1",
+      "3MANTISL1",
+      "4YOUL1",
+      "5COBRAL1",
+      "6WRENL1"
+    ],
+    "gap": "+0.4s",
+    "rank": "4/6",
+    "minimapPixels": 41588
+  },
+  "errors": []
+}
