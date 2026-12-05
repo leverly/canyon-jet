@@ -37,6 +37,7 @@ export class Hud {
       resLapBest: $('res-lapbest'),
       resBest: $('res-best'),
       resPlace: $('res-place'),
+      resBoard: $('res-board'),
       resNote: $('res-note'),
       mute: $('mute'),
     };
@@ -190,7 +191,7 @@ export class Hud {
     this.toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
   }
 
-  showResults({ reason, score, timeLeft, gates, laps, lap, lapTimes, totalLaps, best, totalGates, rank, field }) {
+  showResults({ reason, score, timeLeft, gates, laps, lap, lapTimes, totalLaps, best, totalGates, rank, field, board }) {
     this.el.results.classList.remove('hidden');
     const finished = reason === 'finish';
     this.el.resEyebrow.textContent = finished ? 'RACE COMPLETE' : 'TIME UP';
@@ -213,6 +214,19 @@ export class Hud {
       this.el.resLapBest.textContent = bestLap == null ? '—' : `${bestLap.toFixed(1)}s`;
     }
     this.el.resBest.textContent = Math.round(best).toLocaleString('en-US');
+    if (this.el.resBoard) {
+      if (board && board.length) {
+        this.el.resBoard.innerHTML = board.map((e, i) => {
+          const cls = e.isPlayer ? 'me' : '';
+          const time = e.finished && e.finishTime != null ? `FIN ${e.finishTime.toFixed(1)}s` : `L${Math.min(3, e.lap)}`;
+          return `<li class="${cls}"><span class="pl">${i + 1}</span><i style="background:${e.color}"></i><span class="nm">${e.name}</span><span class="tm">${time}</span></li>`;
+        }).join('');
+        this.el.resBoard.classList.remove('hidden');
+      } else {
+        this.el.resBoard.innerHTML = '';
+        this.el.resBoard.classList.add('hidden');
+      }
+    }
     const place = rank ? `在六条船里拿到 P${rank}。` : '';
     this.el.resNote.textContent = finished
       ? `${place}${rank === 1 ? '整条峡谷都在你船尾的浪里。' : score >= best ? '新的最高分。这条环道记住你了。' : '下一把试试盯住领先船的尾流，出弯再抢线。'}`

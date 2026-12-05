@@ -152,7 +152,7 @@ function buildRivalGeometry(team) {
     }
   }
 
-  // deck: team livery with a cream spine, cockpit cut out of the middle
+  // deck: cream sole (matches the player's boat), cockpit cut out of the middle
   for (let i = 0; i < N; i++) {
     const u = (i + 0.5) / N;
     if (u > 0.26 && u < 0.62) continue; // cockpit opening
@@ -161,21 +161,8 @@ function buildRivalGeometry(team) {
     const pb = section(b, 1)[4], qb = section(b, -1)[4];
     const ca = { x: 0, y: a.sh + 0.045, z: a.z };
     const cb = { x: 0, y: b.sh + 0.045, z: b.z };
-    B.quad(qa, ca, cb, qb, teamC);
-    B.quad(ca, pa, pb, cb, teamC);
-  }
-  // cream spine stripe down the deck centreline
-  for (let i = 0; i < N; i++) {
-    const u = (i + 0.5) / N;
-    if (u > 0.26 && u < 0.62) continue;
-    const a = st[i], b = st[i + 1];
-    if (a.w < 0.55) continue;
-    const y0 = a.sh + 0.048, y1 = b.sh + 0.048;
-    const w0 = Math.min(0.17, a.w * 0.24), w1 = Math.min(0.17, b.w * 0.24);
-    B.quad(
-      { x: -w0, y: y0, z: a.z }, { x: w0, y: y0, z: a.z },
-      { x: w1, y: y1, z: b.z }, { x: -w1, y: y1, z: b.z }, cream
-    );
+    B.quad(qa, ca, cb, qb, cream);
+    B.quad(ca, pa, pb, cb, cream);
   }
   // team-coloured gunwale cap: the stripe you read at chase distance
   for (const sign of [1, -1]) {
@@ -190,11 +177,12 @@ function buildRivalGeometry(team) {
       );
     }
   }
-  // cockpit coaming: four team-coloured rails around the opening
-  B.box(0.78, 0.66, -0.5, 0.1, 0.24, 2.0, accent);
-  B.box(-0.78, 0.66, -0.5, 0.1, 0.24, 2.0, accent);
-  B.box(0, 0.7, 0.52, 1.6, 0.28, 0.12, accent);
-  B.box(0, 0.62, -1.55, 1.62, 0.2, 0.12, accent);
+  // cockpit: dark recessed tub with a team-coloured rim, matching the player boat
+  B.box(0, 0.36, -0.5, 1.55, 0.12, 2.05, dark);
+  B.box(0.80, 0.47, -0.5, 0.1, 0.12, 2.05, teamC);
+  B.box(-0.80, 0.47, -0.5, 0.1, 0.12, 2.05, teamC);
+  B.box(0, 0.47, 0.52, 1.7, 0.12, 0.1, accent);
+  B.box(0, 0.47, -1.52, 1.7, 0.12, 0.1, accent);
 
   // transom
   const A0 = section(st[0], 1), Q0 = section(st[0], -1);
@@ -218,9 +206,9 @@ function buildRivalGeometry(team) {
   B.quad({ x: -0.11, y: 1.01, z: -0.873 }, { x: 0.11, y: 1.01, z: -0.873 },
     { x: 0.11, y: 1.13, z: -0.873 }, { x: -0.11, y: 1.13, z: -0.873 }, dark);
 
-  // engine hatch and bow number plate
-  B.box(0, 0.5, -2.12, 1.56, 0.16, 0.9, teamC);
-  B.box(0, 0.585, -2.12, 0.34, 0.02, 0.82, cream);
+  // engine hatch, also cream, with a team stripe
+  B.box(0, 0.5, -2.12, 1.56, 0.16, 0.9, cream);
+  B.box(0, 0.585, -2.12, 0.34, 0.02, 0.82, accent);
   B.box(0, 0.72, 1.62, 0.42, 0.02, 0.34, cream);
   B.box(0, 0.733, 1.62, 0.24, 0.02, 0.2, accent);
 
@@ -399,7 +387,7 @@ export class Rivals {
       lap: 1,
       line: 0,
       phase: index * 1.7,
-      skill: 0.95 - index * 0.013,
+      skill: 0.92 - index * 0.011,
       bank: 0,
       pitch: 0,
       bob: Math.random() * 6.28,
@@ -425,7 +413,7 @@ export class Rivals {
       r.lap = 1;
       r.line = slot.lateral / Math.max(1, f.halfWidth) * 0.5;
       r.lineNow = r.line;
-      r.skill = 0.95 - i * 0.013;
+      r.skill = 0.92 - i * 0.011;
       r.bank = 0;
       r.pitch = 0;
       r.finished = false;
@@ -494,10 +482,11 @@ export class Rivals {
       } else {
         const idx = Math.floor(track.wrapT(proj.t) * n) % n;
         const gap = ctx.playerProgress - r.progress;
-        // gentle rubber band keeps the pack in sight without teleporting it
+        // rubber band: rivals ease off a little when they pull far ahead and
+        // push when the player is leading, so the pack stays a race
         let rubber = 1;
-        if (gap > 0.055) rubber = 1 + Math.min(0.085, (gap - 0.055) * 0.8);
-        else if (gap < -0.05) rubber = 1 - Math.min(0.07, (-gap - 0.05) * 0.6);
+        if (gap > 0.025) rubber = 1 + Math.min(0.14, (gap - 0.025) * 1.1);
+        else if (gap < -0.03) rubber = 1 - Math.min(0.12, (-gap - 0.03) * 0.8);
         vTarget = this.speedProfile[idx] * r.skill * rubber;
       }
 
@@ -561,22 +550,25 @@ export class Rivals {
       r.lineNow = clamp(p2.lateral / Math.max(1, p2.halfWidth), -1, 1);
       r.lap = Math.min(RACE_LAPS, 1 + Math.floor(r.progress));
 
-      // soft contact with the player
+      // soft contact with the player (only while the race is live)
       r.contactCooldown = Math.max(0, r.contactCooldown - dt);
-      if (r.contactCooldown <= 0 && !r.finished) {
+      if (ctx.playerRacing && r.contactCooldown <= 0 && !r.finished) {
         const dx = r.pos.x - ctx.playerBoat.pos.x;
         const dz = r.pos.z - ctx.playerBoat.pos.z;
         const d = Math.hypot(dx, dz);
         const minD = 2.35;
         if (d < minD && d > 0.001) {
-          const push = (minD - d) * 0.5;
           const nx = dx / d, nz = dz / d;
-          r.pos.x += nx * push;
-          r.pos.z += nz * push;
-          ctx.playerBoat.pos.x -= nx * push * 0.65;
-          ctx.playerBoat.pos.z -= nz * push * 0.65;
+          r.pos.x += nx * (minD - d) * 0.8;
+          r.pos.z += nz * (minD - d) * 0.8;
+          // the player gets an impulse through its own velocity, never a raw
+          // position teleport — a teleport fights the channel clamp and pins
+          // the hull on the bank in the narrow gorges
+          const b = ctx.playerBoat;
+          b.vel.x -= nx * (minD - d) * 2.4;
+          b.vel.z -= nz * (minD - d) * 2.4;
           r.speed *= 0.94;
-          r.contactCooldown = 0.45;
+          r.contactCooldown = 0.5;
           this.contact = Math.max(this.contact, (minD - d) / minD);
         }
       }

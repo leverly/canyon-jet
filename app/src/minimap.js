@@ -16,14 +16,15 @@ export class Minimap {
     this.rankLine = document.getElementById('minimap-rank');
     this.gapLine = document.getElementById('minimap-gap');
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
-    this.size = PANEL;
+    this.size = Math.max(150, Math.min(PANEL, Math.round(window.innerHeight * 0.3)));
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (this.canvas) {
-      this.canvas.width = Math.round(PANEL * this.dpr);
-      this.canvas.height = Math.round(PANEL * this.dpr);
-      this.canvas.style.width = `${PANEL}px`;
-      this.canvas.style.height = `${PANEL}px`;
+      this.canvas.width = Math.round(this.size * this.dpr);
+      this.canvas.height = Math.round(this.size * this.dpr);
+      this.canvas.style.width = `${this.size}px`;
+      this.canvas.style.height = `${this.size}px`;
     }
+    if (this.root) this.root.style.width = `${this.size + 20}px`;
 
     // world -> disc transform, fitted once from the centreline's extents
     const n = track.samples;
@@ -35,7 +36,7 @@ export class Minimap {
     }
     const pad = 22;
     const span = Math.max(maxX - minX, maxZ - minZ);
-    this.scale = (PANEL - pad * 2) / Math.max(1, span);
+    this.scale = (this.size - pad * 2) / Math.max(1, span);
     this.midX = (minX + maxX) / 2;
     this.midZ = (minZ + maxZ) / 2;
 
@@ -59,8 +60,8 @@ export class Minimap {
     if (this.root) this.root.classList.toggle('hidden', !on);
   }
 
-  mx(x) { return PANEL / 2 + (x - this.midX) * this.scale; }
-  mz(z) { return PANEL / 2 + (z - this.midZ) * this.scale; }
+  mx(x) { return this.size / 2 + (x - this.midX) * this.scale; }
+  mz(z) { return this.size / 2 + (z - this.midZ) * this.scale; }
 
   draw(state) {
     const ctx = this.ctx;
@@ -236,9 +237,13 @@ export class Minimap {
         text = `LEAD ${Math.max(0, Math.round(dp))}m`;
       } else {
         const ahead = standings[playerIndex - 1];
-        const dp = (ahead.progress - me.progress) * this.track.totalArc;
-        const v = Math.max(8, (me.speed + ahead.speed) / 2);
-        text = `+${(dp / v).toFixed(1)}s`;
+        const dp = ahead.progress - me.progress;
+        if (dp >= 1) {
+          text = `+${Math.floor(dp)} LAP${dp >= 2 ? 'S' : ''}`;
+        } else {
+          const v = Math.max(8, (me.speed + ahead.speed) / 2);
+          text = `+${(dp * this.track.totalArc / v).toFixed(1)}s`;
+        }
       }
       if (text !== this.lastGap) {
         this.lastGap = text;

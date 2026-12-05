@@ -72,15 +72,15 @@ python3 -m http.server 8123
 
 | 赛道 | 结果 | 圈数 | 检查点 | 单圈 | 撞岩 | 剩余时间 |
 |---|---|---|---|---|---|---|
-| REDSTONE LOOP | `finish` | 3/3 | 12/12 | 53.2 / 51.8 / 51.8 s | 0 | 43.6 s |
-| GRANITE NARROWS | `finish` | 3/3 | 12/12 | 51.0 / 49.6 / 49.6 s | 6 | 28.6 s |
-| EMBER BASIN | `finish` | 3/3 | 12/12 | 61.3 / 60.0 / 60.0 s | 0 | 55.1 s |
-| SERPENT COIL | `finish` | 3/3 | 12/12 | 58.2 / 56.9 / 56.8 s | 12 | 33.3 s |
+| REDSTONE LOOP | `finish` | 3/3 | 12/12 | 53.3 / 51.9 / 51.9 s | 0 | 43.3 s |
+| GRANITE NARROWS | `finish` | 3/3 | 12/12 | 49.0 / 47.3 / 47.3 s | 0 | 44.9 s |
+| EMBER BASIN | `finish` | 3/3 | 12/12 | 61.4 / 60.0 / 60.0 s | 0 | 55.0 s |
+| SERPENT COIL | `finish` | 3/3 | 12/12 | 54.5 / 52.9 / 52.9 s | 0 | 64.2 s |
 
-- 三条赛道全程 0 出界（bankHits=0）；花岗岩/蛇环的碰撞来自窄峡里的礁石，属设计意图。
+- 四条赛道全程 0 出界、0 撞岩（bankHits=0 / collisions=0）。窄峡里的礁石现在贴岸放置，始终留出 ≥10 m 通行宽度。
 - 暂停时 `timeLeft` 完全冻结；`R` 重开后回到 `countdown`、1/3 圈、0 分、0 门、0 速度。
 - 无 JS 异常、无 shader 编译错误；赛道切换 / 天气切换 / 参考图查看 / 回车开局均验证通过。
-- GPU：Apple M3 Pro / Chrome headless (ANGLE Metal) / 1280×720 / high = **60.1 fps**（237 draw calls，265,500 triangles）。
+- GPU：Apple M3 Pro / Chrome headless (ANGLE Metal) / 1280×720 / high = **59.9–60.1 fps**（258 draw calls，272,260 triangles，含六船与小地图）。
 - 软件光栅（SwiftShader，仅用于自动化截图）：960×540 low ≈ 10 fps，**不代表真机性能**。
 
 ## 参考图对照（90% 路线）

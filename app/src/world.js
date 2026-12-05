@@ -509,21 +509,40 @@ export function createCanyonWalls(track) {
 }
 
 // ------------------------------------------------------------------ backdrop mesas
-export function createBackdrop(track) {
+// On a closed circuit "120 m to the side of this station" can be 40 m from a
+// different part of the same loop, which puts a mesa across the racing line.
+// Only keep a mesa if it clears the whole centreline by its own radius.
+function clearOfTrack(track, pos, radius) {
+  const need = radius + 34;
+  for (let i = 0; i < track.samples; i += 3) {
+    const p = track.pts[i];
+    const dx = p.x - pos.x;
+    const dz = p.z - pos.z;
+    if (dx * dx + dz * dz < need * need) return false;
+  }
+  return true;
+}
+
+export function createBackdrop(track, colliders = null) {
   const rng = mulberry32(77);
   const geos = [];
-  for (let i = 0; i < 16; i++) {
-    const t = 0.055 + (i / 16) * 0.90 + rng() * 0.02;
-    const side = i % 2 === 0 ? -1 : 1;
+  let placed = 0;
+  let attempts = 0;
+  while (placed < 16 && attempts++ < 180) {
+    const t = 0.055 + (placed / 16) * 0.90 + rng() * 0.02;
+    const side = placed % 2 === 0 ? -1 : 1;
     const f = track.frameAt(t);
     const off = 120 + rng() * 150;
     const h = 30 + rng() * 45;
     const rad = 30 + rng() * 40;
+    const pos = f.p.clone().addScaledVector(f.right, side * (f.halfWidth + off));
+    if (!clearOfTrack(track, pos, rad)) continue;
+    if (colliders && colliders.some((c) => Math.hypot(c.x - pos.x, c.z - pos.z) < rad + c.r + 20)) continue;
+
     const g = new THREE.ConeGeometry(rad, h, 5 + Math.floor(rng() * 3), 1);
     g.translate(0, h / 2 - 6, 0);
     g.rotateY(rng() * Math.PI);
     g.scale(1, 1, 0.7 + rng() * 0.5);
-    const pos = f.p.clone().addScaledVector(f.right, side * (f.halfWidth + off));
     g.translate(pos.x, f.p.y - 6, pos.z);
     const col = new THREE.Color(PALETTE.rockMid).lerp(new THREE.Color('#a9c6d6'), 0.28 + rng() * 0.22);
     const n = g.attributes.position.count;
@@ -535,6 +554,12 @@ export function createBackdrop(track) {
     }
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
     geos.push(g);
+    placed++;
+  }
+  if (!geos.length) {
+    const empty = new THREE.Mesh(new THREE.BufferGeometry());
+    empty.name = 'Backdrop';
+    return empty;
   }
   const merged = mergeGeometries(geos, false);
   const mesh = new THREE.Mesh(
@@ -601,7 +626,10 @@ export async function createRocks(scene, track) {
 
   const nearGate = (t) => gateTs.some((g) => Math.abs(track.deltaT(g, t)) < 0.016);
 
-  // channel obstacles: alternating sides, always leaving a centre lane
+  // channel obstacles: alternating sides. Narrow gorges force the rock to hug
+  // the bank so a full-width lane always remains; wide basins may leave a
+  // mid-channel island with lanes on both sides.
+  const MIN_LANE = 6.6;
   const obstacleCount = 22;
   for (let i = 0; i < obstacleCount; i++) {
     let t = 0.05 + rng() * 0.90;
@@ -613,13 +641,25 @@ export async function createRocks(scene, track) {
     const baseR = variants[vi].geometry.boundingSphere
       ? variants[vi].geometry.boundingSphere.radius
       : 1.4;
-    const s = 1.0 + rng() * 1.1;
-    const r = baseR * s * 0.62;
-    const lateralMax = Math.max(0, hw - r - 3.0);
-    const lateral = side * THREE.MathUtils.clamp((0.35 + rng() * 0.5) * hw, 1.2, lateralMax);
+    let s = 1.0 + rng() * 1.1;
+    let r = baseR * s * 0.62;
+    // shrink in the narrowest gorges so a lane survives
+    const maxR = Math.max(0.55, (hw - MIN_LANE - 1.0) / 2);
+    if (r > maxR) {
+      s *= maxR / r;
+      r = maxR;
+    }
+    let lateral;
+    if (hw > 2 * r + MIN_LANE + 6) {
+      // wide water: island, lanes on both sides
+      lateral = side * THREE.MathUtils.clamp((0.15 + rng() * 0.35) * hw, 1.4, hw - r - MIN_LANE);
+    } else {
+      // narrow: hug the bank, keep the opposite lane open
+      lateral = side * Math.max(0.9, hw - r - 0.75 - rng() * 0.4);
+    }
     const p = track.pointAt(t).addScaledVector(track.frameAt(t).right, lateral);
     placements[vi].push({ p, s, rot: rng() * Math.PI * 2 });
-    colliders.push({ x: p.x, z: p.z, y: p.y, r: Math.max(0.95, r * 0.82), cooldown: 0 });
+    colliders.push({ x: p.x, z: p.z, y: p.y, r: Math.max(0.9, r * 0.82), cooldown: 0 });
   }
 
   // decorative rocks along the banks on every lap segment

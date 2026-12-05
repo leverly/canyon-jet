@@ -317,7 +317,9 @@ export class Game {
   // and always uses the newest standings.
   updateField(dt, time, active, info) {
     const rivals = this.rivals;
-    if (this.mode === 'running') this.raceClock += dt;
+    // the race clock keeps running after the player finishes so the rivals'
+    // finishing order stays strictly ordered
+    if (this.mode === 'running' || this.mode === 'finished') this.raceClock += dt;
 
     if (rivals) {
       rivals.setPlayer({
@@ -330,13 +332,16 @@ export class Game {
         lateral: info ? info.proj.lateral : null,
         halfWidth: info ? info.proj.halfWidth : 10,
       });
-      if (active) {
+      // rivals keep racing behind the results card so the pack resolves its
+      // own finishing order; the player's distance is frozen for scoring
+      if (active || this.mode === 'finished') {
         rivals.update(dt, time, {
           playerBoat: this.boat,
           playerProgress: this.playerProgress,
           raceClock: this.raceClock,
+          playerRacing: active,
         });
-        if (rivals.contact > 0.12) {
+        if (active && rivals.contact > 0.12) {
           this.shake = Math.max(this.shake, 0.18 + rivals.contact * 0.4);
           if (rivals.contact > 0.5) this.audio.tone(90, 0.12, 'sine', 0.05);
         }
@@ -355,13 +360,15 @@ export class Game {
       if (idx >= 0) {
         const r = idx + 1;
         const prev = this.rank;
-        this.rank = r;
-        if (r !== prev && this.mode === 'running' && prev !== FIELD_SIZE && r < prev) {
+        // once the player is parked on the results card the finishing order is
+        // settled: keep showing the rank captured at the line
+        if (this.mode !== 'finished') this.rank = r;
+        if (this.mode === 'running' && r !== prev && prev !== FIELD_SIZE && r < prev) {
           const passed = board[idx + 1];
           this.hud.toast(`P${r}  ·  PASSED ${passed ? passed.name : 'RIVAL'}`, false);
           this.audio.tone(520, 0.12, 'triangle', 0.05);
         }
-        this.hud.setPosition(r, FIELD_SIZE);
+        this.hud.setPosition(this.mode === 'finished' ? (this.finalRank || this.rank) : r, FIELD_SIZE);
         this.boardTimer -= dt;
         if (this.boardTimer <= 0) {
           this.boardTimer = 0.16;
@@ -540,6 +547,15 @@ export class Game {
     this.hud.setScore(this.score);
     this.hud.setGates(this.gatesCleared, CHECKPOINTS * RACE_LAPS);
     this.hud.setPosition(this.finalRank, FIELD_SIZE);
+    let resultBoard = null;
+    if (this.rivals) {
+      // rivals carry on to the line after the player; snapshot the order at the
+      // moment of the finish so the card matches the captured rank
+      const board = this.rivals.standings();
+      const idx = board.findIndex((e) => e.isPlayer);
+      if (idx >= 0) board[idx].finishTime = this.raceClock;
+      resultBoard = board;
+    }
     this.hud.showResults({
       reason,
       score: this.score,
@@ -552,6 +568,7 @@ export class Game {
       totalGates: CHECKPOINTS * RACE_LAPS,
       rank: this.finalRank,
       field: FIELD_SIZE,
+      board: resultBoard,
       best: Math.max(prevBest, this.best),
     });
     this.audio.update({ active: false });

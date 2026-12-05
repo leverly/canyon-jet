@@ -252,13 +252,13 @@ html, body {
 #minimap-rank span { font-size: 10px; color: rgba(242, 251, 247, 0.45); }
 #minimap-rank.lead b { color: var(--cream); }
 .minimap-disc {
-  width: 236px;
-  height: 236px;
+  width: 100%;
+  aspect-ratio: 1 / 1;
   border-radius: 50%;
   overflow: hidden;
   box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55);
 }
-#minimap { display: block; }
+#minimap { display: block; width: 100%; height: 100%; }
 .minimap-foot {
   display: flex;
   justify-content: space-between;
@@ -783,11 +783,41 @@ button.ghost:hover { background: rgba(143, 224, 208, 0.08); }
 .stats .stat-place .v.podium { color: #ffd98a; text-shadow: 0 0 18px rgba(255, 205, 112, 0.4); }
 .res-note {
   min-height: 18px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
   font-size: 11.5px;
   line-height: 1.5;
   color: rgba(242, 251, 247, 0.62);
 }
+
+.res-board {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  background: rgba(6, 28, 32, 0.42);
+  border: 1px solid rgba(143, 224, 208, 0.18);
+  border-radius: 9px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 12px;
+}
+.res-board li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  color: rgba(242, 251, 247, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+.res-board li.me { background: rgba(243, 227, 180, 0.14); color: #fff; }
+.res-board .pl { width: 12px; text-align: right; color: rgba(242, 251, 247, 0.5); }
+.res-board li.me .pl { color: var(--cream); }
+.res-board i { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; }
+.res-board .nm { flex: 1; }
+.res-board .tm { font-size: 9.5px; color: var(--accent); }
 
 /* loading */
 .load-title {

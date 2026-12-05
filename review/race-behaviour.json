@@ -1,0 +1,163 @@
+{
+  "pause": {
+    "before": {
+      "rivals": [
+        0.0665,
+        0.0665,
+        0.0578,
+        0.0578,
+        0.0491
+      ],
+      "player": 0.0063,
+      "playerPos": [
+        153.31561619990848,
+        54.52699466870272
+      ],
+      "paused": "running"
+    },
+    "during": {
+      "rivals": [
+        0.0665,
+        0.0665,
+        0.0578,
+        0.0578,
+        0.0491
+      ],
+      "player": 0.0063,
+      "playerPos": [
+        153.31561619990848,
+        54.52699466870272
+      ],
+      "mode": "paused",
+      "timeLeft": 147
+    },
+    "frozen": true
+  },
+  "midRace": {
+    "ranks": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6
+    ],
+    "lap": 1,
+    "rank": 6,
+    "playerProgress": 0.34,
+    "boats": [
+      {
+        "name": "VIPER",
+        "isPlayer": false,
+        "progress": 0.4566,
+        "lap": 1,
+        "finished": false,
+        "kmh": 75
+      },
+      {
+        "name": "KESTREL",
+        "isPlayer": false,
+        "progress": 0.447,
+        "lap": 1,
+        "finished": false,
+        "kmh": 75
+      },
+      {
+        "name": "MANTIS",
+        "isPlayer": false,
+        "progress": 0.44,
+        "lap": 1,
+        "finished": false,
+        "kmh": 73
+      },
+      {
+        "name": "COBRA",
+        "isPlayer": false,
+        "progress": 0.4304,
+        "lap": 1,
+        "finished": false,
+        "kmh": 74
+      },
+      {
+        "name": "WREN",
+        "isPlayer": false,
+        "progress": 0.4234,
+        "lap": 1,
+        "finished": false,
+        "kmh": 73
+      },
+      {
+        "name": "YOU",
+        "isPlayer": true,
+        "progress": 0.3424,
+        "lap": 1,
+        "finished": false,
+        "kmh": 75
+      }
+    ]
+  },
+  "restart": {
+    "mode": "countdown",
+    "lap": 1,
+    "gates": 0,
+    "score": 0,
+    "rank": 6,
+    "playerProgress": 0.0089,
+    "rivals": [
+      {
+        "p": 0.0269,
+        "lap": 1,
+        "fin": false
+      },
+      {
+        "p": 0.0269,
+        "lap": 1,
+        "fin": false
+      },
+      {
+        "p": 0.0184,
+        "lap": 1,
+        "fin": false
+      },
+      {
+        "p": 0.0184,
+        "lap": 1,
+        "fin": false
+      },
+      {
+        "p": 0.01,
+        "lap": 1,
+        "fin": false
+      }
+    ],
+    "playerT": 0.0209,
+    "counts": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "hudPos": "6/6",
+    "boardRows": 6
+  },
+  "render": {
+    "calls": 132,
+    "tris": 136090
+  },
+  "errors": []
+}
