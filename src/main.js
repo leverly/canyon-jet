@@ -1,0 +1,506 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Track, TRACK_DEFS, trackDefFromUrl } from './track.js';
+import {
+  createSky, createClouds, createWater, createCanyonWalls, createBackdrop,
+  createRocks, createPlants, createGates, createStartGate, createLighting,
+} from './world.js';
+import { Boat } from './boat.js';
+import { Spray, Wake } from './effects.js';
+import { AudioBus } from './audio.js';
+import { Hud } from './hud.js';
+import { Game, CHECKPOINTS } from './game.js';
+import { Rivals } from './rivals.js';
+import { Minimap } from './minimap.js';
+import { WeatherFX, weatherFromUrl } from './weather.js';
+import { PaintedEnv } from './painted.js';
+import { QUALITY, IS_LOW, DPR_CAP, USE_SHADOWS, USE_BLOOM, USE_SMAA } from './quality.js';
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+const DPR = Math.min(window.devicePixelRatio || 1, DPR_CAP);
+renderer.setPixelRatio(DPR);
+renderer.setSize(window.innerWidth, window.innerHeight, false);
+renderer.info.autoReset = false;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 1400);
+
+const hud = new Hud();
+const audio = new AudioBus();
+const keys = new Set();
+let game = null;
+let water = null;
+let clouds = null;
+let skyMesh = null;
+let sun = null;
+let composer = null;
+let bloom = null;
+let gradePass = null;
+let smaa = null;
+let weather = null;
+const clock = new THREE.Clock();
+const FIXED = 1 / 120;
+let accumulator = 0;
+
+const GradeShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTime: { value: 0 },
+    uRes: { value: new THREE.Vector2(1280, 720) },
+    uVignette: { value: 0.62 },
+    uGrain: { value: 0.016 },
+    uAberration: { value: 0.0022 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uTime, uVignette, uGrain, uAberration;
+    uniform vec2 uRes;
+    varying vec2 vUv;
+
+    vec3 grade(vec3 c) {
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      c = mix(c * vec3(0.94, 1.01, 1.06), c, smoothstep(0.0, 0.38, l));
+      c = mix(c, c * vec3(1.06, 1.0, 0.93), smoothstep(0.42, 1.2, l));
+      return c;
+    }
+
+    void main() {
+      vec2 d = vUv - 0.5;
+      float r2 = dot(d, d);
+      float ca = uAberration * (0.35 + r2 * 2.2);
+      vec3 col;
+      col.r = texture2D(tDiffuse, vUv - d * ca).r;
+      col.g = texture2D(tDiffuse, vUv).g;
+      col.b = texture2D(tDiffuse, vUv + d * ca).b;
+      col = grade(col);
+      float vig = smoothstep(0.92, 0.18, r2 * 1.9);
+      col *= mix(1.0, vig, uVignette);
+      float g = fract(sin(dot(vUv * uRes + uTime * 61.7, vec2(12.9898, 78.233))) * 43758.5453);
+      col += (g - 0.5) * uGrain;
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `,
+};
+
+function buildComposer() {
+  composer = new EffectComposer(renderer);
+  composer.setPixelRatio(DPR);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  composer.addPass(new RenderPass(scene, camera));
+
+  if (USE_BLOOM) {
+    bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.70, 0.88);
+    composer.addPass(bloom);
+  }
+
+  gradePass = new ShaderPass(GradeShader);
+  gradePass.uniforms.uRes.value.set(window.innerWidth, window.innerHeight);
+  composer.addPass(gradePass);
+
+  composer.addPass(new OutputPass());
+
+  if (USE_SMAA) {
+    smaa = new SMAAPass(window.innerWidth * DPR, window.innerHeight * DPR);
+    composer.addPass(smaa);
+  }
+}
+
+function setProgress(pct, text) {
+  hud.setLoading(pct, text);
+}
+
+async function boot() {
+  setProgress(6, 'reading the river');
+  const trackDef = trackDefFromUrl();
+  const track = new Track(trackDef);
+  document.querySelector('.load-title').textContent = track.name;
+  document.querySelector('.load-sub').textContent = '正在搭建环形峡谷赛道…';
+
+  setProgress(13, 'sky, light and haze');
+  const sky = createSky(scene);
+  skyMesh = sky;
+  clouds = createClouds(scene);
+  const lighting = createLighting(scene, renderer);
+  sun = lighting.sun;
+
+  // image-based lighting from the authored sky
+  const envScene = new THREE.Scene();
+  const envSky = new THREE.Mesh(sky.geometry, sky.material);
+  envSky.scale.setScalar(0.08);
+  envScene.add(envSky);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromScene(envScene, 0.02, 0.1, 1200);
+  scene.environment = envRT.texture;
+  pmrem.dispose();
+
+  setProgress(22, 'painting the matte layers');
+  const painted = new PaintedEnv({ scene, camera, track });
+  await painted.load();
+  painted.build();
+
+  setProgress(26, 'carving the canyon');
+  scene.add(createCanyonWalls(track));
+  scene.add(createBackdrop(track));
+
+  setProgress(40, 'filling the channel');
+  water = createWater(track);
+  scene.add(water.mesh);
+  createStartGate(scene, track);
+
+  setProgress(54, 'hanging the gates');
+  const gates = createGates(scene, track, CHECKPOINTS);
+
+  setProgress(66, 'loading the jetboat');
+  const boat = new Boat(scene, track);
+  await boat.load();
+
+  setProgress(78, 'placing rocks');
+  const rocks = await createRocks(scene, track);
+
+  setProgress(88, 'planting the banks');
+  const plantMeshes = await createPlants(scene, track);
+
+  const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+  const cubeCam = new THREE.CubeCamera(0.4, 1100, cubeRT);
+  const startP = track.frameAt(track.startT).p;
+  cubeCam.position.set(startP.x, startP.y + 1.7, startP.z);
+  scene.add(cubeCam);
+
+  const spray = new Spray(scene, 520);
+  const wake = new Wake(scene, 52);
+  boat.reset();
+
+  setProgress(94, 'grinding the rival liveries');
+  const rivals = new Rivals({ scene, track, colliders: rocks.colliders });
+  const minimap = new Minimap(track);
+
+  game = new Game({
+    scene, camera, renderer, track, boat, gates, spray, wake, audio, hud,
+    colliders: rocks.colliders, sun, rivals, minimap,
+  });
+  game.showTitle();
+
+  buildComposer();
+
+  water.mesh.material.uniforms.uWaterTex.value = painted.textures.water || water.mesh.material.uniforms.uWaterTex.value;
+  water.mesh.material.uniforms.uFoamTex.value = painted.textures.foam || water.mesh.material.uniforms.uFoamTex.value;
+
+  weather = new WeatherFX({
+    scene, camera, renderer, sky: skyMesh, water, lighting, gates, boat, audio, bloom, gradePass, clouds, painted,
+  });
+  weather.apply(weatherFromUrl());
+  boat.gripMul = weather.gripMul;
+
+  // capture environment reflections after the weather has set sky and lights
+  water.mesh.visible = false;
+  cubeCam.update(renderer, scene);
+  water.mesh.visible = true;
+  water.mesh.material.uniforms.uEnv.value = cubeRT.texture;
+
+  setProgress(100, 'ready');
+  setTimeout(() => hud.hideLoading(), 260);
+
+  window.__game = {
+    game, boat, scene, camera, renderer, composer, track, water, sun, sky: skyMesh, quality: QUALITY, plants: plantMeshes, weather, painted, rivals, minimap,
+    snapshot: () => game.snapshot(),
+    aimPoint: (d) => game.aimPoint(d),
+    step: (seconds) => {
+      const n = Math.max(1, Math.round(seconds * 120));
+      for (let i = 0; i < n; i++) game.update(1 / 120, performance.now() / 1000 + i / 120);
+    },
+    key: (code, down) => {
+      if (down) keys.add(code); else keys.delete(code);
+      pushInput();
+    },
+    matte: (on = true) => {
+      const env = [];
+      scene.children.forEach((o) => {
+        if (o === boat.root || o.isLight || o.isCamera) return;
+        env.push(o);
+        o.visible = !on;
+      });
+      if (on) {
+        scene.background = painted.textures.matte;
+        painted.textures.matte.colorSpace = THREE.SRGBColorSpace;
+      } else {
+        scene.background = new THREE.Color('#6fb0dd');
+      }
+      return { hidden: env.length, on };
+    },
+    boatScreenBox: () => {
+      // hull extents only: excludes the swim ladder/platform and arch that
+      // project far outside the reference boat's visible mass
+      const pts = [];
+      const corners = [];
+      for (const x of [-2.8, 3.05]) for (const y of [0.0, 1.55]) for (const z of [-1.16, 1.16]) {
+        corners.push(new THREE.Vector3(x, y, z));
+      }
+      for (const c of corners) {
+        const w = game.boat.pivot.localToWorld(c.clone());
+        pts.push(w.project(camera));
+      }
+      const xs = pts.map((p) => (p.x * 0.5 + 0.5));
+      const ys = pts.map((p) => (-p.y * 0.5 + 0.5));
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      return { cx: (x0 + x1) / 2, w: x1 - x0, bottom: y1, top: y0 };
+    },
+    photo: (opts = {}) => {
+      const fwdOf = (fr) => fr.tan.clone();
+      const t = opts.t ?? 0.42;
+      const f = track.frameAt(t);
+      const b = game.boat;
+      b.pos.copy(f.p).addScaledVector(f.right, opts.lateral ?? 0);
+      b.prevPos.copy(b.pos);
+      b.heading = Math.atan2(f.tan.x, f.tan.z) + (opts.headingOffset ?? 0.06);
+      b.trackHint = Math.round(t * track.samples);
+      b.vel.copy(fwdOf(f)).multiplyScalar(opts.speed ?? 24);
+      game.photoMode = true;
+      game.photoCam = true;
+      game.mode = 'running';
+      game.countdownT = 0;
+      game.timeLeft = game.raceTime;
+      game.score = 24850;
+      game.gates.forEach((g) => { g.group.visible = false; });
+      const sg = scene.getObjectByName('StartGate');
+      if (sg) sg.visible = false;
+      game.hud.hideTitle();
+      game.hud.show();
+      game.hud.setCountdown(null);
+      game.hud.setScore(24850);
+      game.hud.setTime(game.raceTime);
+      b.input.throttle = 1;
+      b.input.steer = 0;
+      game.snapCamera();
+      return { t, heading: b.heading };
+    },
+    ready: true,
+  };
+  window.__boot = { ready: true };
+  if (new URLSearchParams(location.search).get('view') === 'ref') {
+    setTimeout(openRef, 400);
+  }
+  console.log('[sandstone] ready', {
+    colliders: rocks.colliders.length,
+    gates: gates.length,
+    boatSize: boat.size,
+    trackLength: Math.round(track.totalArc),
+  });
+}
+
+const keyart = document.getElementById('keyart');
+const keyartBadge = document.getElementById('keyart-badge');
+const refViewer = document.getElementById('ref-viewer');
+
+function openRef() {
+  refViewer.classList.remove('hidden');
+  if (game) game.pause();
+}
+function closeRef() {
+  refViewer.classList.add('hidden');
+  if (game && game.mode === 'paused') game.resume();
+}
+document.getElementById('ref-btn').addEventListener('click', () => { audio.unlock(); openRef(); });
+document.getElementById('ref-close').addEventListener('click', closeRef);
+refViewer.addEventListener('click', (e) => { if (e.target === refViewer) closeRef(); });
+
+function steerAxis() {
+  // +1 = turn left on screen, -1 = turn right. The chase camera looks along +Z,
+  // so screen-right corresponds to world -X.
+  const left = keys.has('KeyA') || keys.has('ArrowLeft');
+  const right = keys.has('KeyD') || keys.has('ArrowRight');
+  return (left ? 1 : 0) - (right ? 1 : 0);
+}
+
+function boostHeld() {
+  return keys.has('ShiftLeft') || keys.has('ShiftRight') || keys.has('Space');
+}
+
+function throttleHeld() {
+  return keys.has('KeyW') || keys.has('ArrowUp');
+}
+
+function brakeHeld() {
+  return keys.has('KeyS') || keys.has('ArrowDown');
+}
+
+function pushInput() {
+  if (!game) return;
+  game.boat.input.throttle = throttleHeld() ? 1 : 0;
+  game.boat.input.brake = brakeHeld() ? 1 : 0;
+  game.boat.input.steer = steerAxis();
+  game.boat.input.boost = boostHeld();
+}
+
+window.addEventListener('keydown', (e) => {
+  const code = e.code;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) e.preventDefault();
+  if (e.repeat) return;
+  keys.add(code);
+  audio.unlock();
+
+  if (code === 'Enter') {
+    if (!game) return;
+    if (game.mode === 'title') game.begin();
+    else if (game.mode === 'finished') game.restartRun();
+  }
+  if (code === 'KeyR' && game && game.mode !== 'title') game.restartRun();
+  if (code === 'Escape' && !refViewer.classList.contains('hidden')) { closeRef(); return; }
+  if ((code === 'KeyP' || code === 'Escape') && game) game.togglePause();
+  if (code === 'KeyM') {
+    audio.setMuted(!audio.muted);
+    hud.setMuted(audio.muted);
+  }
+  pushInput();
+});
+
+window.addEventListener('keyup', (e) => {
+  keys.delete(e.code);
+  pushInput();
+});
+
+function clearKeys() {
+  keys.clear();
+  pushInput();
+}
+
+window.addEventListener('blur', () => {
+  clearKeys();
+  if (game && (game.mode === 'running' || game.mode === 'countdown')) game.pause();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clearKeys();
+    if (game && (game.mode === 'running' || game.mode === 'countdown')) game.pause();
+  }
+});
+
+document.getElementById('start-btn').addEventListener('click', () => {
+  audio.unlock();
+  if (game) game.begin();
+});
+document.getElementById('resume-btn').addEventListener('click', () => {
+  if (game) game.resume();
+});
+document.getElementById('restart-btn').addEventListener('click', () => {
+  if (game) game.restartRun();
+});
+document.getElementById('again-btn').addEventListener('click', () => {
+  if (game) game.restartRun();
+});
+document.querySelectorAll('[data-w]').forEach((btn) => {
+  const current = weatherFromUrl();
+  if (btn.dataset.w === current) btn.classList.add('active');
+  btn.addEventListener('click', () => {
+    const params = new URLSearchParams(location.search);
+    params.set('w', btn.dataset.w);
+    if ((params.get('q') || 'high') === 'high') params.delete('q');
+    location.search = params.toString();
+  });
+});
+document.querySelectorAll('[data-q]').forEach((btn) => {
+  if (btn.dataset.q === QUALITY) btn.classList.add('active');
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    const params = new URLSearchParams(location.search);
+    if (q === 'high') params.delete('q'); else params.set('q', q);
+    location.search = params.toString();
+  });
+});
+
+// track picker: reloads with ?track=<id>, keeps weather / quality
+const trackGrid = document.getElementById('track-grid');
+if (trackGrid) {
+  const current = trackDefFromUrl().id;
+  TRACK_DEFS.forEach((def) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `track-card${def.id === current ? ' active' : ''}`;
+    btn.dataset.track = def.id;
+    btn.innerHTML = `
+      <span class="tc-name">${def.name}</span>
+      <span class="tc-tag">${def.tag}</span>
+      <span class="tc-meta"><span class="tc-diff">${def.difficulty}</span><span>3 LAPS · ~${Math.round(def.lapSeconds * 3)}s</span></span>
+    `;
+    btn.addEventListener('click', () => {
+      if (def.id === current) return;
+      const params = new URLSearchParams(location.search);
+      params.set('track', def.id);
+      location.search = params.toString();
+    });
+    trackGrid.appendChild(btn);
+  });
+}
+document.getElementById('mute').addEventListener('click', () => {
+  audio.unlock();
+  audio.setMuted(!audio.muted);
+  hud.setMuted(audio.muted);
+});
+
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setPixelRatio(DPR);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  if (composer) {
+    composer.setPixelRatio(DPR);
+    composer.setSize(w, h);
+  }
+  if (gradePass) gradePass.uniforms.uRes.value.set(w, h);
+});
+
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, clock.getDelta());
+  const now = performance.now() / 1000;
+
+  if (game) {
+    accumulator += dt;
+    let steps = 0;
+    while (accumulator >= FIXED && steps < 6) {
+      game.update(FIXED, now);
+      accumulator -= FIXED;
+      steps++;
+    }
+    if (steps === 0 && (game.mode === 'paused' || game.mode === 'title' || game.mode === 'finished')) {
+      game.update(0, now);
+    }
+    if (water) {
+      const intensity = Math.max(0, Math.min(1, game.boat.normSpeed + (game.boat.boosting ? 0.3 : 0)));
+      water.update(now, game.boat.pos, intensity, game.boat.forward());
+    }
+    if (gradePass) gradePass.uniforms.uTime.value = now;
+    if (weather) weather.update(dt);
+  }
+  if (clouds) clouds.rotation.y = now * 0.0018;
+  if (skyMesh && skyMesh.material.uniforms && skyMesh.material.uniforms.uTime) skyMesh.material.uniforms.uTime.value = now;
+  if (window.__game && window.__game.plants) for (const pm of window.__game.plants) { if (pm.material.userData.uTime) pm.material.userData.uTime.value = now; }
+  renderer.info.reset();
+  const titleLike = game && (game.mode === 'title');
+  if (keyart) keyart.style.display = titleLike ? 'block' : 'none';
+  if (keyartBadge) keyartBadge.style.display = titleLike ? 'block' : 'none';
+  if (composer) composer.render();
+  else renderer.render(scene, camera);
+}
+
+boot().catch((err) => {
+  console.error('[sandstone] boot failed', err);
+  const status = document.getElementById('load-status');
+  if (status) status.textContent = `加载失败: ${err && err.message ? err.message : err}`;
+  window.__boot = { ready: false, error: String(err) };
+});
+
+frame();
