@@ -1,6 +1,38 @@
 STATUS: COMPLETE — playable, verified, documented.
 
 Delivered
+- Hull glare fixed at the material level (this revision): every boat material now carries its
+  own diffuse gain (0.52) instead of riding the canyon's light rig at full strength. The canyon
+  stays at its brightened exposure-1.16 level, but the hull's four toon bands no longer all land
+  above 1.0 where ACES flattened them into one saturated slab. Measured on the hull close-up:
+  clipped pixels went from 53.7% to 0%, hull mean #e19149 -> #be7444, with real band separation
+  (histogram now spread across four luminance bins). The old rim term is kept but no longer has
+  to carry the whole read.
+- Elevation rebuilt as real terrain (this revision): the river surface is now an independent 16-
+  station periodic Catmull-Rom profile (`elev` per circuit), decoupled from the planar curve, so
+  climbs and dives can never bend the channel or tilt the walls. Range 0 -> +30 -> -16 m, up to
+  22% grade. Speed now responds to the grade (72 -> 95 km/h across a dive) and the hull is not
+  allowed to creep when stopped on a slope.
+- Ramps tripled (this revision): 5-6 timber kickers per circuit instead of 2, including offset
+  kickers on both sides of the channel, so a lap always meets 4-5 of them. One vertical rule now
+  covers the whole river: the hull rides the surface and leaves it when the water ahead falls
+  away faster than gravity can follow — that fires at ramp lips AND at natural crests/dives,
+  with a 0.14 s post-landing sticky window so it cannot chain-hop off one crest.
+- Boat-vs-boat collision is now solid (this revision): all 15 pairs (rival/rival and player/
+  rival) resolve every substep with an oriented-box separating-axis test. The player takes a
+  velocity impulse plus at most 0.22 m of positional correction per step (a raw teleport fights
+  the channel clamp); rivals carry a damped knockback. The impulse fires once per contact with a
+  0.22 s cooldown — per-substep impulses compounded into a full stop (85 -> 9 km/h through one
+  rival, which read as an invisible wall); now the hull keeps ~70 km/h after a head-on, with a
+  wooden knock and side spray. Head-on ram test: max residual overlap 0.014 m over 260 frames,
+  minimum hull-centre gap 2.85 m, no pass-through.
+- Measured this revision: four circuits finish clean (0 bankHits, 0-1 rock taps, laps 53-61 s),
+  16/15/22/19 air events over 3 laps (5-8 per lap), player wins P1 in the 6-boat test, 60.1 fps
+  on M3 Pro / ANGLE Metal at high quality with 164 draw calls.
+- Rocks in the narrowest gorges now hug the wall with a collision radius clamped to the free
+  lane, so holding the centreline no longer scrapes a rock every lap: all four circuits finish
+  with 0 bankHits and 0-1 rock taps.
+
 - Luxury boat v2 (6.1 m: teak, cream leather, chrome arch/rails/ladder, twin displays, sun pads, swim platform) and three weather presets (day / night / rain).
 - Six-boat field on every circuit: the player plus five AI rivals (rivals.js), gridded two abreast
   with the player last. Each rival is one merged vertex-coloured mesh (lofted hull, cream deck,

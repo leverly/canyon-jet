@@ -63,6 +63,18 @@ export class Game {
 
     this.boat.reset(this.playerSlot.t, this.playerSlot.lateral);
     this.placeField();
+    if (this.rivals) {
+      // boat-vs-boat hits get their own dull knock plus a spray burst, so a
+      // rival shove reads differently from a rock strike
+      this.rivals.onBoatHit = (power, nx, nz) => {
+        this.audio.bump(power);
+        this.shake = Math.max(this.shake, 0.16 + power * 0.3);
+        this.spray.burst(
+          new THREE.Vector3(this.boat.pos.x - nx * 2.4, this.boat.pos.y + 0.2, this.boat.pos.z - nz * 2.4),
+          14 + Math.round(power * 18), 3 + power * 2
+        );
+      };
+    }
     this.hud.setGates(0, CHECKPOINTS * RACE_LAPS);
     this.hud.setLap(1, RACE_LAPS);
     this.hud.setScore(0);

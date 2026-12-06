@@ -40,24 +40,47 @@ export const RAMP_ROCK = toonRamp([0.54, 0.79, 1.0]);
 // FLAT_SHADED define that WebGLPrograms reads straight off the material, so
 // it is assigned after construction (setValues would warn and drop it).
 export function toonMaterial(opts = {}) {
-  const { ramp = RAMP_PAINT, flatShading = false, rim = null, ...rest } = opts;
+  const {
+    ramp = RAMP_PAINT, flatShading = false, rim = null,
+    // Per-material response to the shared light rig. The canyon is lit hard
+    // (sun 2.75 + hemi 1.95 + fill + bounce) so a fully lit rock lands mid-
+    // frame. A glossy, high-albedo object under the same rig (the boat hull)
+    // sends every toon band over 1.0: ACES then flattens the four steps into
+    // one saturated slab, which is what read as the hull "glowing". Scaling
+    // the diffuse response on the boat alone keeps the canyon bright while the
+    // hull's bands stay apart and its orange stays orange.
+    gain = 1,
+    ...rest
+  } = opts;
   const mat = new THREE.MeshToonMaterial({ ...rest, gradientMap: ramp });
   mat.flatShading = flatShading;
-  if (rim) {
+  const r = rim ? { color: rim.color ?? '#fff2d8', strength: rim.strength ?? 0.12 } : null;
+  if (r || gain !== 1) {
     mat.onBeforeCompile = (shader) => {
-      shader.uniforms.uRimColor = { value: new THREE.Color(rim.color ?? '#fff2d8') };
-      shader.uniforms.uRimStrength = { value: rim.strength ?? 0.12 };
+      if (gain !== 1) shader.uniforms.uGain = { value: gain };
+      if (r) {
+        shader.uniforms.uRimColor = { value: new THREE.Color(r.color) };
+        shader.uniforms.uRimStrength = { value: r.strength };
+      }
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor;\nuniform float uRimStrength;')
+        .replace(
+          '#include <common>',
+          `#include <common>
+          ${gain !== 1 ? 'uniform float uGain;' : ''}
+          ${r ? 'uniform vec3 uRimColor;\nuniform float uRimStrength;' : ''}`
+        )
         .replace(
           'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',
-          `vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;
-          // soft painted edge: a warm rim on faces turned away from the camera
+          `vec3 toonDiffuse = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+          ${gain !== 1 ? 'toonDiffuse *= uGain;' : ''}
+          vec3 outgoingLight = toonDiffuse + totalEmissiveRadiance;
+          ${r ? `// soft painted edge: a warm rim on faces turned away from the camera
           float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
-          outgoingLight += uRimColor * rimF * uRimStrength;`
+          outgoingLight += uRimColor * rimF * uRimStrength;` : ''}`
         );
+      if (gain !== 1) mat.userData.gainUniform = shader.uniforms.uGain;
     };
-    mat.customProgramCacheKey = () => 'toon-rim';
+    mat.customProgramCacheKey = () => `toon-g${gain}${r ? '-rim' : ''}`;
   }
   return mat;
 }

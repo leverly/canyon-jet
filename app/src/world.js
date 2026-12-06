@@ -941,12 +941,24 @@ export async function createRocks(scene, track) {
       // wide water: island, lanes on both sides
       lateral = side * THREE.MathUtils.clamp((0.15 + rng() * 0.35) * hw, 1.4, hw - r - MIN_LANE);
     } else {
-      // narrow: hug the bank, keep the opposite lane open
-      lateral = side * Math.max(0.9, hw - r - 0.75 - rng() * 0.4);
+      // Narrow: hug the bank. The collision circle reaches `r_col + boat radius`
+      // past the rock centre, so a rock parked at hw - r - 0.75 leaves only
+      // ~0.8 m either side of the centreline and a boat holding the line clips
+      // it every lap. Push it to the wall instead: the visible mass still reads
+      // as a boulder jutting into the gorge, but the lane through the middle
+      // stays wide enough to drive.
+      lateral = side * Math.max(0.9, hw - r - 0.18 - rng() * 0.25);
     }
     const p = track.pointAt(t).addScaledVector(track.frameAt(t).right, lateral);
     placements[vi].push({ p, s, rot: rng() * Math.PI * 2 });
-    colliders.push({ x: p.x, z: p.z, y: p.y, r: Math.max(0.9, r * 0.82), cooldown: 0 });
+    // collision radius: the visible half-width, but never so large that it
+    // closes the centre of the channel
+    const laneHalf = Math.max(0.7, hw - 3.0 - 1.1);
+    colliders.push({
+      x: p.x, z: p.z, y: p.y,
+      r: Math.min(Math.max(0.8, r * 0.82), Math.max(0.8, Math.abs(lateral) + laneHalf - 1.1)),
+      cooldown: 0,
+    });
   }
 
   // decorative rocks along the banks on every lap segment

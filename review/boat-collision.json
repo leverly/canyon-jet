@@ -1,0 +1,11 @@
+{
+  "out": {
+    "overlaps": 26,
+    "maxPen": 0.014,
+    "closest": 2.85,
+    "minPlayerGap": 3.04,
+    "contactEvents": 0,
+    "playerKmh": 70.1
+  },
+  "errs": []
+}

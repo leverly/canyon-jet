@@ -48,7 +48,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       const info = g.game.boat;
       const proj = b.track.project(b.pos, b.trackHint, 10);
       const moved = Math.hypot(b.pos.x - before.pos[0], b.pos.z - before.pos[1]);
-      out.push({ t: +proj.t.toFixed(4), x: +b.pos.x.toFixed(1), z: +b.pos.z.toFixed(1), lat: +proj.lateral.toFixed(1), hw: +proj.halfWidth.toFixed(1), y: +b.pos.y.toFixed(2), air: b.airborne, airY: +b.airY.toFixed(2), vy: +b.airVy.toFixed(2), kmh: +b.speedKmh().toFixed(1), moved: +moved.toFixed(3), ev: b.events.map(e=>e.type).join('|') });
+      out.push({ t: +proj.t.toFixed(4), x: +b.pos.x.toFixed(1), z: +b.pos.z.toFixed(1), lat: +proj.lateral.toFixed(1), hw: +proj.halfWidth.toFixed(1), y: +b.pos.y.toFixed(2), air: b.airborne, airY: +b.airY.toFixed(2), vy: +b.vy.toFixed(2), kmh: +b.speedKmh().toFixed(1), moved: +moved.toFixed(3), ev: b.events.map(e=>e.type).join('|') });
       if (b.airborne && b.airY > 0.4) break;
     }
     return out;

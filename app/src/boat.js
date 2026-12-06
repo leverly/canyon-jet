@@ -54,7 +54,14 @@ function upgradeMaterial(src) {
     m.name = name;
     return m;
   };
-  const toon = (opts = {}) => named(toonMaterial({ color, ramp: RAMP_PAINT, ...opts }));
+  // The boat shares the canyon's light rig, which is tuned so rock reads mid-
+  // frame. On the hull's bright gelcoat every toon band lands above 1.0, ACES
+  // crushes the four steps into one flat saturated orange, and the hull reads
+  // as an emissive slab. Scaling only the diffuse response here keeps the
+  // canyon's brightness and gives the hull real cel bands again. Emissive
+  // screens/LEDs are untouched, so they still read as switched-on lights.
+  const BOAT_GAIN = 0.52;
+  const toon = (opts = {}) => named(toonMaterial({ color, ramp: RAMP_PAINT, gain: BOAT_GAIN, ...opts }));
 
   if (/chrome/i.test(name)) {
     // no mirrors on a toy: a pale metal that still catches a sun band
@@ -128,13 +135,17 @@ export class Boat {
     this.GRIP_BOOST = 4.2;
     this.RADIUS = 1.1;
 
-    // ramp state: the hull leaves the deck lip with vertical speed and flies
-    // until it is back at the waterline
+    // ramp state: the hull is a projectile in the vertical axis. It rides the
+    // river (which climbs into crests and drops into pools) and any timber deck
+    // on top of it, and leaves the surface whenever the surface falls away
+    // faster than it can follow.
     this.airY = 0;
-    this.airVy = 0;
+    this.vy = 0;
     this.airborne = false;
     this.onRamp = false;
     this.rampPitch = 0;
+    this.surfWasDeck = false;
+    this.climbVy = 0;
   }
 
   async load() {
@@ -237,10 +248,13 @@ export class Boat {
     this.trackHint = Math.round(this.track.wrapT(t) * this.track.samples);
     this.events.length = 0;
     this.airY = 0;
-    this.airVy = 0;
+    this.vy = 0;
     this.airborne = false;
     this.onRamp = false;
     this.rampPitch = 0;
+    this.surfWasDeck = false;
+    this.climbVy = 0;
+    this.groundT = 0;
     this.root.position.copy(this.pos);
     this.root.rotation.set(0, this.heading, 0);
   }
@@ -303,7 +317,7 @@ export class Boat {
     if (wantBoost) this.nitro = Math.max(0, this.nitro - 0.34 * dt);
     else this.nitro = Math.min(1, this.nitro + 0.085 * dt);
 
-    const maxSpeed = this.boosting ? this.TOP_BOOST : this.TOP;
+    const baseMax = this.boosting ? this.TOP_BOOST : this.TOP;
     const fwd = this.forward();
     const right = this.right();
 
@@ -322,6 +336,20 @@ export class Boat {
     vF -= drag * vF * Math.abs(vF) * dt;
     vF -= 0.12 * vF * dt;
     if (!active) vF *= Math.exp(-1.6 * dt);
+
+    // Gravity along the grade: a descent pulls the hull faster downhill and a
+    // climb bleeds speed. Without this the elevation profile was only a camera
+    // tilt — the boat crossed a 15 m climb at exactly the same speed as it
+    // crossed the flat, so nothing about the river felt like a river. The
+    // look-ahead sample gives a little anticipation into the drop. Scaled by
+    // speed so a hull sitting still on a slope does not creep: in the water the
+    // hull is held by the river, not rolling downhill like a cart.
+    const n = this.track.samples;
+    const grade = this.track.slopes[(this.trackHint + 6) % n] || 0;
+    const drift = THREE.MathUtils.clamp(Math.abs(vF) / 6, 0, 1);
+    if (active) vF -= 9.0 * grade * drift * dt;
+    // and a drop can carry the hull past its flat-water top speed
+    const maxSpeed = baseMax + Math.max(0, -grade) * 16 * drift;
     vF = THREE.MathUtils.clamp(vF, -6.5, maxSpeed);
 
     const speedFactor = THREE.MathUtils.clamp(Math.abs(vF) / this.TOP, 0, 1.45);
@@ -349,63 +377,127 @@ export class Boat {
     // the other leg of the loop.
     const proj = this.track.project(this.pos, this.trackHint, 10);
     this.trackHint = proj.index;
-    this.pos.y = proj.height;
+    const waterY = proj.height;
 
-    // ---- launch ramps: ride the deck, then fly off the lip
-    if (!this.airborne) {
-      const surface = this.track.rampSurface(this.pos);
-      if (surface) {
-        this.onRamp = true;
-        // the lip is the last 12% of the deck; leaving it above 8 m/s launches
-        const atLip = surface.k >= 0.94;
-        this.pos.y = surface.y;
-        this.rampPitch = -surface.slope;
-        if (atLip && Math.abs(vF) > 8) {
-          this.airborne = true;
-          this.onRamp = false;
-          // the hull is still at deck height: carry that height into the arc
-          this.airY = Math.max(0, surface.y - proj.height);
-          // vertical kick: the hull follows the deck slope, plus a small pop
-          this.airVy = Math.min(7.2, Math.abs(vF) * Math.sin(surface.slope) * 0.85 + 0.6);
-          this.events.push({ type: 'launch', x: this.pos.x, z: this.pos.z, speed: Math.abs(vF) });
-        }
-      } else {
-        this.onRamp = false;
-        this.rampPitch = THREE.MathUtils.lerp(this.rampPitch, 0, Math.min(1, dt * 8));
-      }
-    } else {
-      this.airVy -= 21.0 * dt;
-      this.airY += this.airVy * dt;
-      this.pos.y = proj.height + this.airY;
-      // nose-up on the way up, nose-down on the way down
-      this.rampPitch = THREE.MathUtils.lerp(this.rampPitch, -this.airVy * 0.055, Math.min(1, dt * 3));
-      if (this.airY <= 0 && this.airVy < 0) {
-        this.airY = 0;
-        this.airVy = 0;
+    // ---- one vertical rule for the whole river
+    // The hull rides the surface (river + any timber deck on top) and only
+    // leaves it when the surface genuinely falls away — a ramp lip, or a crest
+    // where the ballistic arc from the hull's climb rate clears the water
+    // ahead. Two guards keep that from degenerating into a hop every frame:
+    //   * a launch must clear the water by a visible margin, so the
+    //     sub-decimetre ripple of the spline on a gentle roll stays glued, and
+    //   * after landing the hull is sticky for a moment, so it cannot chain-
+    //     fire off the same crest it just cleared.
+    const G = 21.0;
+    const deck = this.airborne ? null : this.track.rampSurface(this.pos);
+    const surfaceY = deck ? Math.max(waterY, deck.y) : waterY;
+    this.groundT = Math.max(0, (this.groundT || 0) - dt);
+
+    if (this.airborne) {
+      this.vy -= G * dt;
+      const y = this.pos.y + this.vy * dt;
+      if (y <= surfaceY) {
+        this.pos.y = surfaceY;
+        const impact = Math.abs(this.vy);
+        this.vy = 0;
         this.airborne = false;
         this.rampPitch = 0;
+        this.groundT = 0.14;
         this.events.push({
           type: 'land',
           x: this.pos.x, z: this.pos.z,
-          power: Math.min(1.4, Math.abs(vF) / 22),
+          power: Math.min(1.5, impact / 12),
         });
+      } else {
+        this.pos.y = y;
+        // nose-up on the way up, nose-down on the way down
+        this.rampPitch = THREE.MathUtils.lerp(this.rampPitch, -this.vy * 0.055, Math.min(1, dt * 3));
       }
+    } else {
+      // In contact, vertical speed is the river's own climb rate at the hull,
+      // measured from the analytic grade rather than a per-frame height delta,
+      // so projection stair-stepping cannot fake a launch.
+      const vSurf = deck
+        ? Math.abs(vF) * deck.grade
+        : vF * this.track.slopeAt(proj.t);
+      // Momentum carried into a crest: the hull keeps climbing for a moment
+      // after the water has already flattened, which is what throws it clear.
+      // This lags the grade on purpose (decays over ~1/6 s) so it holds the
+      // climb rate from a few frames earlier, not the zero grade at the apex.
+      this.climbVy = Math.max(vSurf, (this.climbVy || 0) * Math.exp(-dt * 6));
+
+      // Two ways to leave the water:
+      //   * ramp lip — the deck ended this frame while the hull sat a deck
+      //     height above the river, and
+      //   * crest / dive — the ballistic arc the hull would follow from its
+      //     current climb rate rises clear of where the water will actually be.
+      //     That is the physical test for take-off: compare the free-fall arc
+      //     against the surface over the next fraction of a second, instead of
+      //     guessing from a grade threshold. A constant climb keeps the hull
+      //     glued (the surface out-runs the arc); a crest or the start of a
+      //     dive leaves it hanging in the air.
+      const lipLaunch = deck == null && this.surfWasDeck && this.climbVy > 1.2 && Math.abs(vF) > 7;
+      let crestLaunch = false;
+      if (deck == null && this.climbVy > 2.6 && Math.abs(vF) > 8) {
+        // sample the surface a few metres ahead from the track profile
+        const speedAhead = Math.max(8, Math.abs(vF));
+        for (const aheadM of [3, 5, 8]) {
+          const tA = aheadM / speedAhead;
+          const yArc = this.pos.y + this.climbVy * tA - 0.5 * G * tA * tA;
+          const ySurf = this.pos.y + this.track.slopeAhead(proj.t, aheadM);
+          // 0.5 m is well above the spline's own ripples, so a smooth roll
+          // stays glued while a real crest (and the lip of a dive) throws the
+          // hull clear by a visible margin.
+          if (yArc - ySurf > 0.5) { crestLaunch = true; break; }
+        }
+      }
+
+      if (this.groundT <= 0 && (lipLaunch || crestLaunch)) {
+        this.airborne = true;
+        this.onRamp = false;
+        this.vy = lipLaunch ? Math.max(this.climbVy, 2.4) : this.climbVy;
+        this.pos.y += this.vy * dt;
+        // only a real jump gets the AIRBORNE call-out; keeping the hull glued
+        // otherwise means a 0.1 m ripple must not toast
+        if ((this.vy * this.vy) / (2 * G) > 0.6) {
+          this.events.push({ type: 'launch', x: this.pos.x, z: this.pos.z, speed: Math.abs(vF) });
+        }
+      } else {
+        this.pos.y = surfaceY;
+        this.vy = THREE.MathUtils.clamp(vSurf, -14, 12);
+        this.onRamp = !!deck;
+        this.rampPitch = deck
+          ? -deck.slope
+          : THREE.MathUtils.lerp(this.rampPitch, 0, Math.min(1, dt * 8));
+      }
+      this.surfWasDeck = !!deck;
     }
+    this.airY = Math.max(0, this.pos.y - waterY);
 
     const maxLat = proj.halfWidth - 1.25;
-    if (Math.abs(proj.lateral) > maxLat) {
+    // While airborne, hold the hull a little further inside the channel: a
+    // landing on the clamp line immediately reads as a bank scrape, and in the
+    // air there is no water to scrape — a wider margin lands the jump clean.
+    const limit = this.airborne ? maxLat - 0.4 : maxLat;
+    if (Math.abs(proj.lateral) > limit) {
       const sign = Math.sign(proj.lateral);
       // slide back inward by the excess only: never teleport to the projected
       // point, which would jump the boat along the track on a tight bend
-      const excess = proj.lateral - sign * maxLat;
+      const excess = proj.lateral - sign * limit;
       this.pos.x -= proj.right.x * excess;
       this.pos.z -= proj.right.z * excess;
-      const tanAngle = Math.atan2(proj.tangent.x, proj.tangent.z);
-      const d = angleDelta(this.heading, tanAngle);
-      this.heading += THREE.MathUtils.clamp(d, -0.9 * dt * 6, 0.9 * dt * 6);
-      this.vel.multiplyScalar(Math.exp(-1.4 * dt));
-      this.shake = Math.max(this.shake, 0.12);
-      this.events.push({ type: 'bank', x: this.pos.x, z: this.pos.z, side: sign });
+      if (this.airborne) {
+        // A hull in the air that drifts over the bank is not scraping water:
+        // it is about to fly into the canyon wall, so keep it inside the channel
+        // but without the scrape audio, spray or speed penalty.
+      } else {
+        const tanAngle = Math.atan2(proj.tangent.x, proj.tangent.z);
+        const d = angleDelta(this.heading, tanAngle);
+        this.heading += THREE.MathUtils.clamp(d, -0.9 * dt * 6, 0.9 * dt * 6);
+        this.vel.multiplyScalar(Math.exp(-1.4 * dt));
+        this.shake = Math.max(this.shake, 0.12);
+        this.events.push({ type: 'bank', x: this.pos.x, z: this.pos.z, side: sign });
+      }
     }
 
     // ---- swept rock collision
