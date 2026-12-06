@@ -18,7 +18,7 @@ export const PRESETS = {
       hemiSky: '#c9e6f4', hemiGround: '#8a5a44', hemi: 1.55, fill: 0.60,
       fog: '#a9d3e8', near: 150, far: 560, exposure: 1.06,
     },
-    water: { shallow: '#8fc7bb', mid: '#79b0ab', deep: '#3f7388', foam: '#f2f4f0', reflect: '#d6ebea', rain: 0 },
+    water: { shallow: '#7fc3b6', mid: '#3f9096', deep: '#22556c', foam: '#f2f4f0', reflect: '#d6ebea', rain: 0 },
     post: { bloom: 0.08, vignette: 0.62, grain: 0.012 },
     env: 1.0, grip: 1.0,
   },

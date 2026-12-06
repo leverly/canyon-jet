@@ -5,7 +5,7 @@
   "snap": {
     "mode": "title",
     "countdownT": 0,
-    "simTime": 23.36280000001192,
+    "simTime": 21.82790000000596,
     "timeLeft": 162,
     "raceTime": 162,
     "score": 0,
@@ -99,13 +99,13 @@
     ],
     "drawCalls": 312,
     "triangles": 362122,
-    "avgFrameMs": 8.333333333333343
+    "avgFrameMs": 8.19672131147542
   },
   "logs": [
-    "[warn] [.WebGL-0x12400b0c600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warn] [.WebGL-0x12400b0c600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warn] [.WebGL-0x12400b0c600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warn] [.WebGL-0x12400b0c600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "[warn] [.WebGL-0x13c00b01200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warn] [.WebGL-0x13c00b01200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warn] [.WebGL-0x13c00b01200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warn] [.WebGL-0x13c00b01200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
     "[log] [sandstone] ready JSHandle@object"
   ]
 }

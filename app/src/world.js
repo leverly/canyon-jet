@@ -15,9 +15,9 @@ export const PALETTE = {
   rockMid: '#a9503c',
   rockShadow: '#6a3226',
   rockWet: '#4a2b21',
-  waterShallow: '#8fc7bb',
-  waterMid: '#79b0ab',
-  waterDeep: '#3f7388',
+  waterShallow: '#7fc3b6',
+  waterMid: '#3f9096',
+  waterDeep: '#22556c',
   foam: '#f4f4f0',
   boatOrange: '#cf5527',
   navy: '#1d3557',
@@ -276,27 +276,44 @@ export function createWater(track) {
 
       void main() {
         float across = abs(vUv.x - 0.5) * 2.0;
-        vec3 col = mix(uDeep, uMid, smoothstep(0.0, 0.86, across));
-        col = mix(col, uShallow, smoothstep(0.90, 1.0, across) * 0.85);
 
+        // Cartoon water: three flat tones (deep / mid / shallow) chosen by a
+        // stepped depth ramp instead of a smooth gradient. The previous
+        // smoothstep blend plus Fresnel was the last PBR-looking surface in a
+        // scene where every other material is cel-shaded, and it read as a
+        // glossy printed sheet next to the flat rock.
+        // Cartoon water is painted in patches, not in lanes: the mid tone is
+        // the base, large drifting blobs of deep water sit inside it, and a
+        // washed-out shelf runs along each bank. A concentric depth ramp would
+        // put a straight dark stripe down the middle of the river.
+        float warp = (noise(vec2(vUv.y * 2.6, 3.7)) - 0.5) * 0.10;
+        // One big slow field for the patches, one small fast field to break up
+        // their edges so they read as painted shapes rather than a texture.
+        float blobField = noise(vWorld.xz * 0.16 + vec2(uTime * 0.04, -uTime * 0.03))
+                        + noise(vWorld.xz * 0.52 + vec2(-uTime * 0.03, uTime * 0.02)) * 0.34;
+        float deepMask = smoothstep(0.80, 0.84, blobField) * smoothstep(0.16, 0.22, across);
+        float shelf = smoothstep(0.90, 0.94, across + warp);
+        vec3 col = uMid;
+        col = mix(col, uDeep, deepMask);
+        col = mix(col, uShallow, shelf * 0.58);
+
+        // Current hatching: one hard step of light, so the surface has drawn
+        // texture rather than a moving noise field.
         float w = sin(vWorld.x * 0.35 + vWorld.z * 0.22 + uTime * 1.2)
                 + sin(vWorld.x * 0.17 - vWorld.z * 0.40 + uTime * 0.9) * 0.7
                 + sin(vWorld.x * 0.9 - vWorld.z * 0.7 + uTime * 2.3) * 0.35;
-        col *= 1.0 + w * 0.062;
+        col *= w > 0.55 ? 1.045 : (w < -0.9 ? 0.955 : 1.0);
 
         vec3 paint = texture2D(uWaterTex, vWorld.xz * 0.016 + vec2(uTime * 0.003, uTime * 0.005)).rgb;
         col = mix(col, paint * uPaintTint, uPaintMix);
 
-        // the old 0.14 glint made the whole surface twinkle like foil; keep it
-        // sparse and dim so the sun is a small highlight, not a field of stars
-        float sparkle = smoothstep(0.975, 1.0, noise(vWorld.xz * 1.7 + vec2(uTime * 0.3, -uTime * 0.45)));
-        col += vec3(1.0, 0.98, 0.90) * sparkle * 0.09;
+        // a hard, sparse sun glint: a few white dashes, not a twinkle field
+        float sparkle = smoothstep(0.982, 0.995, noise(vWorld.xz * 1.7 + vec2(uTime * 0.3, -uTime * 0.45)));
+        col += vec3(1.0, 0.98, 0.90) * sparkle * 0.10;
 
-        float broad = noise(vWorld.xz * 0.11 + vec2(uTime * 0.05, -uTime * 0.12));
-        col *= 0.93 + 0.14 * broad;
-        // choppy current lines: thin lighter bands that run downstream
-        float chop = smoothstep(0.62, 0.95, sin(vUv.y * 9.0 + vUv.x * 4.0 - uTime * 2.2) * 0.5 + 0.5);
-        col += vec3(0.05, 0.06, 0.055) * chop * 0.8;
+        // choppy current lines: flat lighter bands that run downstream
+        float chop = smoothstep(0.72, 0.78, sin(vUv.y * 9.0 + vUv.x * 4.0 - uTime * 2.2) * 0.5 + 0.5);
+        col += vec3(0.055, 0.065, 0.06) * chop;
 
         float fine = noise(vWorld.xz * 0.55 + vec2(-uTime * 0.25, uTime * 0.2));
         float patches = 0.0;
@@ -327,17 +344,16 @@ export function createWater(track) {
         foam = clamp(foam + foamTex * 0.15 * uPaintMix, 0.0, 0.95);
         col = mix(col, uFoam, foam);
 
+        // One band of sky reflection on the far water instead of a Fresnel
+        // slope: in cel terms the distance reads as a flat sheet of reflected
+        // sky, and the near water keeps its painted colour.
         vec3 V = normalize(cameraPosition - vWorld);
-        float nx = noise(vWorld.xz * 2.2 + vec2(uTime * 0.32, 0.0)) - noise(vWorld.xz * 2.2 + vec2(0.04 + uTime * 0.32, 0.0));
-        float nz = noise(vWorld.xz * 2.2 + vec2(0.0, uTime * 0.28)) - noise(vWorld.xz * 2.2 + vec2(0.0, 0.04 + uTime * 0.28));
-        vec3 N = normalize(vec3(nx * 0.55, 1.0, nz * 0.55));
-        vec3 R = reflect(-V, N);
-        vec3 refl = textureCube(uEnv, R).rgb * 0.5
-                  + textureCube(uEnv, R + vec3(0.015, 0.0, 0.0)).rgb * 0.25
-                  + textureCube(uEnv, R - vec3(0.015, 0.0, 0.0)).rgb * 0.25;
-        float fres = pow(1.0 - clamp(dot(V, vec3(0.0, 1.0, 0.0)), 0.0, 1.0), 3.0);
-        refl *= uReflectTint;
-        col = mix(col, refl, clamp(0.02 + fres * 0.07, 0.0, 0.10));
+        float grazing = 1.0 - clamp(dot(V, vec3(0.0, 1.0, 0.0)), 0.0, 1.0);
+        float skyBand = grazing > 0.72 ? 1.0 : 0.0;
+        if (skyBand > 0.5) {
+          vec3 refl = textureCube(uEnv, reflect(-V, vec3(0.0, 1.0, 0.0))).rgb * uReflectTint;
+          col = mix(col, refl, 0.10);
+        }
 
         if (uRain > 0.01) {
           float drops = smoothstep(0.955, 1.0, noise(vWorld.xz * 7.5 + vec2(uTime * 2.2, -uTime * 3.1)));

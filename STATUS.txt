@@ -27,15 +27,13 @@ Delivered
 - Terrain follows elevation: control points carry height, the riverbed rises and falls, the boat
   pitches with the slope, narrow gorges white-water up (shader rapids driven by local width) and
   the canyon walls squeeze in and tower higher where the channel narrows.
-- Art direction restored to the earlier stone cut (this revision): channel widths cut another
-  ~25% (full width 8.4-21 m, half-width 4.2-10.5 m), the wall profile rebuilt as near-vertical
-  slabs with two overhanging ledges rather than a wide stepped bowl, smooth normals instead of
-  per-triangle shards, erosion runnels / broken bedding seams / hairline cracks painted
-  multiplicatively only, the warm pale-sandstone palette of the first cut (#c39470 lit /
-  #7a4038 mid / #3a1712 shade), muted water (#8fc7bb / #79b0ab / #3f7388), the earlier sun rig
-  (front-left 2.6 + cool sky bounce) and bloom 0.08 with no additive rock highlights, so the
-  frame reads as daylight rather than glow. Palms now sit on the first ledge instead of the
-  cliff face.
+- Layout pass (this revision): channel widths cut another ~25% (full width 8.4-21 m, half-width
+  4.2-10.5 m), the wall profile rebuilt as near-vertical slabs with two overhanging ledges
+  rather than a wide stepped bowl, smooth normals instead of per-triangle shards, erosion
+  runnels / broken bedding seams / hairline cracks painted multiplicatively only, the front-left
+  sun rig (2.6 + cool sky bounce) and bloom 0.08 with no additive rock highlights, so the frame
+  reads as daylight rather than glow. Palms now sit on the first ledge instead of the cliff
+  face.
 - Launch ramps: two timber kickers per circuit (piled trestle, plank deck, orange/white chevrons).
   Crossing the lip above 28 km/h launches the hull (peak 1.5-2.3 m), landing raises a plume,
   camera kick and a low thump. Rivals ride the decks too.
@@ -50,7 +48,11 @@ Delivered
   cut (spot 30 -> 13, point light 4.0 -> 0.5, night bloom 0.42 -> 0.2) because it bleached the
   cream cushions into another white patch. Spray droplets halved in on-screen size so they read
   as cartoon droplets instead of soft balls. Rock strata posterised per wall quad, rock/plant/
-  gate/rival materials moved onto the same ramp, canyon palette warmed to terracotta.
+  gate/rival materials moved onto the same ramp, canyon palette warmed to terracotta
+  (#e0a878 lit / #a9503c mid / #6a3226 shade). The water is cel-shaded too: mid tone as the
+  base, large drifting deep-water patches, a noise-warped shallow shelf along each bank and a
+  flat sky-reflection band on the far water, replacing the smooth depth gradient + Fresnel
+  slope that was the last PBR-looking surface (#3f9096 / #22556c / #7fc3b6).
 - Blender 4.5 authored boat (two crew, yellow vests) + 5-variant rock kit + palm/fern/flower kit, exported GLB; procedural canyon, water, sky, rock detail in Three.js r170.
 - Cinematic pipeline: bloom, film grade (vignette/grain/CA), OutputPass, SMAA, 2048 PCF soft shadows, 256 CubeCamera water reflections, FBM clouds, wind sway.
 - Audio: adaptive synthesised score + engine/water/impact SFX + 10 Microsoft neural TTS announcer lines.
