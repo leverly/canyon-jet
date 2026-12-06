@@ -285,7 +285,7 @@ export class Game {
     }
 
     const info = this.boat.update(dt, time, this.colliders, active);
-    this.handleEvents(info);
+    this.handleEvents(info, dt);
 
     // continuous race distance: wired to the projected lap parameter so the
     // rank readout keeps working even before the checkpoints are cleared
@@ -442,7 +442,7 @@ export class Game {
     }
   }
 
-  handleEvents(info) {
+  handleEvents(info, dt) {
     for (const ev of info.events) {
       if (ev.type === 'rock') {
         this.collisions++;
@@ -480,7 +480,7 @@ export class Game {
         this.audio.tone(95, 0.22, 'sine', 0.09 + power * 0.05);
       }
     }
-    this.scrapeTimer -= 1 / 120;
+    this.scrapeTimer -= dt;
   }
 
   checkProgress(proj) {

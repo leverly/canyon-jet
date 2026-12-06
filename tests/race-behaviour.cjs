@@ -110,10 +110,8 @@ const drive = (sec) => `(() => {
     boardRows: await page.evaluate(() => [...document.querySelectorAll('#board li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim())),
   };
 
-  // ---- Shift+R restarts the whole field onto the grid
-  await page.keyboard.down('ShiftLeft');
-  await page.keyboard.press('KeyR');
-  await page.keyboard.up('ShiftLeft');
+  // ---- T restarts the whole field onto the grid
+  await page.keyboard.press('KeyT');
   await wait(400);
   out.restart = await page.evaluate(() => {
     const g = window.__game;

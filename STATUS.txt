@@ -53,6 +53,24 @@ Delivered
   base, large drifting deep-water patches, a noise-warped shallow shelf along each bank and a
   flat sky-reflection band on the far water, replacing the smooth depth gradient + Fresnel
   slope that was the last PBR-looking surface (#3f9096 / #22556c / #7fc3b6).
+- Frame pacing (this revision): the loop now substeps the frame instead of accumulating a fixed
+  1/120 s tick. At 60 Hz the old accumulator ran 1, 2 or 3 sim steps per rendered frame (0.166 /
+  0.333 / 0.500 m of travel at racing speed) and that 3x jitter is what read as the boat
+  stuttering; measured frame-to-frame travel variance dropped from 0.368 to 0.082 (jerk 0.166 ->
+  0.026). Each frame now advances exactly dt in ceil(dt/(1/120)) equal steps, so the hull and the
+  chase camera move at a constant rate.
+- Palette pass (this revision): the gorge was one maroon mass at 72 luminance, darker than the
+  reference. Ambient raised (hemi 1.55 -> 1.95, exposure 1.06 -> 1.16), the toon shadow stops
+  lifted off black (rock ramp 0.36/0.66/1.0 -> 0.54/0.79/1.0), a cool bounce light added for the
+  shadow-side wall, vignette softened, and the grade now boosts chroma instead of desaturating
+  toward grey. Rock rows carry more hues (pale gold / ochre / terracotta / rose strata sets blended
+  around the loop), the sky is a deeper blue with fewer cloud pixels, distant mesas are hazy
+  blue-grey, vegetation greener and flowers pinker. Measured on the driving frame: mean luminance
+  72 -> 113, sky #80b1d6, rock lit #d79d6b / mid #88341c, water #50b9ba mid and #385680 far.
+- R is now purely a reset: it puts the boat back on the track centreline at its current lap
+  position and never restarts the run, even while Shift (nitro) is held — the old Shift+R combo
+  meant a player boosting when they crashed restarted the whole race by accident. Full restart
+  moved to its own key, T.
 - Asset/CPU cleanup (this revision): 71 unreachable three.js addons deleted (264 KB), the dead
   PMREM environment bake removed (nothing samples an env map since the cel pass, so the boot no
   longer renders the sky twice), the fully-occluded painted sky cylinder plus its 4 MB texture
@@ -81,21 +99,21 @@ Verified
   (REDSTONE P2, GRANITE P1, EMBER P1, SERPENT P2 on the autopilot). Rank is ordered by race
   distance and changes live as boats are overtaken; the results card lists all six.
 - Pause freezes timeLeft and every rival's progress (tests/race-behaviour.cjs -> frozen=true);
-  Shift+R restart returns the field to the grid (five rivals back to their slots, player to P6,
+  T restarts the field onto the grid (five rivals back to their slots, player to P6,
   minimap and rival meshes restored) and rank climbs live as boats are passed
   (rank series 6-6-6-6-4 over a 25 s stint, monotonic).
 - Rock/bank recovery (tests/recovery.cjs -> review/recovery.json): R re-centres the hull on the
   current racing line and keeps mode/lap/score/checkpoints/nitro/time (|lateral| < 0.15, heading
-  error < 0.05 rad); Shift+R still restarts. A hull wedged in a 0.22 m rock/bank gap slides free
+  error < 0.05 rad); R pressed while Shift (nitro) is held still only re-centres, and T restarts the run. A hull wedged in a 0.22 m rock/bank gap slides free
   34 m in 7 s under throttle alone (1 impact), and 2.2 s of throttle with no actual displacement
   fires the auto recovery. Out-of-bounds correction is lateral-only and track projection is
   hint-local, so hairpins no longer snap the boat onto the other leg.
-- Track picker, weather switching, reference-photo viewer, pause/resume and Shift+R restart all
+- Track picker, weather switching, reference-photo viewer, pause/resume and T restart all
   verified through real clicks and key presses; restart returns to countdown / lap 1 / 0 score /
   0 gates.
 - No JS exceptions or shader compile errors.
-- GPU: 60.1-60.3 fps at 1280x720 high on Apple M3 Pro / Chrome headless (ANGLE Metal); ~310 draw
-  calls, ~366,000 triangles after the detail pass (six boats + minimap + jump decks included).
+- GPU: 60.1 fps at 1280x720 high on Apple M3 Pro / Chrome headless (ANGLE Metal); 152 draw
+  calls, ~358,000 triangles after the detail pass (six boats + minimap + jump decks included).
 - Software CI rasterizer (SwiftShader) ~10 fps at 960x540 low; not representative of GPU.
 
 Reference match

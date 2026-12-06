@@ -2,7 +2,7 @@ const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const BASE = process.argv[2] || 'http://127.0.0.1:8124/index.html?q=low&track=granite';
+const BASE = process.argv[2] || 'http://127.0.0.1:8123/index.html?q=low&track=granite';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const NORM = (a) => {
@@ -81,12 +81,24 @@ const NORM = (a) => {
     lastRecovery: window.__game.game.lastRecovery,
   }));
 
-  // ---- 3. Shift+R: full restart still available
+  // ---- 3. T: full restart still available (Shift+R is gone: Shift is boost)
+  await page.keyboard.press('KeyT');
+  await page.evaluate(() => window.__game.step(0.2));
+  out.checks.restart = await page.evaluate(() => window.__game.snapshot());
+
+  // ---- 3b. R while holding Shift must NOT restart the run
+  await page.evaluate(() => window.__game.step(3.2));
+  await page.keyboard.down('KeyW');
+  await page.evaluate(() => window.__game.step(1.5));
+  await page.keyboard.up('KeyW');
   await page.keyboard.down('ShiftLeft');
   await page.keyboard.press('KeyR');
   await page.keyboard.up('ShiftLeft');
   await page.evaluate(() => window.__game.step(0.2));
-  out.checks.restart = await page.evaluate(() => window.__game.snapshot());
+  out.checks.shiftR = await page.evaluate(() => ({
+    ...window.__game.snapshot(),
+    lastRecovery: window.__game.game.lastRecovery,
+  }));
 
   // back to running
   await page.evaluate(() => window.__game.step(3.2));
@@ -168,6 +180,8 @@ const NORM = (a) => {
     rKeyRecovers: rk.mode === 'running' && rk.lap === manual.lap[1] && rk.score === manual.score[1]
       && rk.gatesCleared === manual.gates[1] && Math.abs(rk.lateral) < 0.2 && rk.lastRecovery === 'manual',
     shiftRRestarts: c.restart.mode === 'countdown' && c.restart.score === 0 && c.restart.gatesCleared === 0,
+    shiftRRecoversInstead: c.shiftR.mode === 'running' && c.shiftR.lastRecovery === 'manual'
+      && Math.abs(c.shiftR.lateral) < 0.2 && c.shiftR.speedKmh < 0.5,
     wedgeEscapes: !c.wedge.error && c.wedge.moved > 10 && c.wedge.dT > 0.01,
     watchdogRecovers: c.watchdog.lastRecovery === 'auto' && Math.abs(c.watchdog.lateral) < 0.2,
     noErrors: errors.length === 0,

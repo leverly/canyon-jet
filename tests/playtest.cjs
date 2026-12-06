@@ -2,7 +2,7 @@ const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const URL = process.argv[2] || 'http://127.0.0.1:8124/index.html?q=low';
+const URL = process.argv[2] || 'http://127.0.0.1:8123/index.html?q=low';
 const W = Number(process.argv[3] || 960);
 const H = Number(process.argv[4] || 540);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -119,10 +119,8 @@ const norm = (a) => {
     beforeTime: beforePause.timeLeft,
   };
 
-  // ---- restart via Shift+R (plain R only recovers onto the line)
-  await page.keyboard.down('ShiftLeft');
-  await page.keyboard.press('KeyR');
-  await page.keyboard.up('ShiftLeft');
+  // ---- restart via T (R only recovers onto the line, even while boosting)
+  await page.keyboard.press('KeyT');
   await wait(500);
   const afterRestart = await page.evaluate(() => window.__game.snapshot());
   out.stages.restart = {

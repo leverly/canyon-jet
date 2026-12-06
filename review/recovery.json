@@ -10,30 +10,30 @@
         1
       ],
       "score": [
-        2990,
-        2990
+        2994,
+        2994
       ],
       "gates": [
         1,
         1
       ],
       "timeLeft": [
-        157.00000000000745,
-        157.00000000000745
+        145.00000000000745,
+        145.00000000000745
       ],
       "nitro": 0.35,
-      "lateral": -0.001,
-      "headingErr": 0.001,
+      "lateral": 0,
+      "headingErr": 0,
       "kmh": 0,
       "lastRecovery": "manual"
     },
     "rKey": {
       "mode": "running",
       "countdownT": -0.008333333333325177,
-      "simTime": 21.585466666648784,
-      "timeLeft": 156.5000000000079,
-      "raceTime": 162,
-      "score": 2990,
+      "simTime": 11.771866666654747,
+      "timeLeft": 144.5000000000079,
+      "raceTime": 150,
+      "score": 2994,
       "lap": 1,
       "laps": 3,
       "lapTimes": [],
@@ -46,37 +46,37 @@
       "bankHits": 0,
       "best": 0,
       "pos": {
-        "x": 97.15858540980577,
-        "y": 5.498039654009868,
-        "z": 156.059582211666
+        "x": 68.40357010689962,
+        "y": 5.8571152385032565,
+        "z": 147.13153001384106
       },
-      "heading": -1.4625216042531501,
+      "heading": -0.5270661681728542,
       "speedKmh": 0,
       "normSpeed": 0,
       "airborne": false,
       "airY": 0,
       "jumps": 0,
       "nitro": 0.39249999999999863,
-      "t": 0.1305732484076434,
-      "lateral": -0.0006280501493788563,
-      "halfWidth": 6.494632053892514,
+      "t": 0.13955549502855513,
+      "lateral": 0.0001346869525804284,
+      "halfWidth": 5.412775525939509,
       "nextGatePos": {
-        "x": -140.0558043029834,
-        "z": 112.80036057985073
+        "x": -150.20425581838174,
+        "z": 113.47268984628563
       },
       "nextGateT": 0.365,
       "finishReason": null,
-      "trackId": "redstone",
+      "trackId": "granite",
       "rank": 6,
       "finalRank": null,
       "field": 6,
-      "playerProgress": 0.11777692953194507,
+      "playerProgress": 0.12674358285763643,
       "raceClock": 8.700000000000147,
       "boats": [
         {
           "name": "VIPER",
           "isPlayer": false,
-          "progress": 0.1719,
+          "progress": 0.1867,
           "lap": 1,
           "finished": false,
           "kmh": 79
@@ -84,7 +84,7 @@
         {
           "name": "KESTREL",
           "isPlayer": false,
-          "progress": 0.1679,
+          "progress": 0.1817,
           "lap": 1,
           "finished": false,
           "kmh": 78
@@ -92,47 +92,47 @@
         {
           "name": "MANTIS",
           "isPlayer": false,
-          "progress": 0.164,
-          "lap": 1,
-          "finished": false,
-          "kmh": 78
-        },
-        {
-          "name": "COBRA",
-          "isPlayer": false,
-          "progress": 0.1585,
+          "progress": 0.1743,
           "lap": 1,
           "finished": false,
           "kmh": 77
         },
         {
-          "name": "WREN",
+          "name": "COBRA",
           "isPlayer": false,
-          "progress": 0.1528,
+          "progress": 0.1696,
           "lap": 1,
           "finished": false,
-          "kmh": 76
+          "kmh": 68
+        },
+        {
+          "name": "WREN",
+          "isPlayer": false,
+          "progress": 0.1643,
+          "lap": 1,
+          "finished": false,
+          "kmh": 61
         },
         {
           "name": "YOU",
           "isPlayer": true,
-          "progress": 0.1178,
+          "progress": 0.1267,
           "lap": 1,
           "finished": false,
           "kmh": 0
         }
       ],
-      "drawCalls": 154,
-      "triangles": 358920,
+      "drawCalls": 89,
+      "triangles": 181052,
       "avgFrameMs": 8.333333333333343
     },
     "rKeyAfter": {
       "mode": "running",
       "countdownT": -0.008333333333325177,
-      "simTime": 21.893,
-      "timeLeft": 156.25000000000813,
-      "raceTime": 162,
-      "score": 2990,
+      "simTime": 11.8845,
+      "timeLeft": 144.25000000000813,
+      "raceTime": 150,
+      "score": 2994,
       "lap": 1,
       "laps": 3,
       "lapTimes": [],
@@ -145,45 +145,45 @@
       "bankHits": 0,
       "best": 0,
       "pos": {
-        "x": 96.30989596945165,
-        "y": 5.529934613143126,
-        "z": 156.1492939081902
+        "x": 68.84996821170219,
+        "y": 5.814725700524363,
+        "z": 146.36091439285056
       },
-      "heading": -1.4684047949665873,
+      "heading": -0.5230587685812518,
       "speedKmh": 0,
       "normSpeed": 0,
       "airborne": false,
       "airY": 0,
       "jumps": 0,
       "nitro": 0.41374999999999795,
-      "t": 0.13136942675159236,
-      "lateral": 0,
-      "halfWidth": 6.493194839266186,
+      "t": 0.13787085514834208,
+      "lateral": -0.005439770068541738,
+      "halfWidth": 5.3747647836462225,
       "nextGatePos": {
-        "x": -140.0558043029834,
-        "z": 112.80036057985073
+        "x": -150.20425581838174,
+        "z": 113.47268984628563
       },
       "nextGateT": 0.365,
       "finishReason": null,
-      "trackId": "redstone",
+      "trackId": "granite",
       "rank": 6,
       "finalRank": null,
       "field": 6,
-      "playerProgress": 0.11777692953194507,
+      "playerProgress": 0.12674358285763643,
       "raceClock": 8.950000000000133,
       "boats": [
         {
           "name": "VIPER",
           "isPlayer": false,
-          "progress": 0.1783,
+          "progress": 0.1918,
           "lap": 1,
           "finished": false,
-          "kmh": 79
+          "kmh": 78
         },
         {
           "name": "KESTREL",
           "isPlayer": false,
-          "progress": 0.1743,
+          "progress": 0.1864,
           "lap": 1,
           "finished": false,
           "kmh": 78
@@ -191,7 +191,7 @@
         {
           "name": "MANTIS",
           "isPlayer": false,
-          "progress": 0.1679,
+          "progress": 0.1791,
           "lap": 1,
           "finished": false,
           "kmh": 77
@@ -199,39 +199,39 @@
         {
           "name": "COBRA",
           "isPlayer": false,
-          "progress": 0.1629,
-          "lap": 1,
-          "finished": false,
-          "kmh": 77
-        },
-        {
-          "name": "WREN",
-          "isPlayer": false,
-          "progress": 0.1568,
+          "progress": 0.1743,
           "lap": 1,
           "finished": false,
           "kmh": 76
         },
         {
+          "name": "WREN",
+          "isPlayer": false,
+          "progress": 0.1689,
+          "lap": 1,
+          "finished": false,
+          "kmh": 66
+        },
+        {
           "name": "YOU",
           "isPlayer": true,
-          "progress": 0.1178,
+          "progress": 0.1267,
           "lap": 1,
           "finished": false,
           "kmh": 0
         }
       ],
-      "drawCalls": 143,
-      "triangles": 358204,
+      "drawCalls": 80,
+      "triangles": 179156,
       "avgFrameMs": 8.333333333333343,
       "lastRecovery": "manual"
     },
     "restart": {
       "mode": "countdown",
       "countdownT": 2.8000000000000007,
-      "simTime": 22.098266666660706,
-      "timeLeft": 162,
-      "raceTime": 162,
+      "simTime": 12.087566666672627,
+      "timeLeft": 150,
+      "raceTime": 150,
       "score": 0,
       "lap": 1,
       "laps": 3,
@@ -245,37 +245,37 @@
       "bankHits": 0,
       "best": 0,
       "pos": {
-        "x": 170.76249517059813,
-        "y": 0.46641709368801326,
-        "z": 61.44469647281472
+        "x": 153.31561619990848,
+        "y": -1.1713990112461425,
+        "z": 54.52699466870272
       },
-      "heading": -0.18224461039279138,
+      "heading": -0.7923746800317404,
       "speedKmh": 0,
       "normSpeed": 0,
       "airborne": false,
       "airY": 0,
       "jumps": 0,
       "nitro": 1,
-      "t": 0.022000453179185975,
-      "lateral": 3.050207730980065,
-      "halfWidth": 9.538756266373747,
+      "t": 0.021815008726003393,
+      "lateral": 3.047543737827365,
+      "halfWidth": 8.225813732022509,
       "nextGatePos": {
-        "x": 135.83701451261788,
-        "z": 140.58618468628663
+        "x": 92.20252799814214,
+        "z": 104.90142630719599
       },
       "nextGateT": 0.095,
       "finishReason": null,
-      "trackId": "redstone",
+      "trackId": "granite",
       "rank": 6,
       "finalRank": null,
       "field": 6,
-      "playerProgress": 0.00949681528662416,
+      "playerProgress": 0.008942408376963362,
       "raceClock": 0,
       "boats": [
         {
           "name": "VIPER",
           "isPlayer": false,
-          "progress": 0.0254,
+          "progress": 0.0269,
           "lap": 1,
           "finished": false,
           "kmh": 0
@@ -283,7 +283,7 @@
         {
           "name": "KESTREL",
           "isPlayer": false,
-          "progress": 0.0254,
+          "progress": 0.0269,
           "lap": 1,
           "finished": false,
           "kmh": 0
@@ -291,7 +291,7 @@
         {
           "name": "MANTIS",
           "isPlayer": false,
-          "progress": 0.0177,
+          "progress": 0.0184,
           "lap": 1,
           "finished": false,
           "kmh": 0
@@ -299,7 +299,7 @@
         {
           "name": "COBRA",
           "isPlayer": false,
-          "progress": 0.0177,
+          "progress": 0.0184,
           "lap": 1,
           "finished": false,
           "kmh": 0
@@ -315,34 +315,134 @@
         {
           "name": "YOU",
           "isPlayer": true,
-          "progress": 0.0095,
+          "progress": 0.0089,
           "lap": 1,
           "finished": false,
           "kmh": 0
         }
       ],
-      "drawCalls": 143,
-      "triangles": 358204,
+      "drawCalls": 80,
+      "triangles": 179156,
       "avgFrameMs": 8.333333333333343
+    },
+    "shiftR": {
+      "mode": "running",
+      "countdownT": -0.008333333333325177,
+      "simTime": 13.122366666654745,
+      "timeLeft": 147.800000000002,
+      "raceTime": 150,
+      "score": 0,
+      "lap": 1,
+      "laps": 3,
+      "lapTimes": [],
+      "gatesCleared": 0,
+      "gatesThisLap": 0,
+      "nextGate": 0,
+      "gateCount": 4,
+      "streak": 0,
+      "collisions": 0,
+      "bankHits": 0,
+      "best": 0,
+      "pos": {
+        "x": 146.3622771712085,
+        "y": -0.8175371000279881,
+        "z": 56.818782584668774
+      },
+      "heading": -0.8503789819074571,
+      "speedKmh": 0,
+      "normSpeed": 0,
+      "airborne": false,
+      "airY": 0,
+      "jumps": 0,
+      "nitro": 1,
+      "t": 0.027923211169284423,
+      "lateral": -0.0010166973178483557,
+      "halfWidth": 8.039312303217065,
+      "nextGatePos": {
+        "x": 92.20252799814214,
+        "z": 104.90142630719599
+      },
+      "nextGateT": 0.095,
+      "finishReason": null,
+      "trackId": "granite",
+      "rank": 6,
+      "finalRank": null,
+      "field": 6,
+      "playerProgress": 0.015050446947427076,
+      "raceClock": 2.199999999999995,
+      "boats": [
+        {
+          "name": "VIPER",
+          "isPlayer": false,
+          "progress": 0.0526,
+          "lap": 1,
+          "finished": false,
+          "kmh": 80
+        },
+        {
+          "name": "KESTREL",
+          "isPlayer": false,
+          "progress": 0.0526,
+          "lap": 1,
+          "finished": false,
+          "kmh": 79
+        },
+        {
+          "name": "MANTIS",
+          "isPlayer": false,
+          "progress": 0.0438,
+          "lap": 1,
+          "finished": false,
+          "kmh": 78
+        },
+        {
+          "name": "COBRA",
+          "isPlayer": false,
+          "progress": 0.0438,
+          "lap": 1,
+          "finished": false,
+          "kmh": 77
+        },
+        {
+          "name": "WREN",
+          "isPlayer": false,
+          "progress": 0.0377,
+          "lap": 1,
+          "finished": false,
+          "kmh": 76
+        },
+        {
+          "name": "YOU",
+          "isPlayer": true,
+          "progress": 0.0151,
+          "lap": 1,
+          "finished": false,
+          "kmh": 0
+        }
+      ],
+      "drawCalls": 89,
+      "triangles": 180358,
+      "avgFrameMs": 8.333333333333343,
+      "lastRecovery": "manual"
     },
     "wedge": {
       "rock": {
-        "lat": 5.15,
-        "hw": 6.27,
+        "lat": -3.74,
+        "hw": 4.88,
         "r": 0.9,
-        "maxLat": 5.02
+        "maxLat": 3.63
       },
-      "moved": 71.69,
-      "dT": 0.0605,
-      "startLat": 5.02,
-      "endLat": 3.37,
-      "maxSpeed": 73.6,
+      "moved": 34.23,
+      "dT": 0.0332,
+      "startLat": -3.64,
+      "endLat": 5.44,
+      "maxSpeed": 38.7,
       "collisions": 1,
       "lastRecovery": "manual"
     },
     "watchdog": {
       "lastRecovery": "auto",
-      "lateral": -0.04,
+      "lateral": 0.003,
       "mode": "running"
     }
   },
@@ -352,6 +452,7 @@
     "recoverKeepsNitro": true,
     "rKeyRecovers": true,
     "shiftRRestarts": true,
+    "shiftRRecoversInstead": true,
     "wedgeEscapes": true,
     "watchdogRecovers": true,
     "noErrors": true

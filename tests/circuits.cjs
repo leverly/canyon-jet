@@ -2,7 +2,7 @@ const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const BASE = process.argv[2] || 'http://127.0.0.1:8124/index.html';
+const BASE = process.argv[2] || 'http://127.0.0.1:8123/index.html';
 const TRACKS = ['redstone', 'granite', 'ember', 'serpent'];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 

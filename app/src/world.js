@@ -6,25 +6,30 @@ import { USE_SHADOWS, USE_ROCK_DETAIL } from './quality.js';
 import { toonMaterial, RAMP_ROCK, RAMP_SOFT } from './toon.js';
 
 export const PALETTE = {
-  skyZenith: '#3f7fca',
-  skyHorizon: '#9ccfe9',
-  // Cartoon sandstone: bold terracotta in the sun, plum-brown in the shade.
-  // Still kept below white so a sun-facing slab cannot clip (the "glowing
-  // rock" look of the earlier revision).
-  rockLit: '#e0a878',
-  rockMid: '#a9503c',
-  rockShadow: '#6a3226',
-  rockWet: '#4a2b21',
-  waterShallow: '#7fc3b6',
-  waterMid: '#3f9096',
-  waterDeep: '#22556c',
-  foam: '#f4f4f0',
-  boatOrange: '#cf5527',
+  skyZenith: '#2a6bcc',
+  skyHorizon: '#8ecdf0',
+  // Cartoon sandstone with a wider hue spread: pale sunlit cream, warm ochre,
+  // terracotta and a rose-grey face, so the cliff reads as layered colour
+  // instead of one maroon mass. Albedo still stops short of white so a
+  // sun-facing slab cannot clip.
+  rockLit: '#f0b47c',
+  rockSunlit: '#f6c68e',
+  rockOchre: '#dfa75f',
+  rockRed: '#c8664a',
+  rockRose: '#bb7360',
+  rockMid: '#bb6146',
+  rockShadow: '#7d4433',
+  rockWet: '#59382c',
+  waterShallow: '#93dccb',
+  waterMid: '#41a3a6',
+  waterDeep: '#266b90',
+  foam: '#f6f7f2',
+  boatOrange: '#e0602c',
   navy: '#1d3557',
   cream: '#f7eedc',
-  foliage: '#65702d',
-  foliageDark: '#2f3322',
-  flower: '#cf6f9e',
+  foliage: '#5f9138',
+  foliageDark: '#2f5c2a',
+  flower: '#e277ac',
   hudPanel: '#0e3b3f',
   hudAccent: '#8fe0d0',
 };
@@ -97,7 +102,7 @@ export function createSky(scene) {
         uv += vec2(uTime * 0.0035, uTime * 0.0018);
         float base = fbm(uv * 1.25);
         float detail = fbm(uv * 4.2 + 7.0);
-        float density = smoothstep(0.55, 0.76, base * 0.78 + detail * 0.32) * uCloudiness;
+        float density = smoothstep(0.62, 0.80, base * 0.78 + detail * 0.32) * uCloudiness;
         density *= smoothstep(0.01, 0.14, d.y) * smoothstep(0.98, 0.38, d.y);
         vec2 toSun = normalize(uSunDir.xz + vec2(0.001)) * 0.14;
         float lit = smoothstep(0.38, 0.86, fbm((uv + toSun) * 1.25));
@@ -588,13 +593,21 @@ export function createCanyonWalls(track) {
   const step = 3;
   const stations = Math.floor(track.samples / step);
   const avgHalf = track.widths.reduce((a, b) => a + b, 0) / track.widths.length;
-  // Layer palette: wet toe, dark shadow bank, mid face, sunlit ledge, mid,
-  // lit rim, then dark again up high — the same dark/light stacking the
-  // earlier build used. Only small along-loop variation on top.
+  // Layer palette: wet toe, shadow bank, terracotta, warm ochre, rose face,
+  // pale sunlit ledges, then the sequence repeats and darkens to the rim.
   const rowColors = [
-    PALETTE.rockWet, PALETTE.rockShadow, PALETTE.rockMid, PALETTE.rockLit,
-    PALETTE.rockMid, PALETTE.rockLit, PALETTE.rockMid, PALETTE.rockLit,
-    PALETTE.rockMid, PALETTE.rockShadow,
+    PALETTE.rockWet, PALETTE.rockShadow, PALETTE.rockRed, PALETTE.rockLit,
+    PALETTE.rockOchre, PALETTE.rockSunlit, PALETTE.rockRose, PALETTE.rockLit,
+    PALETTE.rockOchre, PALETTE.rockShadow,
+  ];
+  // Three strata families. Each stretch of the loop leans to one of them, so a
+  // lap passes pale-gold walls, then terracotta, then rose — the gorge reads as
+  // different rock instead of one brown tube for the whole circuit. The blend
+  // is a smooth field of t, so there is no visible seam where they change.
+  const STRATA_SETS = [
+    new THREE.Color('#f0b47c'), // pale gold sandstone
+    new THREE.Color('#d2694a'), // terracotta
+    new THREE.Color('#c07a72'), // dusty rose
   ];
 
   for (const side of [-1, 1]) {
@@ -650,23 +663,28 @@ export function createCanyonWalls(track) {
         // height-varying term: makes the four corners of a quad differ, so the
         // flat-shaded face gets a real gradient instead of one constant tint
         const varY = vn((y - c.y) * 0.55 + side * 7.3, s * 0.31 + row * 3.1);
-        const col = baseCol.clone();
-        col.multiplyScalar(0.62 + 0.46 * varN);
-        col.multiplyScalar(0.72 + 0.44 * varY);
+        // this station's strata family, blended smoothly around the loop
+        const strataMix = vn(Math.cos(Math.PI * 2 * t) * 1.25 + 11.3, Math.sin(Math.PI * 2 * t) * 1.25 + 4.1);
+        const col = baseCol.clone().lerp(
+          STRATA_SETS[strataMix < 0.38 ? 1 : strataMix < 0.62 ? 2 : 0],
+          0.42
+        );
+        col.multiplyScalar(0.78 + 0.34 * varN);
+        col.multiplyScalar(0.82 + 0.32 * varY);
         // drifting bedding planes: the wall layers lighten and darken in soft
         // banks of unequal thickness like real strata. Kept weak and warped so
         // it reads as rock, not as painted stripes.
         const band = 0.5 + 0.5 * Math.sin((y - c.y) * 0.82
           + vn(x * 0.045 + side * 2.3, z * 0.045 + 6.1) * 4.6);
-        col.lerp(new THREE.Color(PALETTE.rockShadow), (1 - band) * 0.24);
+        col.lerp(new THREE.Color(PALETTE.rockShadow), (1 - band) * 0.18);
         // pale dry band just above the waterline, dark stain at the toe
         const above = y - c.y;
         const stain = THREE.MathUtils.clamp(1 - above / 1.6, 0, 1);
-        if (stain > 0) col.lerp(new THREE.Color('#241512'), stain * 0.62);
+        if (stain > 0) col.lerp(new THREE.Color('#2a1913'), stain * 0.58);
         const bleach = THREE.MathUtils.clamp((above - 2.2) / 1.5, 0, 1) * THREE.MathUtils.clamp(1 - (above - 4.0) / 1.8, 0, 1);
-        if (bleach > 0) col.lerp(new THREE.Color('#b39070'), bleach * 0.30);
+        if (bleach > 0) col.lerp(new THREE.Color('#e2c09b'), bleach * 0.34);
         // broad patch shading so a buttress face is not a flat slab
-        const shade = 0.66 + 0.38 * vn(x * 0.07 + side * 5.7, z * 0.07 + 9.4);
+        const shade = 0.80 + 0.30 * vn(x * 0.07 + side * 5.7, z * 0.07 + 9.4);
         col.multiplyScalar(shade);
         colors.push(col.r, col.g, col.b);
       }
@@ -737,7 +755,11 @@ export function createBackdrop(track, colliders = null) {
     g.rotateY(rng() * Math.PI);
     g.scale(1, 1, 0.7 + rng() * 0.5);
     g.translate(pos.x, f.p.y - 6, pos.z);
-    const col = new THREE.Color(PALETTE.rockMid).lerp(new THREE.Color('#a9c6d6'), 0.28 + rng() * 0.22);
+    // Distant mesas: cool, hazy blue-grey — the one cold hue in the palette.
+    // Without it the far gap is another warm rock face and the canyon reads
+    // monochrome; against it the foreground terracotta and the turquoise water
+    // both pop.
+    const col = new THREE.Color(PALETTE.rockRed).lerp(new THREE.Color('#b6cddc'), 0.40 + rng() * 0.22);
     const n = g.attributes.position.count;
     const arr = new Float32Array(n * 3);
     for (let k = 0; k < n; k++) {
@@ -1437,11 +1459,13 @@ export function createStartGate(scene, track) {
 
 // ------------------------------------------------------------------ lighting
 export function createLighting(scene, renderer) {
-  scene.background = new THREE.Color('#a7d8ef');
-  scene.fog = new THREE.Fog(new THREE.Color('#a9d3e8'), 150, 560);
-  const hemi = new THREE.HemisphereLight(0xc9e6f4, 0x8a5a44, 1.55);
+  scene.background = new THREE.Color('#b7e2f4');
+  scene.fog = new THREE.Fog(new THREE.Color('#bfe3f2'), 170, 640);
+  // Sky fill carries the gorge: the slot is tall enough that direct sun only
+  // touches the rim, so the ambient has to hold the colour up.
+  const hemi = new THREE.HemisphereLight(0xd8f0fb, 0xa97a58, 1.95);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe6c2, 2.6);
+  const sun = new THREE.DirectionalLight(0xffe9c6, 2.75);
   sun.position.set(-70, 110, 90);
   sun.castShadow = USE_SHADOWS;
   sun.shadow.mapSize.set(2048, 2048);
@@ -1453,13 +1477,19 @@ export function createLighting(scene, renderer) {
   sun.target.position.set(0, 0, 0);
   scene.add(sun.target);
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xa8cde6, 0.60);
+  const fill = new THREE.DirectionalLight(0xb6ddf2, 0.72);
   fill.position.set(60, 40, -80);
   scene.add(fill);
+  // Second bounce: the wall facing away from the sun reads near-black with only
+  // one fill. A weak cool light from the opposite side keeps that face coloured
+  // and reads as skylight bouncing off the water.
+  const bounce = new THREE.DirectionalLight(0x9fd4e8, 0.46);
+  bounce.position.set(90, 30, 70);
+  scene.add(bounce);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = 1.16;
   renderer.shadowMap.enabled = USE_SHADOWS;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  return { sun, hemi, fill };
+  return { sun, hemi, fill, bounce };
 }

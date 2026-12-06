@@ -45,15 +45,19 @@ let gradePass = null;
 let smaa = null;
 let weather = null;
 const clock = new THREE.Clock();
-const FIXED = 1 / 120;
-let accumulator = 0;
+// Substeps are sized to the frame, never accumulated: `n` equal steps that add
+// up to exactly this frame's dt. A fixed 1/120 accumulator produced 1, 2 or 3
+// steps per 60 Hz frame (0.17 m, 0.33 m, 0.50 m of travel at racing speed), and
+// that 3x frame-to-frame variation is what read as the boat stuttering.
+const MAX_SUBSTEP = 1 / 120;
+const MAX_SUBSTEPS = 7;
 
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
     uTime: { value: 0 },
     uRes: { value: new THREE.Vector2(1280, 720) },
-    uVignette: { value: 0.55 },
+    uVignette: { value: 0.4 },
     uGrain: { value: 0.012 },
     uAberration: { value: 0.0016 },
   },
@@ -72,10 +76,11 @@ const GradeShader = {
 
     vec3 grade(vec3 c) {
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      // a touch less chroma than the saturated cartoon grade: the reference
-      // still is weathered rock and hazy water, not neon
-      c = mix(vec3(l), c, 0.90);
-      c = mix(c * vec3(0.94, 1.01, 1.06), c, smoothstep(0.0, 0.38, l));
+      // A little extra chroma over the flat cel colours. The previous grade
+      // mixed towards luma (0.90) and read as grey-brown; this keeps the
+      // sandstone reds and the turquoise water apart.
+      c = mix(vec3(l), c, 1.08);
+      c = mix(c * vec3(0.95, 1.02, 1.07), c, smoothstep(0.0, 0.38, l));
       c = mix(c, c * vec3(1.06, 1.0, 0.93), smoothstep(0.42, 1.2, l));
       return c;
     }
@@ -89,7 +94,7 @@ const GradeShader = {
       col.g = texture2D(tDiffuse, vUv).g;
       col.b = texture2D(tDiffuse, vUv + d * ca).b;
       col = grade(col);
-      float vig = smoothstep(0.92, 0.18, r2 * 1.9);
+      float vig = smoothstep(1.08, 0.30, r2 * 1.75);
       col *= mix(1.0, vig, uVignette);
       float g = fract(sin(dot(vUv * uRes + uTime * 61.7, vec2(12.9898, 78.233))) * 43758.5453);
       col += (g - 0.5) * uGrain;
@@ -357,14 +362,18 @@ window.addEventListener('keydown', (e) => {
     if (game.mode === 'title') game.begin();
     else if (game.mode === 'finished') game.restartRun();
   }
-  // R = recover onto the racing line (keeps the run); Shift+R = full restart.
+  // R resets the hull onto the track centreline and keeps the run. It used to
+  // double as Shift+R = full restart, but Shift is the boost key, so a player
+  // boosting when they crashed restarted the whole race by accident.
   if (code === 'KeyR' && game && game.mode !== 'title') {
-    if (e.shiftKey || game.mode === 'finished') game.restartRun();
+    if (game.mode === 'finished') game.restartRun();
     else {
       game.recoverToTrack('manual');
       if (game.mode === 'paused') game.resume();
     }
   }
+  // T = restart the whole run (explicit, never shares a key with an action).
+  if (code === 'KeyT' && game && game.mode !== 'title') game.restartRun();
   if (code === 'Escape' && !refViewer.classList.contains('hidden')) { closeRef(); return; }
   if ((code === 'KeyP' || code === 'Escape') && game) game.togglePause();
   if (code === 'KeyM') {
@@ -483,16 +492,12 @@ function frame() {
   const now = performance.now() / 1000;
 
   if (game) {
-    accumulator += dt;
-    let steps = 0;
-    while (accumulator >= FIXED && steps < 6) {
-      game.update(FIXED, now);
-      accumulator -= FIXED;
-      steps++;
-    }
-    if (steps === 0 && (game.mode === 'paused' || game.mode === 'title' || game.mode === 'finished')) {
-      game.update(0, now);
-    }
+    // Even substepping: every rendered frame advances the same amount of
+    // simulated time, so the hull and the camera move in a straight line
+    // instead of in 1/2/3-tick lurches.
+    const n = Math.min(MAX_SUBSTEPS, Math.max(1, Math.ceil(dt / MAX_SUBSTEP - 1e-6)));
+    const step = dt / n;
+    for (let i = 0; i < n; i++) game.update(step, now);
     if (water) {
       const intensity = Math.max(0, Math.min(1, game.boat.normSpeed + (game.boat.boosting ? 0.3 : 0)));
       water.update(now, game.boat.pos, intensity, game.boat.forward());

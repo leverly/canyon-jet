@@ -9,17 +9,17 @@ export const PAINT_WATER = new URLSearchParams(location.search).get('paint') ===
 export const PRESETS = {
   day: {
     sky: {
-      zenith: '#3f7fca', horizon: '#a7d8ef', cloud: '#ffffff',
-      sunColor: '#ffe6c2', sunDir: [0.55, 0.72, -0.42], cloudiness: 0.55,
+      zenith: '#2a6bcc', horizon: '#8ecdf0', cloud: '#ffffff',
+      sunColor: '#ffe9c6', sunDir: [0.55, 0.72, -0.42], cloudiness: 0.55,
       night: 0, sunPower: 2.4, glow: 0.14, stars: 0,
     },
     light: {
-      sunColor: '#ffe6c2', sunIntensity: 2.6,
-      hemiSky: '#c9e6f4', hemiGround: '#8a5a44', hemi: 1.55, fill: 0.60,
-      fog: '#a9d3e8', near: 150, far: 560, exposure: 1.06,
+      sunColor: '#ffe9c6', sunIntensity: 2.75,
+      hemiSky: '#d8f0fb', hemiGround: '#a97a58', hemi: 1.95, fill: 0.72, bounce: 0.46,
+      fog: '#bfe3f2', near: 170, far: 640, exposure: 1.16,
     },
-    water: { shallow: '#7fc3b6', mid: '#3f9096', deep: '#22556c', foam: '#f2f4f0', reflect: '#d6ebea', rain: 0 },
-    post: { bloom: 0.08, vignette: 0.62, grain: 0.012 },
+    water: { shallow: '#93dccb', mid: '#41a3a6', deep: '#266b90', foam: '#f6f7f2', reflect: '#e3f3f2', rain: 0 },
+    post: { bloom: 0.08, vignette: 0.5, grain: 0.012 },
     grip: 1.0,
   },
   night: {
@@ -30,8 +30,8 @@ export const PRESETS = {
     },
     light: {
       sunColor: '#a9c6ff', sunIntensity: 0.42,
-      hemiSky: '#1b3350', hemiGround: '#0a1118', hemi: 0.32, fill: 0.08,
-      fog: '#0a1622', near: 80, far: 420, exposure: 1.25,
+      hemiSky: '#1b3350', hemiGround: '#0a1118', hemi: 0.32, fill: 0.08, bounce: 0.06,
+      fog: '#0a1622', near: 80, far: 420, exposure: 1.32,
     },
     water: { shallow: '#1d4650', mid: '#123640', deep: '#081c28', foam: '#c8d8d8', reflect: '#6f8bb0', rain: 0 },
     post: { bloom: 0.2, vignette: 0.8, grain: 0.02 },
@@ -45,8 +45,8 @@ export const PRESETS = {
     },
     light: {
       sunColor: '#cdd6dc', sunIntensity: 0.55,
-      hemiSky: '#8fa3ad', hemiGround: '#394740', hemi: 0.9, fill: 0.2,
-      fog: '#8b9aa1', near: 65, far: 360, exposure: 0.9,
+      hemiSky: '#8fa3ad', hemiGround: '#394740', hemi: 1.05, fill: 0.2, bounce: 0.18,
+      fog: '#8b9aa1', near: 65, far: 360, exposure: 0.98,
     },
     water: { shallow: '#4f7f7f', mid: '#31605f', deep: '#1a3a40', foam: '#e8eef0', reflect: '#9aa8ad', rain: 1 },
     post: { bloom: 0.18, vignette: 0.7, grain: 0.024 },
@@ -142,6 +142,7 @@ export class WeatherFX {
     this.hemi = lighting.hemi;
     this.sun = lighting.sun;
     this.fill = lighting.fill;
+    this.bounce = lighting.bounce;
   }
 
   apply(name) {
@@ -169,6 +170,7 @@ export class WeatherFX {
     this.hemi.groundColor.set(p.light.hemiGround);
     this.hemi.intensity = p.light.hemi;
     this.fill.intensity = p.light.fill;
+    if (this.bounce && p.light.bounce != null) this.bounce.intensity = p.light.bounce;
     this.scene.fog.color.set(p.light.fog);
     this.scene.fog.near = p.light.near;
     this.scene.fog.far = p.light.far;

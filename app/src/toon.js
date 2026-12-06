@@ -28,12 +28,13 @@ export function toonRamp(stops) {
   return tex;
 }
 
-// Four hard steps: full shade, shadow side, mid tone, lit. The bottom stop
-// stays high so a backlit face does not crush to black.
-export const RAMP_PAINT = toonRamp([0.44, 0.66, 0.86, 1.0]);
-export const RAMP_SOFT = toonRamp([0.5, 0.72, 0.9, 1.0]);
+// Four hard steps: shade, shadow side, mid tone, lit. The bottom stops stay
+// well above black so a backlit face keeps its colour — the gorge is lit by a
+// bright sky bouncing off the water, not by a single sun.
+export const RAMP_PAINT = toonRamp([0.58, 0.76, 0.92, 1.0]);
+export const RAMP_SOFT = toonRamp([0.62, 0.79, 0.93, 1.0]);
 // Three wide steps for cliffs: each slab of rock lands on one flat tone.
-export const RAMP_ROCK = toonRamp([0.36, 0.66, 1.0]);
+export const RAMP_ROCK = toonRamp([0.54, 0.79, 1.0]);
 
 // MeshToonMaterial has no flatShading property, but the shader honours the
 // FLAT_SHADED define that WebGLPrograms reads straight off the material, so

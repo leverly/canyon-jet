@@ -2,8 +2,8 @@
   "day": {
     "st": {
       "mode": "running",
-      "speed": 49.37495534755991,
-      "time": 159.78333333333535,
+      "speed": 49.365070666642524,
+      "time": 159.78379999998245,
       "collisions": 0
     },
     "we": {
@@ -20,22 +20,22 @@
       "lamp": 0.15,
       "rain": false,
       "env": 1,
-      "exposure": 1.06,
-      "fog": "150-560",
+      "exposure": 1.16,
+      "fog": "170-640",
       "bloom": 0.08
     },
     "perf": {
-      "fps": 60.1,
-      "drawCalls": 144,
-      "triangles": 358206
+      "fps": 60.2,
+      "drawCalls": 145,
+      "triangles": 358208
     },
     "errs": []
   },
   "night": {
     "st": {
       "mode": "running",
-      "speed": 49.37495534755991,
-      "time": 159.78333333333535,
+      "speed": 49.341290337332744,
+      "time": 159.79483333334397,
       "collisions": 0
     },
     "we": {
@@ -52,22 +52,22 @@
       "lamp": 4,
       "rain": false,
       "env": 1,
-      "exposure": 1.25,
+      "exposure": 1.32,
       "fog": "80-420",
       "bloom": 0.2
     },
     "perf": {
-      "fps": 60.1,
-      "drawCalls": 145,
-      "triangles": 358208
+      "fps": 60.2,
+      "drawCalls": 143,
+      "triangles": 358204
     },
     "errs": []
   },
   "rain": {
     "st": {
       "mode": "running",
-      "speed": 49.37495534755991,
-      "time": 159.78333333333535,
+      "speed": 49.328705623863236,
+      "time": 159.78390000000692,
       "collisions": 0
     },
     "we": {
@@ -84,14 +84,14 @@
       "lamp": 1.4,
       "rain": true,
       "env": 1,
-      "exposure": 0.9,
+      "exposure": 0.98,
       "fog": "65-360",
       "bloom": 0.18
     },
     "perf": {
       "fps": 60.2,
-      "drawCalls": 145,
-      "triangles": 358206
+      "drawCalls": 149,
+      "triangles": 358214
     },
     "errs": []
   }
