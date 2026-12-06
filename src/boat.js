@@ -1,64 +1,89 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { toonMaterial, RAMP_PAINT } from './toon.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
+// Bold toy-paint palette. The source glb is a photoreal Blender boat: Chrome
+// metalness 1 + clearcoat gelcoat + env-map IBL gave it a mirror finish that
+// reflected the sky's sun disc and blew out the whole deck, worst on the hull.
+// Flat cel colours with a warm rim read as a painted model instead.
+const PAINT = {
+  GelcoatOrange: '#f2682e',
+  GelcoatOrangeDeep: '#d2451c',
+  GlossWhite: '#fdf7e8',
+  Navy: '#2a4f88',
+  NavyDeep: '#1a3150',
+  Chrome: '#cfdbe8',
+  ChromeDark: '#8496a8',
+  Teak0: '#c08a52',
+  Teak1: '#cb9660',
+  Teak2: '#d5a26b',
+  Teak3: '#ab7745',
+  LeatherCream: '#f6e6c8',
+  LeatherCreamShade: '#e8cfa8',
+  Carbon: '#333a44',
+  GlassTint: '#a9dcf0',
+  ScreenCyan: '#58ddff',
+  ScreenWarm: '#ffc478',
+  LedWarm: '#ffb468',
+  LedBlue: '#74d2ff',
+  NavRed: '#ff3b2f',
+  NavGreen: '#45ff88',
+  WetsuitNavy: '#1a2b45',
+  VestYellow: '#ffcf3d',
+  CrewSkin: '#f0b489',
+  HairBrown: '#553019',
+  HairBlonde: '#f0c977',
+  Sunglasses: '#20242c',
+};
+
+function boatColor(name, src) {
+  const hex = PAINT[name];
+  const c = hex ? new THREE.Color(hex) : (src.color ? src.color.clone() : new THREE.Color('#ffffff'));
+  // keep a lid on the albedo so a sun-facing panel cannot clip to white
+  c.multiplyScalar(0.94);
+  return c;
+}
+
 function upgradeMaterial(src) {
   const name = src.name || '';
-  const color = src.color ? src.color.clone() : new THREE.Color('#ffffff');
-  const phys = (opts) => {
-    const m = new THREE.MeshPhysicalMaterial({
-      color,
-      map: src.map || null,
-      roughness: src.roughness ?? 0.5,
-      metalness: src.metalness ?? 0,
-      envMapIntensity: 1.0,
-      ...opts,
-    });
+  const color = boatColor(name, src);
+  const named = (m) => {
     m.name = name;
     return m;
   };
+  // The boat shares the canyon's light rig, which is tuned so rock reads mid-
+  // frame. On the hull's bright gelcoat every toon band lands above 1.0, ACES
+  // crushes the four steps into one flat saturated orange, and the hull reads
+  // as an emissive slab. Scaling only the diffuse response here keeps the
+  // canyon's brightness and gives the hull real cel bands again. Emissive
+  // screens/LEDs are untouched, so they still read as switched-on lights.
+  const BOAT_GAIN = 0.52;
+  const toon = (opts = {}) => named(toonMaterial({ color, ramp: RAMP_PAINT, gain: BOAT_GAIN, ...opts }));
+
   if (/chrome/i.test(name)) {
-    return phys({ metalness: 1, roughness: /dark/i.test(name) ? 0.24 : 0.15, envMapIntensity: 1.0 });
-  }
-  if (/teak/i.test(name)) {
-    return phys({ roughness: 0.62, metalness: 0, envMapIntensity: 0.18 });
-  }
-  if (/leather/i.test(name)) {
-    return phys({
-      roughness: 0.6, metalness: 0, envMapIntensity: 0.45,
-      sheen: 0.55, sheenRoughness: 0.65, sheenColor: new THREE.Color('#fff1d6'),
-    });
-  }
-  if (/gelcoat/i.test(name)) {
-    const m = phys({
-      roughness: 0.34, metalness: 0.02, envMapIntensity: 0.85,
-      clearcoat: 0.45, clearcoatRoughness: 0.12,
-    });
-    if (/gelcoatorange/i.test(name)) m.color.set('#cf4a14');
-    return m;
-  }
-  if (/glosswhite/i.test(name)) {
-    return phys({ roughness: 0.32, clearcoat: 0.4, clearcoatRoughness: 0.12, envMapIntensity: 0.75 });
-  }
-  if (/carbon/i.test(name)) {
-    return phys({ roughness: 0.36, metalness: 0.45, envMapIntensity: 0.8 });
-  }
-  if (/glass/i.test(name)) {
-    return phys({
-      roughness: 0.08, metalness: 0, envMapIntensity: 1.1,
-      transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide,
-    });
+    // no mirrors on a toy: a pale metal that still catches a sun band
+    return toon({ rim: { strength: 0.16 } });
   }
   if (/screen|navred|navgreen|navwhite|led/i.test(name)) {
-    const m = src.clone();
-    if (m.emissive) m.emissiveIntensity = Math.max(m.emissiveIntensity || 1, 2.4);
-    m.toneMapped = true;
+    const m = toon({ emissive: color.clone(), emissiveIntensity: 1.1 });
     return m;
   }
-  return src;
+  if (/glass/i.test(name)) {
+    return toon({ transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+  }
+  if (/teak|leather|hair|carbon|sunglasses/i.test(name)) {
+    return toon({ flatShading: true });
+  }
+  if (/wetsuit|vest|crewskin|navydeep/i.test(name)) {
+    return toon({ flatShading: true });
+  }
+  // gelcoat, gloss white, navy: faceted low-poly hull with a warm cel rim
+  return toon({ flatShading: true, rim: { strength: 0.10 } });
 }
+
 
 function loadGLB(url) {
   return new Promise((resolve, reject) => {
@@ -109,6 +134,18 @@ export class Boat {
     this.GRIP = 7.0;
     this.GRIP_BOOST = 4.2;
     this.RADIUS = 1.1;
+
+    // ramp state: the hull is a projectile in the vertical axis. It rides the
+    // river (which climbs into crests and drops into pools) and any timber deck
+    // on top of it, and leaves the surface whenever the surface falls away
+    // faster than it can follow.
+    this.airY = 0;
+    this.vy = 0;
+    this.airborne = false;
+    this.onRamp = false;
+    this.rampPitch = 0;
+    this.surfWasDeck = false;
+    this.climbVy = 0;
   }
 
   async load() {
@@ -137,7 +174,7 @@ export class Boat {
       upgraded.side = upgraded.transparent ? THREE.DoubleSide : THREE.FrontSide;
       if (upgraded.transparent) {
         upgraded.depthWrite = false;
-        upgraded.opacity = Math.min(upgraded.opacity ?? 1, 0.32);
+        upgraded.opacity = THREE.MathUtils.clamp(upgraded.opacity ?? 1, 0.12, 0.42);
       }
       const mesh = new THREE.Mesh(merged, upgraded);
       mesh.frustumCulled = false;
@@ -146,6 +183,12 @@ export class Boat {
       this.pivot.add(mesh);
       this.materials.push(upgraded);
     });
+
+    // No inverted-hull ink shell: the authored hull is a thin 96-triangle shell
+    // with open ends, so a back-face silhouette expands into a solid black
+    // blob (and an offset of the full boat poked through the boot stripe as a
+    // ragged black band). The cel bands plus the dark boot stripe carry the
+    // cartoon read on their own.
 
     // blob contact shadow under the hull
     const c = document.createElement('canvas');
@@ -187,32 +230,50 @@ export class Boat {
     return this;
   }
 
-  reset(t = this.track.startT, lateral = 0) {
+  // Put the hull back on the racing line. Keeps race state (nitro, boost,
+  // collision cooldowns) so the R recovery cannot be farmed for a free refill.
+  recenter(t = this.track.startT, lateral = 0) {
     const f = this.track.frameAt(t);
     this.pos.copy(f.p).addScaledVector(f.right, lateral);
+    this.pos.y = f.height;
     this.prevPos.copy(this.pos);
     this.heading = Math.atan2(f.tan.x, f.tan.z);
     this.vel.set(0, 0, 0);
     this.steerSmooth = 0;
     this.throttleSmooth = 0;
-    this.nitro = 1;
-    this.boosting = false;
     this.normSpeed = 0;
     this.bankRoll = 0;
     this.shake = 0;
     this.pitchSmooth = 0;
     this.trackHint = Math.round(this.track.wrapT(t) * this.track.samples);
     this.events.length = 0;
+    this.airY = 0;
+    this.vy = 0;
+    this.airborne = false;
+    this.onRamp = false;
+    this.rampPitch = 0;
+    this.surfWasDeck = false;
+    this.climbVy = 0;
+    this.groundT = 0;
     this.root.position.copy(this.pos);
     this.root.rotation.set(0, this.heading, 0);
   }
 
+  reset(t = this.track.startT, lateral = 0) {
+    this.recenter(t, lateral);
+    this.nitro = 1;
+    this.boosting = false;
+  }
+
   setNight(on) {
     for (const m of this.navMats || []) {
-      if ('emissiveIntensity' in m) m.emissiveIntensity = on ? 3.6 : 1.2;
+      if ('emissiveIntensity' in m) m.emissiveIntensity = on ? 2.0 : 0.7;
     }
-    if (this.spot) this.spot.intensity = on ? 30 : 0;
-    if (this.deckLight) this.deckLight.intensity = on ? 4.0 : 0;
+    // The deck lamp used to run at 4.0 with bloom on top, which bleached the
+    // cream cushions to pure white at night — the other half of the glare the
+    // hull had. Keep it as a warm pool of light, not a floodlight.
+    if (this.spot) this.spot.intensity = on ? 13 : 0;
+    if (this.deckLight) this.deckLight.intensity = on ? 0.5 : 0;
   }
 
   forward() {
@@ -227,7 +288,7 @@ export class Boat {
   stern() {
     const p = this.pos.clone().addScaledVector(this.forward(), -2.25);
     // the stern is 2.25 m behind: on a slope its waterline differs from the bow's
-    const proj = this.track.project(p, this.trackHint, 40);
+    const proj = this.track.project(p, this.trackHint, 12);
     p.y = proj.height;
     return p;
   }
@@ -256,7 +317,7 @@ export class Boat {
     if (wantBoost) this.nitro = Math.max(0, this.nitro - 0.34 * dt);
     else this.nitro = Math.min(1, this.nitro + 0.085 * dt);
 
-    const maxSpeed = this.boosting ? this.TOP_BOOST : this.TOP;
+    const baseMax = this.boosting ? this.TOP_BOOST : this.TOP;
     const fwd = this.forward();
     const right = this.right();
 
@@ -275,13 +336,29 @@ export class Boat {
     vF -= drag * vF * Math.abs(vF) * dt;
     vF -= 0.12 * vF * dt;
     if (!active) vF *= Math.exp(-1.6 * dt);
+
+    // Gravity along the grade: a descent pulls the hull faster downhill and a
+    // climb bleeds speed. Without this the elevation profile was only a camera
+    // tilt — the boat crossed a 15 m climb at exactly the same speed as it
+    // crossed the flat, so nothing about the river felt like a river. The
+    // look-ahead sample gives a little anticipation into the drop. Scaled by
+    // speed so a hull sitting still on a slope does not creep: in the water the
+    // hull is held by the river, not rolling downhill like a cart.
+    const n = this.track.samples;
+    const grade = this.track.slopes[(this.trackHint + 6) % n] || 0;
+    const drift = THREE.MathUtils.clamp(Math.abs(vF) / 6, 0, 1);
+    if (active) vF -= 9.0 * grade * drift * dt;
+    // and a drop can carry the hull past its flat-water top speed
+    const maxSpeed = baseMax + Math.max(0, -grade) * 16 * drift;
     vF = THREE.MathUtils.clamp(vF, -6.5, maxSpeed);
 
     const speedFactor = THREE.MathUtils.clamp(Math.abs(vF) / this.TOP, 0, 1.45);
     const steerTarget = active ? this.input.steer : 0;
     this.steerSmooth += (steerTarget - this.steerSmooth) * Math.min(1, dt / 0.18);
     const yawAuthority = (0.45 + 0.6 * Math.min(1, speedFactor)) * (this.boosting ? 1.22 : 1);
-    const engage = THREE.MathUtils.clamp(Math.abs(vF) / 4.5, 0, 1);
+    // a jetboat can vector its thrust: keep a little low-speed authority so a
+    // stopped boat pinned on a rock or bank can still be turned off it
+    const engage = THREE.MathUtils.clamp(0.3 + Math.abs(vF) / 4.5, 0, 1);
     const dir = vF >= 0 ? 1 : -1;
     const turnRate = this.steerSmooth * yawAuthority * engage * dir * 1.18;
     this.heading += turnRate * dt;
@@ -296,26 +373,137 @@ export class Boat {
     this.pos.addScaledVector(this.vel, dt);
 
     // ---- channel bounds (horizontal) and surface height (vertical)
-    const proj = this.track.project(this.pos, this.trackHint);
+    // The hint window stays local so a hairpin cannot snap the projection onto
+    // the other leg of the loop.
+    const proj = this.track.project(this.pos, this.trackHint, 10);
     this.trackHint = proj.index;
-    this.pos.y = proj.height;
+    const waterY = proj.height;
+
+    // ---- one vertical rule for the whole river
+    // The hull rides the surface (river + any timber deck on top) and only
+    // leaves it when the surface genuinely falls away — a ramp lip, or a crest
+    // where the ballistic arc from the hull's climb rate clears the water
+    // ahead. Two guards keep that from degenerating into a hop every frame:
+    //   * a launch must clear the water by a visible margin, so the
+    //     sub-decimetre ripple of the spline on a gentle roll stays glued, and
+    //   * after landing the hull is sticky for a moment, so it cannot chain-
+    //     fire off the same crest it just cleared.
+    const G = 21.0;
+    const deck = this.airborne ? null : this.track.rampSurface(this.pos);
+    const surfaceY = deck ? Math.max(waterY, deck.y) : waterY;
+    this.groundT = Math.max(0, (this.groundT || 0) - dt);
+
+    if (this.airborne) {
+      this.vy -= G * dt;
+      const y = this.pos.y + this.vy * dt;
+      if (y <= surfaceY) {
+        this.pos.y = surfaceY;
+        const impact = Math.abs(this.vy);
+        this.vy = 0;
+        this.airborne = false;
+        this.rampPitch = 0;
+        this.groundT = 0.14;
+        this.events.push({
+          type: 'land',
+          x: this.pos.x, z: this.pos.z,
+          power: Math.min(1.5, impact / 12),
+        });
+      } else {
+        this.pos.y = y;
+        // nose-up on the way up, nose-down on the way down
+        this.rampPitch = THREE.MathUtils.lerp(this.rampPitch, -this.vy * 0.055, Math.min(1, dt * 3));
+      }
+    } else {
+      // In contact, vertical speed is the river's own climb rate at the hull,
+      // measured from the analytic grade rather than a per-frame height delta,
+      // so projection stair-stepping cannot fake a launch.
+      const vSurf = deck
+        ? Math.abs(vF) * deck.grade
+        : vF * this.track.slopeAt(proj.t);
+      // Momentum carried into a crest: the hull keeps climbing for a moment
+      // after the water has already flattened, which is what throws it clear.
+      // This lags the grade on purpose (decays over ~1/6 s) so it holds the
+      // climb rate from a few frames earlier, not the zero grade at the apex.
+      this.climbVy = Math.max(vSurf, (this.climbVy || 0) * Math.exp(-dt * 6));
+
+      // Two ways to leave the water:
+      //   * ramp lip — the deck ended this frame while the hull sat a deck
+      //     height above the river, and
+      //   * crest / dive — the ballistic arc the hull would follow from its
+      //     current climb rate rises clear of where the water will actually be.
+      //     That is the physical test for take-off: compare the free-fall arc
+      //     against the surface over the next fraction of a second, instead of
+      //     guessing from a grade threshold. A constant climb keeps the hull
+      //     glued (the surface out-runs the arc); a crest or the start of a
+      //     dive leaves it hanging in the air.
+      const lipLaunch = deck == null && this.surfWasDeck && this.climbVy > 1.2 && Math.abs(vF) > 7;
+      let crestLaunch = false;
+      if (deck == null && this.climbVy > 2.6 && Math.abs(vF) > 8) {
+        // sample the surface a few metres ahead from the track profile
+        const speedAhead = Math.max(8, Math.abs(vF));
+        for (const aheadM of [3, 5, 8]) {
+          const tA = aheadM / speedAhead;
+          const yArc = this.pos.y + this.climbVy * tA - 0.5 * G * tA * tA;
+          const ySurf = this.pos.y + this.track.slopeAhead(proj.t, aheadM);
+          // 0.5 m is well above the spline's own ripples, so a smooth roll
+          // stays glued while a real crest (and the lip of a dive) throws the
+          // hull clear by a visible margin.
+          if (yArc - ySurf > 0.5) { crestLaunch = true; break; }
+        }
+      }
+
+      if (this.groundT <= 0 && (lipLaunch || crestLaunch)) {
+        this.airborne = true;
+        this.onRamp = false;
+        this.vy = lipLaunch ? Math.max(this.climbVy, 2.4) : this.climbVy;
+        this.pos.y += this.vy * dt;
+        // only a real jump gets the AIRBORNE call-out; keeping the hull glued
+        // otherwise means a 0.1 m ripple must not toast
+        if ((this.vy * this.vy) / (2 * G) > 0.6) {
+          this.events.push({ type: 'launch', x: this.pos.x, z: this.pos.z, speed: Math.abs(vF) });
+        }
+      } else {
+        this.pos.y = surfaceY;
+        this.vy = THREE.MathUtils.clamp(vSurf, -14, 12);
+        this.onRamp = !!deck;
+        this.rampPitch = deck
+          ? -deck.slope
+          : THREE.MathUtils.lerp(this.rampPitch, 0, Math.min(1, dt * 8));
+      }
+      this.surfWasDeck = !!deck;
+    }
+    this.airY = Math.max(0, this.pos.y - waterY);
+
     const maxLat = proj.halfWidth - 1.25;
-    if (Math.abs(proj.lateral) > maxLat) {
+    // While airborne, hold the hull a little further inside the channel: a
+    // landing on the clamp line immediately reads as a bank scrape, and in the
+    // air there is no water to scrape — a wider margin lands the jump clean.
+    const limit = this.airborne ? maxLat - 0.4 : maxLat;
+    if (Math.abs(proj.lateral) > limit) {
       const sign = Math.sign(proj.lateral);
-      this.pos.copy(proj.point).addScaledVector(proj.right, sign * maxLat);
-      const tanAngle = Math.atan2(proj.tangent.x, proj.tangent.z);
-      const d = angleDelta(this.heading, tanAngle);
-      this.heading += THREE.MathUtils.clamp(d, -0.9 * dt * 6, 0.9 * dt * 6);
-      this.vel.multiplyScalar(Math.exp(-1.4 * dt));
-      this.shake = Math.max(this.shake, 0.12);
-      this.events.push({ type: 'bank', x: this.pos.x, z: this.pos.z, side: sign });
+      // slide back inward by the excess only: never teleport to the projected
+      // point, which would jump the boat along the track on a tight bend
+      const excess = proj.lateral - sign * limit;
+      this.pos.x -= proj.right.x * excess;
+      this.pos.z -= proj.right.z * excess;
+      if (this.airborne) {
+        // A hull in the air that drifts over the bank is not scraping water:
+        // it is about to fly into the canyon wall, so keep it inside the channel
+        // but without the scrape audio, spray or speed penalty.
+      } else {
+        const tanAngle = Math.atan2(proj.tangent.x, proj.tangent.z);
+        const d = angleDelta(this.heading, tanAngle);
+        this.heading += THREE.MathUtils.clamp(d, -0.9 * dt * 6, 0.9 * dt * 6);
+        this.vel.multiplyScalar(Math.exp(-1.4 * dt));
+        this.shake = Math.max(this.shake, 0.12);
+        this.events.push({ type: 'bank', x: this.pos.x, z: this.pos.z, side: sign });
+      }
     }
 
     // ---- swept rock collision
-    const step = V().subVectors(this.pos, this.prevPos);
     for (const c of colliders) {
+      const fresh = c.cooldown <= 0;
       c.cooldown = Math.max(0, c.cooldown - dt);
-      if (c.cooldown > 0) continue;
       const cx = c.x, cz = c.z;
       const ax = this.prevPos.x, az = this.prevPos.z;
       const bx = this.pos.x, bz = this.pos.z;
@@ -325,17 +513,72 @@ export class Boat {
       u = THREE.MathUtils.clamp(u, 0, 1);
       const qx = ax + abx * u, qz = az + abz * u;
       const d = Math.hypot(cx - qx, cz - qz);
-      if (d < c.r + this.RADIUS) {
-        const nx = (qx - cx) / (d || 1);
-        const nz = (qz - cz) / (d || 1);
-        this.pos.x = cx + nx * (c.r + this.RADIUS + 0.05);
-        this.pos.z = cz + nz * (c.r + this.RADIUS + 0.05);
-        const baseAngle = Math.atan2(nx, nz);
-        const dAng = angleDelta(this.heading, baseAngle);
-        this.heading += THREE.MathUtils.clamp(dAng, -0.5, 0.5);
-        this.vel.multiplyScalar(0.24);
+      const rSum = c.r + this.RADIUS;
+      if (d >= rSum) continue;
+
+      // contact normal: from the rock toward the hull
+      const nx = (qx - cx) / (d || 1);
+      const nz = (qz - cz) / (d || 1);
+      const pen = rSum - d + 0.05;
+      const dotR = nx * proj.right.x + nz * proj.right.z;
+      const pushLat = proj.lateral + dotR * pen;
+
+      let ex = nx, ez = nz;
+      if (Math.abs(pushLat) <= maxLat - 0.01) {
+        // open water: a plain push-out is enough
+        this.pos.x = qx + nx * pen;
+        this.pos.z = qz + nz * pen;
+      } else {
+        // pinned between the rock and the bank: slide around the obstacle on
+        // the channel side instead of bouncing out of bounds every frame
+        const theta = Math.acos(THREE.MathUtils.clamp(d / rSum, -1, 1));
+        const ct = Math.cos(theta), st = Math.sin(theta);
+        const reach = rSum + 0.08;
+        const latOf = (px, pz) => proj.lateral + (px - this.pos.x) * proj.right.x + (pz - this.pos.z) * proj.right.z;
+        const opts = [
+          { x: cx + (nx * ct - nz * st) * reach, z: cz + (nx * st + nz * ct) * reach },
+          { x: cx + (nx * ct + nz * st) * reach, z: cz + (-nx * st + nz * ct) * reach },
+        ].filter((p) => Math.abs(latOf(p.x, p.z)) <= maxLat);
+
+        if (opts.length) {
+          // prefer the way the hull is already travelling, else the side with
+          // more room; either way it is a slide along the rock surface
+          const vdot = (p) => this.vel.x * (p.x - this.pos.x) + this.vel.z * (p.z - this.pos.z);
+          opts.sort((a, b) => vdot(b) - vdot(a));
+          this.pos.x = opts[0].x;
+          this.pos.z = opts[0].z;
+          ex = (opts[0].x - cx) / reach;
+          ez = (opts[0].z - cz) / reach;
+        } else {
+          // no room to slide: push out and clamp back inside the channel
+          this.pos.x = qx + nx * pen;
+          this.pos.z = qz + nz * pen;
+          const lat2 = proj.lateral + dotR * pen;
+          const over = lat2 - Math.sign(lat2) * maxLat;
+          this.pos.x -= proj.right.x * over;
+          this.pos.z -= proj.right.z * over;
+          ex = proj.tangent.x;
+          ez = proj.tangent.z;
+        }
+      }
+
+      // steer the hull along the escape so throttle drives it free
+      const escapeAngle = Math.atan2(ex, ez);
+      const dAng = angleDelta(this.heading, escapeAngle);
+      this.heading += THREE.MathUtils.clamp(dAng, -0.55, 0.55);
+
+      // keep the tangential momentum, absorb the component into the rock
+      const vn = this.vel.x * nx + this.vel.z * nz;
+      if (vn < 0) {
+        this.vel.x -= 1.25 * vn * nx;
+        this.vel.z -= 1.25 * vn * nz;
+      }
+      this.vel.multiplyScalar(0.78);
+
+      // only a real impact scores; grinding along a rock edge does not
+      if (fresh && vn < -2.5) {
         this.shake = 0.55;
-        c.cooldown = 0.7;
+        c.cooldown = 1.0;
         this.events.push({ type: 'rock', x: cx, y: c.y || 0, z: cz, r: c.r });
       }
     }
@@ -356,7 +599,8 @@ export class Boat {
       Math.min(1, dt * 6)
     );
     this.pivot.rotation.z = this.bankRoll;
-    this.pivot.rotation.x = -0.02 - Math.min(1, this.normSpeed) * 0.075 - (this.boosting ? 0.035 : 0) - this.pitchSmooth * 0.9;
+    const deckPitch = this.onRamp || this.airborne ? this.rampPitch : 0;
+    this.pivot.rotation.x = -0.02 - Math.min(1, this.normSpeed) * 0.075 - (this.boosting ? 0.035 : 0) - this.pitchSmooth * 0.9 + deckPitch;
     this.shake = Math.max(0, this.shake - dt * 1.8);
 
     return {
@@ -367,6 +611,9 @@ export class Boat {
       events: this.events,
       height: this.pos.y,
       slope: this.pitchSmooth,
+      airborne: this.airborne,
+      onRamp: this.onRamp,
+      airY: this.airY,
     };
   }
 }

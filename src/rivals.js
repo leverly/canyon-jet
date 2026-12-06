@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Spray } from './effects.js';
 import { RACE_LAPS } from './track.js';
+import { toonMaterial, RAMP_PAINT } from './toon.js';
 
 export const FIELD_SIZE = 6; // player + five rivals
 
@@ -259,6 +260,7 @@ export class Rivals {
     this.rngSeed = 0x5eed1;
     this.time = 0;
     this.contact = 0;
+    this.playerContactT = 0;
     this.speedProfile = this.buildSpeedProfile();
     // static obstacle lines, resolved once instead of every physics step
     this.rockLines = colliders.map((c) => {
@@ -271,12 +273,11 @@ export class Rivals {
         line: clamp(cp.lateral / Math.max(1, cp.halfWidth), -1, 1),
       };
     });
-    this.material = new THREE.MeshStandardMaterial({
+    // same cel shading as the player's boat so the field reads as one style
+    this.material = toonMaterial({
       vertexColors: true,
       flatShading: true,
-      roughness: 0.52,
-      metalness: 0.12,
-      envMapIntensity: 0.7,
+      ramp: RAMP_PAINT,
       side: THREE.DoubleSide,
     });
     this.shadowTex = this.blobShadowTexture();
@@ -379,6 +380,7 @@ export class Rivals {
       pos: new THREE.Vector3(),
       heading: 0,
       speed: 0,
+      knock: new THREE.Vector3(),
       hint: 0,
       lastT: 0,
       tNow: 0,
@@ -387,7 +389,7 @@ export class Rivals {
       lap: 1,
       line: 0,
       phase: index * 1.7,
-      skill: 0.92 - index * 0.011,
+      skill: 0.94 - index * 0.012,
       bank: 0,
       pitch: 0,
       bob: Math.random() * 6.28,
@@ -406,6 +408,7 @@ export class Rivals {
       r.pos.y = f.p.y;
       r.heading = Math.atan2(f.tan.x, f.tan.z);
       r.speed = 0;
+      r.knock.set(0, 0, 0);
       r.hint = Math.round(this.track.wrapT(slot.t) * this.track.samples);
       r.lastT = this.track.wrapT(slot.t);
       r.tNow = r.lastT;
@@ -413,7 +416,7 @@ export class Rivals {
       r.lap = 1;
       r.line = slot.lateral / Math.max(1, f.halfWidth) * 0.5;
       r.lineNow = r.line;
-      r.skill = 0.92 - i * 0.011;
+      r.skill = 0.94 - i * 0.012;
       r.bank = 0;
       r.pitch = 0;
       r.finished = false;
@@ -429,6 +432,7 @@ export class Rivals {
     this.player.finishTime = Infinity;
     this.player.lap = 1;
     this.contact = 0;
+    this.playerContactT = 0;
   }
 
   setVisible(on) {
@@ -472,7 +476,7 @@ export class Rivals {
     const n = track.samples;
 
     for (const r of this.racers) {
-      const proj = track.project(r.pos, r.hint, 40);
+      const proj = track.project(r.pos, r.hint, 12);
       r.hint = proj.index;
       const hw = proj.halfWidth;
 
@@ -503,15 +507,23 @@ export class Rivals {
         }
       }
 
-      // keep clear of the other five boats, using last step's cached lines
+      // keep clear of the other five boats, using last step's cached lines.
+      // A boat alongside or just behind gets a wider berth so solid contact
+      // does not turn a pack pass into a chain of bank scrapes.
       for (const o of this.others) {
         if (o === r) continue;
         const dT = track.deltaT(r.tNow, o.tNow);
-        if (dT <= 0.0005 || dT > 0.008) continue;
+        if (Math.abs(dT) > 0.010) continue;
         const sep = Math.abs(o.lineNow - line) * hw;
-        if (sep < 2.6) {
-          line = clamp(line + (line >= o.lineNow ? 0.3 : -0.3), -0.7, 0.7);
-          if (dT < 0.0035) vTarget = Math.min(vTarget, Math.max(9, (o.speed || 0) * 0.97));
+        const alongside = Math.abs(dT) < 0.0022;
+        const need = alongside ? 3.1 : 2.6;
+        if (sep < need) {
+          // pick the side with more room rather than always pushing right/left
+          const pushAway = line >= o.lineNow ? 1 : -1;
+          const room = pushAway > 0 ? 1 - line : 1 + line;
+          const dir2 = room > 0.22 ? pushAway : -pushAway;
+          line = clamp(line + dir2 * (need - sep) / Math.max(2, hw), -0.72, 0.72);
+          if (dT > 0 && dT < 0.004) vTarget = Math.min(vTarget, Math.max(9, (o.speed || 0) * 0.97));
         }
       }
 
@@ -532,10 +544,26 @@ export class Rivals {
 
       const nf = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
       r.pos.addScaledVector(nf, r.speed * dt);
+      // knockback from a boat-boat hit is momentum, not a teleport: it decays
+      // so a glancing rub nudges the hull and a square-on ram shoves it aside
+      if (r.knock.lengthSq() > 0.0001) {
+        r.pos.addScaledVector(r.knock, dt);
+        r.knock.multiplyScalar(Math.exp(-dt * 2.6));
+        if (r.knock.lengthSq() < 0.0004) r.knock.set(0, 0, 0);
+      }
 
-      const p2 = track.project(r.pos, r.hint, 40);
+      const p2 = track.project(r.pos, r.hint, 12);
       r.hint = p2.index;
       r.pos.y = p2.height;
+      // rivals ride the jump decks too, easing over them instead of launching
+      // so the pack still reads as one race
+      const deck = track.rampSurface(r.pos);
+      if (deck) {
+        r.pos.y = Math.max(r.pos.y, deck.y);
+        r.deckPitch = -deck.slope;
+      } else {
+        r.deckPitch = (r.deckPitch || 0) * Math.max(0, 1 - dt * 6);
+      }
       const maxLat = p2.halfWidth - 1.3;
       if (Math.abs(p2.lateral) > maxLat) {
         const sign = Math.sign(p2.lateral);
@@ -549,29 +577,6 @@ export class Rivals {
       r.tNow = p2.t;
       r.lineNow = clamp(p2.lateral / Math.max(1, p2.halfWidth), -1, 1);
       r.lap = Math.min(RACE_LAPS, 1 + Math.floor(r.progress));
-
-      // soft contact with the player (only while the race is live)
-      r.contactCooldown = Math.max(0, r.contactCooldown - dt);
-      if (ctx.playerRacing && r.contactCooldown <= 0 && !r.finished) {
-        const dx = r.pos.x - ctx.playerBoat.pos.x;
-        const dz = r.pos.z - ctx.playerBoat.pos.z;
-        const d = Math.hypot(dx, dz);
-        const minD = 2.35;
-        if (d < minD && d > 0.001) {
-          const nx = dx / d, nz = dz / d;
-          r.pos.x += nx * (minD - d) * 0.8;
-          r.pos.z += nz * (minD - d) * 0.8;
-          // the player gets an impulse through its own velocity, never a raw
-          // position teleport — a teleport fights the channel clamp and pins
-          // the hull on the bank in the narrow gorges
-          const b = ctx.playerBoat;
-          b.vel.x -= nx * (minD - d) * 2.4;
-          b.vel.z -= nz * (minD - d) * 2.4;
-          r.speed *= 0.94;
-          r.contactCooldown = 0.5;
-          this.contact = Math.max(this.contact, (minD - d) / minD);
-        }
-      }
 
       if (!r.finished && r.progress >= RACE_LAPS) {
         r.finished = true;
@@ -587,21 +592,205 @@ export class Rivals {
       const slope = track.slopeAt(p2.t);
       r.pitch += (Math.atan(slope) * (r.speed > 1 ? 1 : 0) - r.pitch) * Math.min(1, dt * 3);
       r.bank += (-turn * 0.075 - r.bank) * Math.min(1, dt * 5);
-      r.pivot.rotation.x = -0.02 - norm * 0.06 - r.pitch * 0.85;
+      r.pivot.rotation.x = -0.02 - norm * 0.06 - r.pitch * 0.85 + (r.deckPitch || 0);
       r.pivot.rotation.z = r.bank;
 
       const dist = r.pos.distanceTo(ctx.playerBoat.pos);
       r.markerMat.opacity = clamp(1.15 - dist / 95, 0, 0.92);
+      // a rival that has slipped behind the player sits between the hull and the
+      // chase camera; hide it once it is that close instead of letting it block
+      // the whole screen
+      const cam = ctx.camera;
+      let visible = true;
+      if (cam) {
+        const b = ctx.playerBoat;
+        const behind = (r.pos.x - b.pos.x) * Math.sin(b.heading) + (r.pos.z - b.pos.z) * Math.cos(b.heading);
+        const camDist = Math.hypot(cam.position.x - r.pos.x, cam.position.z - r.pos.z);
+        visible = !(behind < -0.6 && camDist < 10);
+      }
+      r.root.visible = visible;
 
-      this.emitRivalSpray(r, dt, dist);
+      this.emitRivalSpray(r, dt, dist, visible);
+    }
+
+    // ---- boat vs boat: solid bodies, not ghosts
+    // Every pair is resolved after both have moved, so a hull can never pass
+    // through another hull. Boats are capsules (nose-to-transom length, half
+    // beam), so a side-by-side pass along a narrow gorge separates laterally
+    // while a rear-end shunt separates along the channel. The player is
+    // resolved through its own velocity (a position teleport fights the
+    // channel clamp and wedges the hull in the gorges); rivals carry a damped
+    // knock vector instead.
+    if (ctx.playerRacing || this.player) this.resolveBoatContacts(dt, ctx);
+
+    // The contact pass runs after the per-racer visuals above, so a hull that
+    // was shoved needs its mesh moved with it — otherwise it renders one
+    // substep behind and the gap reads as a pass-through on screen.
+    for (const r of this.racers) {
+      r.root.position.x = r.pos.x;
+      r.root.position.z = r.pos.z;
+    }
+    if (ctx.playerBoat && ctx.playerBoat.root) {
+      ctx.playerBoat.root.position.x = ctx.playerBoat.pos.x;
+      ctx.playerBoat.root.position.z = ctx.playerBoat.pos.z;
     }
 
     this.updateSpray(dt);
     this.spray.points.visible = this.group.visible;
   }
 
-  emitRivalSpray(r, dt, dist) {
-    if (dist > 55 || r.speed < 6) return;
+  // Half-length and half-beam of a boat's footprint, used for the pairwise
+  // separation. Slightly under the real hull so boats can race shoulder to
+  // shoulder through the tightest granite section without touching.
+  static HALF_LEN = 2.9;
+  static HALF_BEAM = 1.05;
+
+  // Separating-axis overlap of two oriented boxes on the water plane.
+  // Returns {depth, nx, nz} with the normal pointing from b toward a, or null.
+  static boxOverlap(ax, az, ah, bx, bz, bh) {
+    const L = Rivals.HALF_LEN, W = Rivals.HALF_BEAM;
+    const axes = [
+      [Math.sin(ah), Math.cos(ah)], [Math.cos(ah), -Math.sin(ah)],
+      [Math.sin(bh), Math.cos(bh)], [Math.cos(bh), -Math.sin(bh)],
+    ];
+    let best = Infinity;
+    let nx = 0, nz = 0;
+    for (const [ux, uz] of axes) {
+      // project both boxes onto this axis
+      const ra = Math.abs(L * (Math.sin(ah) * ux + Math.cos(ah) * uz))
+               + Math.abs(W * (Math.cos(ah) * ux - Math.sin(ah) * uz));
+      const rb = Math.abs(L * (Math.sin(bh) * ux + Math.cos(bh) * uz))
+               + Math.abs(W * (Math.cos(bh) * ux - Math.sin(bh) * uz));
+      const d = (bx - ax) * ux + (bz - az) * uz;
+      const overlap = ra + rb - Math.abs(d);
+      if (overlap <= 0) return null;         // a separating axis: no contact
+      if (overlap < best) {
+        best = overlap;
+        // normal points from b to a
+        const s = d > 0 ? -1 : 1;
+        nx = ux * s;
+        nz = uz * s;
+      }
+    }
+    return { depth: best, nx, nz };
+  }
+
+  resolveBoatContacts(dt, ctx) {
+    const track = this.track;
+    const boats = this.racers;
+    const playerBoat = ctx.playerBoat;
+
+    // rival vs rival
+    for (let i = 0; i < boats.length; i++) {
+      for (let j = i + 1; j < boats.length; j++) {
+        const a = boats[i], b = boats[j];
+        // cheap reject: hulls are < 6 m, so nothing beyond 7 m can touch
+        if (Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) > 7) continue;
+        if (Math.abs(a.pos.y - b.pos.y) > 2.2) continue;  // one is flying over the other
+        const hit = Rivals.boxOverlap(a.pos.x, a.pos.z, a.heading, b.pos.x, b.pos.z, b.heading);
+        if (!hit) continue;
+        // split the push by mass (equal): each takes half the penetration
+        const push = hit.depth * 0.5 + 0.01;
+        a.pos.x += hit.nx * push; a.pos.z += hit.nz * push;
+        b.pos.x -= hit.nx * push; b.pos.z -= hit.nz * push;
+        // momentum: the boat being hit from behind gains speed, the hitter loses
+        const aF = new THREE.Vector3(Math.sin(a.heading), 0, Math.cos(a.heading));
+        const bF = new THREE.Vector3(Math.sin(b.heading), 0, Math.cos(b.heading));
+        // relative closing speed along the contact normal
+        const rel = (aF.x * a.speed - bF.x * b.speed) * hit.nx
+                  + (aF.z * a.speed - bF.z * b.speed) * hit.nz;
+        if (rel < 0) {  // approaching
+          const share = Math.min(1, -rel / 14);
+          a.knock.x += hit.nx * -rel * 0.45;
+          a.knock.z += hit.nz * -rel * 0.45;
+          b.knock.x -= hit.nx * -rel * 0.45;
+          b.knock.z -= hit.nz * -rel * 0.45;
+          // square-on contact scrubs speed off both
+          a.speed *= 1 - 0.10 * share;
+          b.speed *= 1 - 0.10 * share;
+          this.contact = Math.max(this.contact, Math.min(1, -rel / 12));
+        }
+      }
+    }
+
+    // rival vs player
+    if (!playerBoat) return;
+    const pn = playerBoat.forward();
+    // Several rivals can touch the player in the same substep; accumulate the
+    // shove and apply it once, capped, so a scrum cannot walk the player into
+    // the bank.
+    let pushX = 0, pushZ = 0;
+    for (const r of boats) {
+      if (Math.hypot(r.pos.x - playerBoat.pos.x, r.pos.z - playerBoat.pos.z) > 7) continue;
+      if (Math.abs(r.pos.y - playerBoat.pos.y) > 2.2) continue;
+      const hit = Rivals.boxOverlap(
+        playerBoat.pos.x, playerBoat.pos.z, playerBoat.heading,
+        r.pos.x, r.pos.z, r.heading
+      );
+      if (!hit) continue;
+      // the rival yields most of the overlap so a defended line holds
+      const push = hit.depth;
+      r.pos.x -= hit.nx * push * 0.85;
+      r.pos.z -= hit.nz * push * 0.85;
+      pushX += hit.nx * push * 0.15;
+      pushZ += hit.nz * push * 0.15;
+
+      const rF = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
+      const pSpeed = playerBoat.vel.x * pn.x + playerBoat.vel.z * pn.z;
+      const rel = (pSpeed * pn.x - r.speed * rF.x) * hit.nx
+                + (pSpeed * pn.z - r.speed * rF.z) * hit.nz;
+      if (rel < 0 && this.playerContactT <= 0) {
+        // One impulse per contact, not one per substep. A deep overlap lasts
+        // several substeps; applying the impulse every time compounded it into
+        // a full stop (measured 85 -> 9 km/h through a single rival), which
+        // read as the boat slamming into an invisible wall.
+        this.playerContactT = 0.22;
+        const hitMag = Math.min(7, -rel);
+        r.knock.x += hit.nx * hitMag * 0.9;
+        r.knock.z += hit.nz * hitMag * 0.9;
+        r.speed *= 0.88;
+        // the player bleeds speed through the hull and is nudged clear, but the
+        // hit can never take more than about a third of the current speed
+        const vLen = Math.hypot(playerBoat.vel.x, playerBoat.vel.z) || 1;
+        playerBoat.vel.x += hit.nx * hitMag * 0.18;
+        playerBoat.vel.z += hit.nz * hitMag * 0.18;
+        const nowLen = Math.hypot(playerBoat.vel.x, playerBoat.vel.z);
+        const minLen = vLen * 0.68;
+        if (nowLen < minLen) {
+          playerBoat.vel.x *= minLen / Math.max(nowLen, 1e-4);
+          playerBoat.vel.z *= minLen / Math.max(nowLen, 1e-4);
+        }
+        this.contact = Math.max(this.contact, Math.min(1, -rel / 12));
+        r.contactCooldown = 0.35;
+        // boats hitting boats is a sound the driver should hear, once per hit
+        if (this.onBoatHit) this.onBoatHit(Math.min(1, -rel / 12), hit.nx, hit.nz);
+      }
+    }
+    this.playerContactT = Math.max(0, this.playerContactT - dt);
+    if (pushX || pushZ) {
+      const len = Math.hypot(pushX, pushZ);
+      const cap = Math.min(1, 0.22 / len);
+      playerBoat.pos.x += pushX * cap;
+      playerBoat.pos.z += pushZ * cap;
+    }
+    // Keep everyone inside the channel after the shove, with a little slack:
+    // the boat's own bank check runs before this pass, so clamping to exactly
+    // its threshold would leave the hull on the line and re-scrape every frame.
+    const clampToChannel = (pos, hint) => {
+      const pr = track.project(pos, hint, 12);
+      const maxLat = pr.halfWidth - 1.45;
+      if (Math.abs(pr.lateral) > maxLat) {
+        const over = pr.lateral - Math.sign(pr.lateral) * maxLat;
+        pos.x -= pr.right.x * over;
+        pos.z -= pr.right.z * over;
+      }
+    };
+    clampToChannel(playerBoat.pos, playerBoat.trackHint);
+    for (const r of boats) clampToChannel(r.pos, r.hint);
+  }
+
+  emitRivalSpray(r, dt, dist, visible = true) {
+    if (!visible || dist > 55 || r.speed < 6) return;
     if (Math.random() > Math.min(0.85, r.speed * 0.03)) return;
     const fwd = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
     const right = new THREE.Vector3(fwd.z, 0, -fwd.x);

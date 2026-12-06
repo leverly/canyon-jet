@@ -59,9 +59,22 @@ export class Game {
     this.lapTimes = [];
     this.lapStartClock = 0;
     this.clock = 0;
+    this.stuckT = 0;
 
     this.boat.reset(this.playerSlot.t, this.playerSlot.lateral);
     this.placeField();
+    if (this.rivals) {
+      // boat-vs-boat hits get their own dull knock plus a spray burst, so a
+      // rival shove reads differently from a rock strike
+      this.rivals.onBoatHit = (power, nx, nz) => {
+        this.audio.bump(power);
+        this.shake = Math.max(this.shake, 0.16 + power * 0.3);
+        this.spray.burst(
+          new THREE.Vector3(this.boat.pos.x - nx * 2.4, this.boat.pos.y + 0.2, this.boat.pos.z - nz * 2.4),
+          14 + Math.round(power * 18), 3 + power * 2
+        );
+      };
+    }
     this.hud.setGates(0, CHECKPOINTS * RACE_LAPS);
     this.hud.setLap(1, RACE_LAPS);
     this.hud.setScore(0);
@@ -151,8 +164,13 @@ export class Game {
     this.lapStartClock = 0;
     this.clock = 0;
     this.raceClock = 0;
+    this.stuckT = 0;
     this.rank = FIELD_SIZE;
     this.finalRank = null;
+    this.photoMode = false;
+    this.photoCam = false;
+    if (this.rivals) this.rivals.setVisible(true);
+    if (this.minimap) { this.minimap.show(true); this.minimap.resetReadout(); }
     this.placeField();
     this.wake.reset();
     for (let i = 0; i < this.spray.count; i++) this.spray.life[i] = 0;
@@ -195,13 +213,37 @@ export class Game {
     else this.pause();
   }
 
+  // Put the hull back on the racing line at its current position on the lap.
+  // This is a recovery, not a restart: score, lap, checkpoints, nitro and the
+  // clock all keep running. Used by R and by the anti-stuck watchdog.
+  recoverToTrack(kind = 'manual') {
+    if (this.mode !== 'running' && this.mode !== 'countdown' && this.mode !== 'paused') return false;
+    const proj = this.track.project(this.boat.pos, this.boat.trackHint, 8);
+    this.boat.recenter(proj.t, 0);
+    this.boat.trackHint = proj.index;
+    this.playerT = proj.t;
+    // re-seed the crossing tests so the teleport cannot count as a gate/finish
+    this.prevSign = null;
+    this.finishPrevSign = null;
+    this.stuckT = 0;
+    this.shake = 0;
+    this.lastRecovery = kind;
+    this.wake.reset(); // do not streak the trail across the lateral snap
+    this.hud.toast(kind === 'auto' ? 'AUTO RECOVERY  ·  BACK ON LINE' : 'RESET  ·  BACK ON LINE', false);
+    this.audio.tone(420, 0.16, 'triangle', 0.06);
+    this.snapCamera();
+    return true;
+  }
+
   updateSun() {
     if (!this.sun) return;
     const fwd = this.boat.forward();
     const tx = this.boat.pos.x + fwd.x * 20;
     const tz = this.boat.pos.z + fwd.z * 20;
     this.sun.target.position.set(tx, this.boat.pos.y, tz);
-    this.sun.position.set(tx + 90, this.boat.pos.y + 130, tz - 70);
+    // light from the left so the wall on the right of the channel takes the
+    // sun, as in the reference still (screen-left stays shaded)
+    this.sun.position.set(tx - 90, this.boat.pos.y + 130, tz - 70);
     this.sun.target.updateMatrixWorld();
   }
 
@@ -255,7 +297,7 @@ export class Game {
     }
 
     const info = this.boat.update(dt, time, this.colliders, active);
-    this.handleEvents(info);
+    this.handleEvents(info, dt);
 
     // continuous race distance: wired to the projected lap parameter so the
     // rank readout keeps working even before the checkpoints are cleared
@@ -265,6 +307,20 @@ export class Game {
         if (Math.abs(dT) < 0.25) this.playerProgress += dT;
       }
       this.playerT = info.proj.t;
+    }
+
+    // anti-stuck watchdog: throttle is held but the hull is actually pinned
+    // (rock + bank wedge) and makes no headway for a couple of seconds. Velocity
+    // alone cannot detect this - the clamp can zero out displacement while
+    // normSpeed still reads full throttle - so measure the real step length.
+    if (active) {
+      const moved = this.boat.pos.distanceTo(this.boat.prevPos);
+      const wants = this.boat.input.throttle > 0;
+      if (wants && moved < 0.006) this.stuckT += dt;
+      else this.stuckT = Math.max(0, this.stuckT - dt * 2);
+      if (this.stuckT > 2.2) this.recoverToTrack('auto');
+    } else {
+      this.stuckT = 0;
     }
 
     if (this.rivals || this.minimap) {
@@ -340,6 +396,7 @@ export class Game {
           playerProgress: this.playerProgress,
           raceClock: this.raceClock,
           playerRacing: active,
+          camera: this.camera,
         });
         if (active && rivals.contact > 0.12) {
           this.shake = Math.max(this.shake, 0.18 + rivals.contact * 0.4);
@@ -397,7 +454,7 @@ export class Game {
     }
   }
 
-  handleEvents(info) {
+  handleEvents(info, dt) {
     for (const ev of info.events) {
       if (ev.type === 'rock') {
         this.collisions++;
@@ -405,7 +462,7 @@ export class Game {
         this.shake = Math.max(this.shake, 0.7);
         this.spray.burst(new THREE.Vector3(ev.x, (ev.y || 0) + 0.2, ev.z), 42, 7);
         this.audio.crash();
-        this.hud.toast('IMPACT  −1.6s', true);
+        this.hud.toast('IMPACT  −1.6s  ·  R TO RESET', true);
         this.hud.setTime(this.timeLeft);
       } else if (ev.type === 'bank') {
         this.bankHits++;
@@ -420,9 +477,22 @@ export class Game {
           this.audio.scrape();
           this.scrapeTimer = 0.18;
         }
+      } else if (ev.type === 'launch') {
+        // a kicker throws the hull: spray off the lip, a short camera pop
+        this.jumps = (this.jumps || 0) + 1;
+        this.shake = Math.max(this.shake, 0.24);
+        this.spray.burst(new THREE.Vector3(ev.x, this.boat.pos.y + 0.1, ev.z), 26, 5);
+        this.hud.toast('AIRBORNE', false);
+        this.audio.tone(300, 0.16, 'triangle', 0.06);
+      } else if (ev.type === 'land') {
+        // slap into the water: heavy plume and a thump scaled by impact speed
+        const power = ev.power || 0.7;
+        this.shake = Math.max(this.shake, 0.3 + power * 0.35);
+        this.spray.burst(new THREE.Vector3(ev.x, this.boat.pos.y + 0.15, ev.z), 40 + Math.round(power * 30), 6 + power * 3);
+        this.audio.tone(95, 0.22, 'sine', 0.09 + power * 0.05);
       }
     }
-    this.scrapeTimer -= 1 / 120;
+    this.scrapeTimer -= dt;
   }
 
   checkProgress(proj) {
@@ -577,7 +647,8 @@ export class Game {
 
   emitSpray(info, dt) {
     const speed = info.speed;
-    if (speed < 3) return;
+    // no hull spray while the boat is out of the water
+    if (speed < 3 || info.airborne) return;
     const baseY = this.boat.pos.y;
     const norm = Math.min(1, info.normSpeed);
     const fwd = this.boat.forward();
@@ -625,13 +696,15 @@ export class Game {
     const baseY = this.boat.pos.y;
     const norm = Math.min(1.2, this.boat.normSpeed);
     const boost = this.boat.boosting;
-    const dist = 8.4 + norm * 1.5 + (boost ? 1.0 : 0);
-    const height = 3.2 + norm * 0.5;
+    // a tighter chase than the wide-basin build: the boat fills more of the
+    // frame and the cliff walls stay in shot on both sides
+    const dist = 7.9 + norm * 1.3 + (boost ? 0.9 : 0);
+    const height = 3.0 + norm * 0.45;
     const desired = this.boat.pos.clone().addScaledVector(fwd, -dist);
     desired.y = baseY + height;
-    desired.addScaledVector(right, 1.55 - this.boat.steerSmooth * 0.55);
-    const look = this.boat.pos.clone().addScaledVector(fwd, 8.2 + norm * 2.2);
-    look.y = baseY + 2.05;
+    desired.addScaledVector(right, 0.9 - this.boat.steerSmooth * 0.55);
+    const look = this.boat.pos.clone().addScaledVector(fwd, 7.6 + norm * 2.1);
+    look.y = baseY + 1.95;
 
     // cinematic fly-in: orbit from a low front three-quarter to the chase position
     const introW = this.mode === 'title' ? 0.9 : this.mode === 'countdown' ? THREE.MathUtils.clamp(this.countdownT / 3.0, 0, 1) : 0;
@@ -714,7 +787,7 @@ export class Game {
 
   // Read-only snapshot used by the automated playtest driver.
   snapshot() {
-    const proj = this.track.project(this.boat.pos, this.boat.trackHint);
+    const proj = this.track.project(this.boat.pos, this.boat.trackHint, 16);
     const next = this.gates[Math.min(this.nextGate, this.gates.length - 1)];
     return {
       mode: this.mode,
@@ -738,6 +811,9 @@ export class Game {
       heading: this.boat.heading,
       speedKmh: this.boat.speedKmh(),
       normSpeed: this.boat.normSpeed,
+      airborne: this.boat.airborne,
+      airY: this.boat.airY,
+      jumps: this.jumps || 0,
       nitro: this.boat.nitro,
       boosting: this.boosting,
       t: proj.t,
@@ -767,7 +843,7 @@ export class Game {
   }
 
   aimPoint(deltaT = 0.018) {
-    const proj = this.track.project(this.boat.pos, this.boat.trackHint);
+    const proj = this.track.project(this.boat.pos, this.boat.trackHint, 16);
     const t = this.track.wrapT(proj.t + deltaT);
     const p = this.track.pointAt(t);
     return { x: p.x, z: p.z, y: p.y, t };

@@ -7,6 +7,11 @@ import * as THREE from 'three';
 
 export const RACE_LAPS = 3;
 
+// `elev` is the height of the river surface at 16 evenly spaced stations round
+// the lap (t = 0, 1/16, ... 15/16). It is interpolated separately from the
+// plan, so a climb, a dive or a crest never bends the channel sideways. Two
+// adjacent stations 12 m apart in height over a ~75 m segment is roughly an
+// 18% grade — steep enough that a crest throws the hull into the air.
 export const TRACK_DEFS = [
   {
     id: 'redstone',
@@ -15,7 +20,15 @@ export const TRACK_DEFS = [
     difficulty: 'BALANCED',
     lapSeconds: 54,
     seed: 11,
-    width: { base: 24, amps: [4.6, 2.8, 1.8], min: 16, max: 34 },
+    width: { base: 14.6, amps: [3.1, 2.0, 1.4], min: 9.6, max: 21.0 },
+    elev: [0, 7, 16.4, 21.1, 11.7, 2.3, -2.3, -6.2, -3.1, 3.9, 13.3, 19.5, 10.1, 1.6, -3.1, -1.6],
+    ramps: [
+      { t: 0.145, side: 0, width: 6.6, length: 7.4, rise: 1.85 },
+      { t: 0.355, side: -0.34, width: 5.4, length: 6.6, rise: 1.6 },
+      { t: 0.48, side: 0, width: 6.8, length: 7.6, rise: 2.15 },
+      { t: 0.66, side: 0.36, width: 5.2, length: 6.4, rise: 1.6 },
+      { t: 0.83, side: 0, width: 6.4, length: 7.2, rise: 2.05 },
+    ],
     points: [
       [172, 35, 0], [132, 144, 4], [18, 159, 8], [-101, 178, 10], [-156, 71, 6],
       [-206, -42, 1], [-107, -116, -3], [-23, -197, -5], [82, -145, -2], [166, -76, 2],
@@ -28,7 +41,15 @@ export const TRACK_DEFS = [
     difficulty: 'TECHNICAL',
     lapSeconds: 50,
     seed: 23,
-    width: { base: 20, amps: [4.0, 3.4, 2.4], min: 12.5, max: 29 },
+    width: { base: 12.6, amps: [2.9, 2.4, 1.8], min: 8.2, max: 18.4 },
+    elev: [0, 8.6, 18.7, 24.2, 13.3, 0.8, -7, -10.1, -2.3, 5.5, 14.8, 21.8, 15.6, 3.9, -5.5, -7],
+    ramps: [
+      { t: 0.09, side: 0, width: 5.8, length: 7.2, rise: 1.9 },
+      { t: 0.23, side: 0, width: 5.6, length: 7.2, rise: 1.95 },
+      { t: 0.43, side: -0.3, width: 5.0, length: 6.4, rise: 1.7 },
+      { t: 0.58, side: 0, width: 5.8, length: 7.2, rise: 2.0 },
+      { t: 0.78, side: 0.32, width: 5.0, length: 6.4, rise: 1.7 },
+    ],
     points: [
       [165, 33, -2], [99, 96, 3], [41, 175, 8], [-49, 138, 12], [-149, 115, 14],
       [-155, 13, 9], [-152, -80, 2], [-65, -115, -2], [10, -182, -4], [87, -120, -1],
@@ -42,7 +63,16 @@ export const TRACK_DEFS = [
     difficulty: 'FAST',
     lapSeconds: 66,
     seed: 37,
-    width: { base: 30, amps: [5.2, 3.0, 2.0], min: 19, max: 43 },
+    width: { base: 17.8, amps: [3.8, 2.3, 1.6], min: 11.8, max: 26.0 },
+    elev: [0, 10.1, 21.8, 26.5, 18.7, 4.7, -6.2, -11.7, -7, 2.3, 14, 24.2, 28.1, 17.2, 2.3, -7],
+    ramps: [
+      { t: 0.12, side: 0, width: 7.0, length: 8.0, rise: 2.05 },
+      { t: 0.25, side: 0, width: 6.8, length: 7.8, rise: 2.0 },
+      { t: 0.38, side: -0.36, width: 5.6, length: 6.8, rise: 1.75 },
+      { t: 0.50, side: 0, width: 7.2, length: 8.2, rise: 2.2 },
+      { t: 0.68, side: 0.34, width: 5.6, length: 6.8, rise: 1.75 },
+      { t: 0.87, side: 0, width: 6.6, length: 7.6, rise: 2.05 },
+    ],
     points: [
       [201, 41, -3], [130, 196, 1], [-42, 208, 5], [-200, 133, 8],
       [-202, -41, 6], [-126, -190, 2], [40, -196, -2], [183, -122, -5],
@@ -55,7 +85,16 @@ export const TRACK_DEFS = [
     difficulty: 'EXPERT',
     lapSeconds: 62,
     seed: 53,
-    width: { base: 21, amps: [4.8, 3.8, 2.6], min: 12.5, max: 32 },
+    width: { base: 13.6, amps: [3.5, 2.8, 2.0], min: 8.4, max: 20.0 },
+    elev: [0, 10.9, 24.2, 29.6, 17.2, 1.6, -10.1, -15.6, -6.2, 7, 18.7, 27.3, 21.1, 6.2, -7, -8.6],
+    ramps: [
+      { t: 0.08, side: 0, width: 5.6, length: 7.2, rise: 1.95 },
+      { t: 0.22, side: 0.3, width: 5.0, length: 6.4, rise: 1.7 },
+      { t: 0.30, side: 0, width: 5.4, length: 7.0, rise: 1.95 },
+      { t: 0.47, side: 0, width: 5.6, length: 7.2, rise: 2.1 },
+      { t: 0.63, side: -0.3, width: 5.0, length: 6.4, rise: 1.7 },
+      { t: 0.80, side: 0, width: 5.4, length: 7.0, rise: 2.0 },
+    ],
     points: [
       [188, 38, -8], [126, 123, 0], [46, 199, 9], [-61, 171, 14], [-165, 127, 11],
       [-185, 16, 3], [-173, -91, -4], [-84, -148, 6], [11, -202, 11], [108, -144, 6],
@@ -64,7 +103,6 @@ export const TRACK_DEFS = [
   },
 ];
 
-export const TRACK_IDS = TRACK_DEFS.map((d) => d.id);
 
 export function trackDefFromUrl() {
   const id = new URLSearchParams(location.search).get('track');
@@ -73,6 +111,27 @@ export function trackDefFromUrl() {
 
 const TWO_PI = Math.PI * 2;
 
+// Periodic Catmull-Rom through `knots`, sampled at u in [0,1). Four control
+// points per span, wrapping at the ends, so the profile closes seamlessly and
+// its slope is continuous into the next station.
+function periodicSpline(knots, u) {
+  const n = knots.length;
+  const x = ((u % 1) + 1) % 1 * n;
+  const i = Math.floor(x);
+  const f = x - i;
+  const p0 = knots[(i - 1 + n) % n];
+  const p1 = knots[i % n];
+  const p2 = knots[(i + 1) % n];
+  const p3 = knots[(i + 2) % n];
+  const f2 = f * f;
+  const f3 = f2 * f;
+  // Catmull-Rom basis, tension 0.5
+  return 0.5 * ((2 * p1)
+    + (-p0 + p2) * f
+    + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f2
+    + (-p0 + 3 * p1 - 3 * p2 + p3) * f3);
+}
+
 export class Track {
   constructor(def = TRACK_DEFS[0]) {
     this.def = def;
@@ -80,8 +139,25 @@ export class Track {
     this.name = def.name;
     this.lapSeconds = def.lapSeconds;
     this.widthFn = def.width;
+    this.rampDefs = def.ramps || [];
+    this.elevKnots = def.elev && def.elev.length ? def.elev : null;
+    // Height of the river surface at any t. When a circuit authors an `elev`
+    // profile this is a periodic spline over it; otherwise it falls back to the
+    // old behaviour of reading the control points' own height, so a circuit
+    // without a profile still works.
+    if (this.elevKnots) {
+      this.elevAt = (t) => periodicSpline(this.elevKnots, t);
+    } else {
+      const fallback = new THREE.CatmullRomCurve3(
+        def.points.map(([x, z, y = 0]) => new THREE.Vector3(x, y, z)), true, 'centripetal', 0.5
+      );
+      this.elevAt = (t) => fallback.getPointAt(((t % 1) + 1) % 1).y;
+    }
 
-    const pts = def.points.map(([x, z, y = 0]) => new THREE.Vector3(x, y, z));
+    // The plan curve is built FLAT (y = 0): elevation is layered on afterwards
+    // by elevAt. Keeping the two apart means a climb or a dive can never bend
+    // the channel sideways, and a crest cannot tilt the walls.
+    const pts = def.points.map(([x, z]) => new THREE.Vector3(x, 0, z));
     this.curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
     this.length = this.curve.getLength();
 
@@ -95,19 +171,28 @@ export class Track {
     this.slopes = [];
     this.arc = [0];
 
+    const planar = [];
     for (let i = 0; i < this.samples; i++) {
       const t = i / this.samples;
       const p = this.curve.getPointAt(t);
-      const tan3 = this.curve.getTangentAt(t);
-      const tan = new THREE.Vector3(tan3.x, 0, tan3.z).normalize();
-      const right = new THREE.Vector3(tan.z, 0, -tan.x);
+      p.y = this.elevAt(t);
+      planar.push(p);
+    }
+    for (let i = 0; i < this.samples; i++) {
+      const t = i / this.samples;
+      const p = planar[i];
+      const prev = planar[(i - 1 + this.samples) % this.samples];
+      const next = planar[(i + 1) % this.samples];
+      const tan = new THREE.Vector3(next.x - prev.x, 0, next.z - prev.z).normalize();
+      const dy = next.y - prev.y;
+      const dh = Math.hypot(next.x - prev.x, next.z - prev.z) || 1;
       this.pts.push(p);
       this.tans.push(tan);
-      this.tangs3.push(tan3);
-      this.rights.push(right);
+      this.tangs3.push(new THREE.Vector3(tan.x, dy / dh, tan.z).normalize());
+      this.rights.push(new THREE.Vector3(tan.z, 0, -tan.x));
       this.widths.push(this.widthAt(t));
       this.heights.push(p.y);
-      this.slopes.push(tan3.y / Math.max(0.001, Math.hypot(tan3.x, tan3.z)));
+      this.slopes.push(dy / dh);
       if (i > 0) this.arc.push(this.arc[i - 1] + this.pts[i].distanceTo(this.pts[i - 1]));
     }
     // close the loop
@@ -148,21 +233,41 @@ export class Track {
   }
 
   pointAt(t) {
-    return this.curve.getPointAt(this.wrapT(t));
+    const tt = this.wrapT(t);
+    const p = this.curve.getPointAt(tt);
+    p.y = this.elevAt(tt);
+    return p;
   }
 
   heightAt(t) {
-    return this.curve.getPointAt(this.wrapT(t)).y;
+    return this.elevAt(this.wrapT(t));
   }
 
   slopeAt(t) {
-    const tan3 = this.curve.getTangentAt(this.wrapT(t));
-    return tan3.y / Math.max(0.001, Math.hypot(tan3.x, tan3.z));
+    return this.slopes[Math.round(this.wrapT(t) * this.samples) % this.samples];
+  }
+
+  // Grade a few metres ahead: a crest is where this flattens out from a climb.
+  gradeAhead(t, metres = 8) {
+    const n = this.samples;
+    const i = Math.round(this.wrapT(t) * n) % n;
+    const k = Math.max(2, Math.round(metres / (this.totalArc / n)));
+    return this.slopes[(i + k) % n];
+  }
+
+  // Height gained (positive) or lost (negative) from here to `metres` ahead,
+  // read straight off the sampled elevation profile.
+  slopeAhead(t, metres = 5) {
+    const n = this.samples;
+    const i = Math.round(this.wrapT(t) * n) % n;
+    const k = Math.max(2, Math.round(metres / (this.totalArc / n)));
+    return this.heights[(i + k) % n] - this.heights[i];
   }
 
   frameAt(t) {
     const tt = this.wrapT(t);
     const p = this.curve.getPointAt(tt);
+    p.y = this.elevAt(tt);
     const tan3 = this.curve.getTangentAt(tt);
     const tan = new THREE.Vector3(tan3.x, 0, tan3.z).normalize();
     const right = new THREE.Vector3(tan.z, 0, -tan.x);
@@ -171,12 +276,15 @@ export class Track {
       tan,
       right,
       height: p.y,
-      slope: tan3.y / Math.max(0.001, Math.hypot(tan3.x, tan3.z)),
+      slope: this.slopeAt(tt),
       halfWidth: this.halfWidthAt(tt),
     };
   }
 
   // Nearest point on the centreline. Closed loop: the search window wraps.
+  // Per-frame callers pass a small window: where a hairpin brings two legs of
+  // the loop close together a wide search can snap to the wrong leg and
+  // teleport the boat. The hint wins unless it is clearly stale.
   project(pos, hintIndex = 0, windowSize = 80) {
     const n = this.samples;
     const px = pos.x, pz = pos.z;
@@ -190,6 +298,22 @@ export class Track {
       if (d < bestD) {
         bestD = d;
         best = i;
+      }
+    }
+    // stale hint (teleport, reset): coarse global pass, then refine locally
+    if (bestD > 900) {
+      for (let i = 0; i < n; i += 5) {
+        const pt = this.pts[i];
+        const dx = pt.x - px, dz = pt.z - pz;
+        const d = dx * dx + dz * dz;
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      for (let k = -6; k <= 6; k++) {
+        const i = ((best + k) % n + n) % n;
+        const pt = this.pts[i];
+        const dx = pt.x - px, dz = pt.z - pz;
+        const d = dx * dx + dz * dz;
+        if (d < bestD) { bestD = d; best = i; }
       }
     }
     let bestT = best / n;
@@ -260,6 +384,53 @@ export class Track {
     const end = 0.905;
     for (let i = 0; i < count; i++) ts.push(start + (end - start) * (i / (count - 1)));
     return ts;
+  }
+
+  // ---- launch ramps -------------------------------------------------------
+  // Each ramp is a floating timber jump in the channel. `t` is its foot; the
+  // deck climbs to `rise` over `length` metres and the boat leaves the lip with
+  // the slope of the deck. `side` is a lateral offset in [-1, 1] of half-width.
+  ramps() {
+    if (this._ramps) return this._ramps;
+    this._ramps = this.rampDefs.map((d) => {
+      const f = this.frameAt(d.t);
+      const lat = (d.side || 0) * f.halfWidth;
+      const width = Math.min(d.width, f.halfWidth * 1.45);
+      return {
+        t: d.t,
+        lateral: lat,
+        width,
+        length: d.length,
+        rise: d.rise,
+        foot: f.p.clone().addScaledVector(f.right, lat),
+        tan: f.tan.clone(),
+        right: f.right.clone(),
+        yaw: Math.atan2(f.tan.x, f.tan.z),
+      };
+    });
+    return this._ramps;
+  }
+
+  // Height of a ramp deck at a world position, or null when the boat is not on
+  // a deck. Used to lift the hull onto the jump and to launch it off the lip.
+  rampSurface(pos, ramp = null) {
+    const list = ramp ? [ramp] : this.ramps();
+    for (const r of list) {
+      const rel = pos.clone().sub(r.foot);
+      const along = rel.dot(r.tan);
+      if (along < 0 || along > r.length) continue;
+      const lateral = Math.abs(rel.dot(r.right));
+      const halfW = r.width * 0.5;
+      // taper the edges so a hull clipping the side is not snapped upward
+      if (lateral > halfW) continue;
+      const edge = 1 - Math.pow(lateral / halfW, 3);
+      const k = along / r.length;
+      // the deck rises like k^1.35 and drops a little at the lip for a kicker
+      const deck = r.rise * Math.pow(k, 1.35) * edge;
+      const slope = Math.atan((r.rise * 1.35 * Math.pow(Math.max(k, 0.001), 0.35)) / r.length);
+      return { y: r.foot.y + deck, slope, grade: Math.tan(slope), k, ramp: r };
+    }
+    return null;
   }
 }
 

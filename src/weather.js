@@ -9,18 +9,18 @@ export const PAINT_WATER = new URLSearchParams(location.search).get('paint') ===
 export const PRESETS = {
   day: {
     sky: {
-      zenith: '#1a54a2', horizon: '#509bcd', cloud: '#ffffff',
-      sunColor: '#fff0d0', sunDir: [0.55, 0.72, -0.42], cloudiness: 0.22,
-      night: 0, sunPower: 5.0, glow: 0.28, stars: 0,
+      zenith: '#2a6bcc', horizon: '#8ecdf0', cloud: '#ffffff',
+      sunColor: '#ffe9c6', sunDir: [0.55, 0.72, -0.42], cloudiness: 0.55,
+      night: 0, sunPower: 2.4, glow: 0.14, stars: 0,
     },
     light: {
-      sunColor: '#ffe2b8', sunIntensity: 2.8,
-      hemiSky: '#cfe8f5', hemiGround: '#8a5a45', hemi: 0.8, fill: 0.35,
-      fog: '#b7d8ea', near: 700, far: 2000, exposure: 1.02,
+      sunColor: '#ffe9c6', sunIntensity: 2.75,
+      hemiSky: '#d8f0fb', hemiGround: '#a97a58', hemi: 1.95, fill: 0.72, bounce: 0.46,
+      fog: '#bfe3f2', near: 170, far: 640, exposure: 1.16,
     },
-    water: { shallow: '#58ada4', mid: '#2f7f83', deep: '#1b5065', foam: '#fbfbf7', reflect: '#ffffff', rain: 0 },
-    post: { bloom: 0.42, vignette: 0.62, grain: 0.016 },
-    env: 1.0, grip: 1.0,
+    water: { shallow: '#93dccb', mid: '#41a3a6', deep: '#266b90', foam: '#f6f7f2', reflect: '#e3f3f2', rain: 0 },
+    post: { bloom: 0.08, vignette: 0.5, grain: 0.012 },
+    grip: 1.0,
   },
   night: {
     sky: {
@@ -30,12 +30,12 @@ export const PRESETS = {
     },
     light: {
       sunColor: '#a9c6ff', sunIntensity: 0.42,
-      hemiSky: '#1b3350', hemiGround: '#0a1118', hemi: 0.32, fill: 0.08,
-      fog: '#0a1622', near: 80, far: 420, exposure: 1.25,
+      hemiSky: '#1b3350', hemiGround: '#0a1118', hemi: 0.32, fill: 0.08, bounce: 0.06,
+      fog: '#0a1622', near: 80, far: 420, exposure: 1.32,
     },
     water: { shallow: '#1d4650', mid: '#123640', deep: '#081c28', foam: '#c8d8d8', reflect: '#6f8bb0', rain: 0 },
-    post: { bloom: 0.9, vignette: 0.8, grain: 0.02 },
-    env: 0.25, grip: 1.0,
+    post: { bloom: 0.2, vignette: 0.8, grain: 0.02 },
+    grip: 1.0,
   },
   rain: {
     sky: {
@@ -45,12 +45,12 @@ export const PRESETS = {
     },
     light: {
       sunColor: '#cdd6dc', sunIntensity: 0.55,
-      hemiSky: '#8fa3ad', hemiGround: '#394740', hemi: 0.9, fill: 0.2,
-      fog: '#8b9aa1', near: 65, far: 360, exposure: 0.9,
+      hemiSky: '#8fa3ad', hemiGround: '#394740', hemi: 1.05, fill: 0.2, bounce: 0.18,
+      fog: '#8b9aa1', near: 65, far: 360, exposure: 0.98,
     },
     water: { shallow: '#4f7f7f', mid: '#31605f', deep: '#1a3a40', foam: '#e8eef0', reflect: '#9aa8ad', rain: 1 },
-    post: { bloom: 0.3, vignette: 0.7, grain: 0.024 },
-    env: 0.55, grip: 0.8,
+    post: { bloom: 0.18, vignette: 0.7, grain: 0.024 },
+    grip: 0.8,
   },
 };
 
@@ -142,6 +142,7 @@ export class WeatherFX {
     this.hemi = lighting.hemi;
     this.sun = lighting.sun;
     this.fill = lighting.fill;
+    this.bounce = lighting.bounce;
   }
 
   apply(name) {
@@ -169,12 +170,12 @@ export class WeatherFX {
     this.hemi.groundColor.set(p.light.hemiGround);
     this.hemi.intensity = p.light.hemi;
     this.fill.intensity = p.light.fill;
+    if (this.bounce && p.light.bounce != null) this.bounce.intensity = p.light.bounce;
     this.scene.fog.color.set(p.light.fog);
     this.scene.fog.near = p.light.near;
     this.scene.fog.far = p.light.far;
     this.scene.background.set(p.sky.horizon);
     this.renderer.toneMappingExposure = p.light.exposure;
-    this.scene.environmentIntensity = p.env;
 
     const wu = this.water.mesh.material.uniforms;
     wu.uShallow.value.set(p.water.shallow);
@@ -201,7 +202,7 @@ export class WeatherFX {
 
     if (this.clouds) {
       const c = name === 'night' ? '#25303f' : name === 'rain' ? '#b7c1c5' : '#f7eedc';
-      const o = name === 'night' ? 0.12 : name === 'rain' ? 0.35 : 0.12;
+      const o = name === 'night' ? 0.10 : name === 'rain' ? 0.35 : 0.22;
       this.clouds.children.forEach((sp) => {
         sp.material.color.set(c);
         sp.material.opacity = o;
@@ -209,7 +210,9 @@ export class WeatherFX {
     }
 
     if (this.painted) this.painted.setWeather(name);
-    if (this.clouds) this.clouds.visible = name !== 'day';
+    // a light cloud veil over the day sky: the reference still has broken
+    // cumulus and a clear sky reads as a gradient backdrop
+    if (this.clouds) this.clouds.visible = true;
     if (wu.uPaintMix) {
       // the reference water still is a single photo crop; tiling it in world
       // space draws visible straight-edged patches over the circuit water.

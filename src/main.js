@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Track, TRACK_DEFS, trackDefFromUrl } from './track.js';
 import {
   createSky, createClouds, createWater, createCanyonWalls, createBackdrop,
-  createRocks, createPlants, createGates, createStartGate, createLighting,
+  createRocks, createPlants, createGates, createStartGate, createLighting, createRamps,
 } from './world.js';
 import { Boat } from './boat.js';
 import { Spray, Wake } from './effects.js';
@@ -19,7 +19,7 @@ import { Rivals } from './rivals.js';
 import { Minimap } from './minimap.js';
 import { WeatherFX, weatherFromUrl } from './weather.js';
 import { PaintedEnv } from './painted.js';
-import { QUALITY, IS_LOW, DPR_CAP, USE_SHADOWS, USE_BLOOM, USE_SMAA } from './quality.js';
+import { QUALITY, DPR_CAP, USE_BLOOM, USE_SMAA } from './quality.js';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -45,17 +45,21 @@ let gradePass = null;
 let smaa = null;
 let weather = null;
 const clock = new THREE.Clock();
-const FIXED = 1 / 120;
-let accumulator = 0;
+// Substeps are sized to the frame, never accumulated: `n` equal steps that add
+// up to exactly this frame's dt. A fixed 1/120 accumulator produced 1, 2 or 3
+// steps per 60 Hz frame (0.17 m, 0.33 m, 0.50 m of travel at racing speed), and
+// that 3x frame-to-frame variation is what read as the boat stuttering.
+const MAX_SUBSTEP = 1 / 120;
+const MAX_SUBSTEPS = 7;
 
 const GradeShader = {
   uniforms: {
     tDiffuse: { value: null },
     uTime: { value: 0 },
     uRes: { value: new THREE.Vector2(1280, 720) },
-    uVignette: { value: 0.62 },
-    uGrain: { value: 0.016 },
-    uAberration: { value: 0.0022 },
+    uVignette: { value: 0.4 },
+    uGrain: { value: 0.012 },
+    uAberration: { value: 0.0016 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -72,7 +76,11 @@ const GradeShader = {
 
     vec3 grade(vec3 c) {
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-      c = mix(c * vec3(0.94, 1.01, 1.06), c, smoothstep(0.0, 0.38, l));
+      // A little extra chroma over the flat cel colours. The previous grade
+      // mixed towards luma (0.90) and read as grey-brown; this keeps the
+      // sandstone reds and the turquoise water apart.
+      c = mix(vec3(l), c, 1.08);
+      c = mix(c * vec3(0.95, 1.02, 1.07), c, smoothstep(0.0, 0.38, l));
       c = mix(c, c * vec3(1.06, 1.0, 0.93), smoothstep(0.42, 1.2, l));
       return c;
     }
@@ -86,7 +94,7 @@ const GradeShader = {
       col.g = texture2D(tDiffuse, vUv).g;
       col.b = texture2D(tDiffuse, vUv + d * ca).b;
       col = grade(col);
-      float vig = smoothstep(0.92, 0.18, r2 * 1.9);
+      float vig = smoothstep(1.08, 0.30, r2 * 1.75);
       col *= mix(1.0, vig, uVignette);
       float g = fract(sin(dot(vUv * uRes + uTime * 61.7, vec2(12.9898, 78.233))) * 43758.5453);
       col += (g - 0.5) * uGrain;
@@ -102,7 +110,7 @@ function buildComposer() {
   composer.addPass(new RenderPass(scene, camera));
 
   if (USE_BLOOM) {
-    bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.70, 0.88);
+    bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.08, 0.4, 1.0);
     composer.addPass(bloom);
   }
 
@@ -136,15 +144,9 @@ async function boot() {
   const lighting = createLighting(scene, renderer);
   sun = lighting.sun;
 
-  // image-based lighting from the authored sky
-  const envScene = new THREE.Scene();
-  const envSky = new THREE.Mesh(sky.geometry, sky.material);
-  envSky.scale.setScalar(0.08);
-  envScene.add(envSky);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envRT = pmrem.fromScene(envScene, 0.02, 0.1, 1200);
-  scene.environment = envRT.texture;
-  pmrem.dispose();
+  // No PMREM environment: nothing samples an env map now that every material
+  // is MeshToonMaterial (the old gelcoat IBL was the hull glare). Dropping the
+  // generator also removes a full sky re-render and a 1 MB float cubemap.
 
   setProgress(22, 'painting the matte layers');
   const painted = new PaintedEnv({ scene, camera, track });
@@ -169,6 +171,7 @@ async function boot() {
 
   setProgress(78, 'placing rocks');
   const rocks = await createRocks(scene, track);
+  createRamps(scene, track);
 
   setProgress(88, 'planting the banks');
   const plantMeshes = await createPlants(scene, track);
@@ -216,6 +219,7 @@ async function boot() {
   window.__game = {
     game, boat, scene, camera, renderer, composer, track, water, sun, sky: skyMesh, quality: QUALITY, plants: plantMeshes, weather, painted, rivals, minimap,
     snapshot: () => game.snapshot(),
+    recover: (kind = 'manual') => game.recoverToTrack(kind),
     aimPoint: (d) => game.aimPoint(d),
     step: (seconds) => {
       const n = Math.max(1, Math.round(seconds * 120));
@@ -277,9 +281,9 @@ async function boot() {
       const sg = scene.getObjectByName('StartGate');
       if (sg) sg.visible = false;
       if (rivals) rivals.setVisible(false);
-      if (minimap) minimap.show(false);
       game.hud.hideTitle();
       game.hud.show();
+      if (minimap) minimap.show(false);
       game.hud.setCountdown(null);
       game.hud.setScore(24850);
       game.hud.setTime(game.raceTime);
@@ -358,7 +362,18 @@ window.addEventListener('keydown', (e) => {
     if (game.mode === 'title') game.begin();
     else if (game.mode === 'finished') game.restartRun();
   }
-  if (code === 'KeyR' && game && game.mode !== 'title') game.restartRun();
+  // R resets the hull onto the track centreline and keeps the run. It used to
+  // double as Shift+R = full restart, but Shift is the boost key, so a player
+  // boosting when they crashed restarted the whole race by accident.
+  if (code === 'KeyR' && game && game.mode !== 'title') {
+    if (game.mode === 'finished') game.restartRun();
+    else {
+      game.recoverToTrack('manual');
+      if (game.mode === 'paused') game.resume();
+    }
+  }
+  // T = restart the whole run (explicit, never shares a key with an action).
+  if (code === 'KeyT' && game && game.mode !== 'title') game.restartRun();
   if (code === 'Escape' && !refViewer.classList.contains('hidden')) { closeRef(); return; }
   if ((code === 'KeyP' || code === 'Escape') && game) game.togglePause();
   if (code === 'KeyM') {
@@ -395,6 +410,12 @@ document.getElementById('start-btn').addEventListener('click', () => {
 });
 document.getElementById('resume-btn').addEventListener('click', () => {
   if (game) game.resume();
+});
+document.getElementById('recover-btn').addEventListener('click', () => {
+  if (game) {
+    game.recoverToTrack('manual');
+    if (game.mode === 'paused') game.resume();
+  }
 });
 document.getElementById('restart-btn').addEventListener('click', () => {
   if (game) game.restartRun();
@@ -434,7 +455,7 @@ if (trackGrid) {
     btn.innerHTML = `
       <span class="tc-name">${def.name}</span>
       <span class="tc-tag">${def.tag}</span>
-      <span class="tc-meta"><span class="tc-diff">${def.difficulty}</span><span>3 LAPS · ~${Math.round(def.lapSeconds * 3)}s</span></span>
+      <span class="tc-meta"><span class="tc-diff">${def.difficulty}</span><span>6 BOATS · 3 LAPS</span></span>
     `;
     btn.addEventListener('click', () => {
       if (def.id === current) return;
@@ -462,6 +483,7 @@ window.addEventListener('resize', () => {
     composer.setSize(w, h);
   }
   if (gradePass) gradePass.uniforms.uRes.value.set(w, h);
+  if (game && game.minimap) game.minimap.resize();
 });
 
 function frame() {
@@ -470,16 +492,12 @@ function frame() {
   const now = performance.now() / 1000;
 
   if (game) {
-    accumulator += dt;
-    let steps = 0;
-    while (accumulator >= FIXED && steps < 6) {
-      game.update(FIXED, now);
-      accumulator -= FIXED;
-      steps++;
-    }
-    if (steps === 0 && (game.mode === 'paused' || game.mode === 'title' || game.mode === 'finished')) {
-      game.update(0, now);
-    }
+    // Even substepping: every rendered frame advances the same amount of
+    // simulated time, so the hull and the camera move in a straight line
+    // instead of in 1/2/3-tick lurches.
+    const n = Math.min(MAX_SUBSTEPS, Math.max(1, Math.ceil(dt / MAX_SUBSTEP - 1e-6)));
+    const step = dt / n;
+    for (let i = 0; i < n; i++) game.update(step, now);
     if (water) {
       const intensity = Math.max(0, Math.min(1, game.boat.normSpeed + (game.boat.boosting ? 0.3 : 0)));
       water.update(now, game.boat.pos, intensity, game.boat.forward());

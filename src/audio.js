@@ -380,6 +380,14 @@ export class AudioBus {
     this.tone(170 + Math.random() * 70, 0.08, 'sawtooth', 0.022);
   }
 
+  // hull-on-hull: a dull wooden knock, lighter than a rock strike so the two
+  // impacts read differently
+  bump(power = 0.5) {
+    if (!this.ready) return;
+    this.tone(120 + power * 40, 0.16, 'triangle', 0.10 + power * 0.10);
+    this.tone(70, 0.22, 'sine', 0.08 + power * 0.06, 0.01);
+  }
+
   countdown(step) {
     this.tone(step > 0 ? 620 : 980, step > 0 ? 0.14 : 0.4, 'square', 0.08);
     if (step === 3) this.say('count_3');
