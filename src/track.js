@@ -288,10 +288,18 @@ export class Track {
   project(pos, hintIndex = 0, windowSize = 80) {
     const n = this.samples;
     const px = pos.x, pz = pos.z;
-    let best = ((hintIndex % n) + n) % n;
+    // The scan centre must be frozen before the loop: this used to write the
+    // running winner straight back into `best`, which also shifted the window
+    // under itself, so each step searched [winner - w, winner + w] instead of
+    // [hint - w, hint + w] and drifted ~5 samples (about 5 m) up the track.
+    // The hull then read its surface height from a point metres ahead, and the
+    // projection flipped between the drifted index and the true one every few
+    // substeps — a 0.3-0.4 m vertical sawtooth that read as constant bouncing.
+    const centre = ((hintIndex % n) + n) % n;
+    let best = centre;
     let bestD = Infinity;
     for (let k = -windowSize; k <= windowSize; k++) {
-      const i = ((best + k) % n + n) % n;
+      const i = ((centre + k) % n + n) % n;
       const pt = this.pts[i];
       const dx = pt.x - px, dz = pt.z - pz;
       const d = dx * dx + dz * dz;
@@ -308,8 +316,10 @@ export class Track {
         const d = dx * dx + dz * dz;
         if (d < bestD) { bestD = d; best = i; }
       }
+      // same rule as above: refine around a frozen best, not around a moving one
+      const coarse = best;
       for (let k = -6; k <= 6; k++) {
-        const i = ((best + k) % n + n) % n;
+        const i = ((coarse + k) % n + n) % n;
         const pt = this.pts[i];
         const dx = pt.x - px, dz = pt.z - pz;
         const d = dx * dx + dz * dz;
