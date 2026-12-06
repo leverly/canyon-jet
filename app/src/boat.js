@@ -1,64 +1,82 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { toonMaterial, RAMP_PAINT } from './toon.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
+// Bold toy-paint palette. The source glb is a photoreal Blender boat: Chrome
+// metalness 1 + clearcoat gelcoat + env-map IBL gave it a mirror finish that
+// reflected the sky's sun disc and blew out the whole deck, worst on the hull.
+// Flat cel colours with a warm rim read as a painted model instead.
+const PAINT = {
+  GelcoatOrange: '#f2682e',
+  GelcoatOrangeDeep: '#d2451c',
+  GlossWhite: '#fdf7e8',
+  Navy: '#2a4f88',
+  NavyDeep: '#1a3150',
+  Chrome: '#cfdbe8',
+  ChromeDark: '#8496a8',
+  Teak0: '#c08a52',
+  Teak1: '#cb9660',
+  Teak2: '#d5a26b',
+  Teak3: '#ab7745',
+  LeatherCream: '#f6e6c8',
+  LeatherCreamShade: '#e8cfa8',
+  Carbon: '#333a44',
+  GlassTint: '#a9dcf0',
+  ScreenCyan: '#58ddff',
+  ScreenWarm: '#ffc478',
+  LedWarm: '#ffb468',
+  LedBlue: '#74d2ff',
+  NavRed: '#ff3b2f',
+  NavGreen: '#45ff88',
+  WetsuitNavy: '#1a2b45',
+  VestYellow: '#ffcf3d',
+  CrewSkin: '#f0b489',
+  HairBrown: '#553019',
+  HairBlonde: '#f0c977',
+  Sunglasses: '#20242c',
+};
+
+function boatColor(name, src) {
+  const hex = PAINT[name];
+  const c = hex ? new THREE.Color(hex) : (src.color ? src.color.clone() : new THREE.Color('#ffffff'));
+  // keep a lid on the albedo so a sun-facing panel cannot clip to white
+  c.multiplyScalar(0.94);
+  return c;
+}
+
 function upgradeMaterial(src) {
   const name = src.name || '';
-  const color = src.color ? src.color.clone() : new THREE.Color('#ffffff');
-  const phys = (opts) => {
-    const m = new THREE.MeshPhysicalMaterial({
-      color,
-      map: src.map || null,
-      roughness: src.roughness ?? 0.5,
-      metalness: src.metalness ?? 0,
-      envMapIntensity: 1.0,
-      ...opts,
-    });
+  const color = boatColor(name, src);
+  const named = (m) => {
     m.name = name;
     return m;
   };
+  const toon = (opts = {}) => named(toonMaterial({ color, ramp: RAMP_PAINT, ...opts }));
+
   if (/chrome/i.test(name)) {
-    return phys({ metalness: 1, roughness: /dark/i.test(name) ? 0.24 : 0.15, envMapIntensity: 1.0 });
-  }
-  if (/teak/i.test(name)) {
-    return phys({ roughness: 0.62, metalness: 0, envMapIntensity: 0.18 });
-  }
-  if (/leather/i.test(name)) {
-    return phys({
-      roughness: 0.6, metalness: 0, envMapIntensity: 0.45,
-      sheen: 0.55, sheenRoughness: 0.65, sheenColor: new THREE.Color('#fff1d6'),
-    });
-  }
-  if (/gelcoat/i.test(name)) {
-    const m = phys({
-      roughness: 0.34, metalness: 0.02, envMapIntensity: 0.85,
-      clearcoat: 0.45, clearcoatRoughness: 0.12,
-    });
-    if (/gelcoatorange/i.test(name)) m.color.set('#cf4a14');
-    return m;
-  }
-  if (/glosswhite/i.test(name)) {
-    return phys({ roughness: 0.32, clearcoat: 0.4, clearcoatRoughness: 0.12, envMapIntensity: 0.75 });
-  }
-  if (/carbon/i.test(name)) {
-    return phys({ roughness: 0.36, metalness: 0.45, envMapIntensity: 0.8 });
-  }
-  if (/glass/i.test(name)) {
-    return phys({
-      roughness: 0.08, metalness: 0, envMapIntensity: 1.1,
-      transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide,
-    });
+    // no mirrors on a toy: a pale metal that still catches a sun band
+    return toon({ rim: { strength: 0.16 } });
   }
   if (/screen|navred|navgreen|navwhite|led/i.test(name)) {
-    const m = src.clone();
-    if (m.emissive) m.emissiveIntensity = Math.max(m.emissiveIntensity || 1, 2.4);
-    m.toneMapped = true;
+    const m = toon({ emissive: color.clone(), emissiveIntensity: 1.1 });
     return m;
   }
-  return src;
+  if (/glass/i.test(name)) {
+    return toon({ transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+  }
+  if (/teak|leather|hair|carbon|sunglasses/i.test(name)) {
+    return toon({ flatShading: true });
+  }
+  if (/wetsuit|vest|crewskin|navydeep/i.test(name)) {
+    return toon({ flatShading: true });
+  }
+  // gelcoat, gloss white, navy: faceted low-poly hull with a warm cel rim
+  return toon({ flatShading: true, rim: { strength: 0.10 } });
 }
+
 
 function loadGLB(url) {
   return new Promise((resolve, reject) => {
@@ -145,7 +163,7 @@ export class Boat {
       upgraded.side = upgraded.transparent ? THREE.DoubleSide : THREE.FrontSide;
       if (upgraded.transparent) {
         upgraded.depthWrite = false;
-        upgraded.opacity = Math.min(upgraded.opacity ?? 1, 0.32);
+        upgraded.opacity = THREE.MathUtils.clamp(upgraded.opacity ?? 1, 0.12, 0.42);
       }
       const mesh = new THREE.Mesh(merged, upgraded);
       mesh.frustumCulled = false;
@@ -154,6 +172,12 @@ export class Boat {
       this.pivot.add(mesh);
       this.materials.push(upgraded);
     });
+
+    // No inverted-hull ink shell: the authored hull is a thin 96-triangle shell
+    // with open ends, so a back-face silhouette expands into a solid black
+    // blob (and an offset of the full boat poked through the boot stripe as a
+    // ragged black band). The cel bands plus the dark boot stripe carry the
+    // cartoon read on their own.
 
     // blob contact shadow under the hull
     const c = document.createElement('canvas');
@@ -229,10 +253,13 @@ export class Boat {
 
   setNight(on) {
     for (const m of this.navMats || []) {
-      if ('emissiveIntensity' in m) m.emissiveIntensity = on ? 3.6 : 1.2;
+      if ('emissiveIntensity' in m) m.emissiveIntensity = on ? 2.0 : 0.7;
     }
-    if (this.spot) this.spot.intensity = on ? 30 : 0;
-    if (this.deckLight) this.deckLight.intensity = on ? 4.0 : 0;
+    // The deck lamp used to run at 4.0 with bloom on top, which bleached the
+    // cream cushions to pure white at night — the other half of the glare the
+    // hull had. Keep it as a warm pool of light, not a floodlight.
+    if (this.spot) this.spot.intensity = on ? 13 : 0;
+    if (this.deckLight) this.deckLight.intensity = on ? 0.5 : 0;
   }
 
   forward() {

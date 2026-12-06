@@ -15,7 +15,7 @@ Delivered
 - Finish card adds POSITION and the six-boat finishing order; position pays 900 per place.
 - Four closed-loop canyon circuits selectable on the title screen (?track=redstone|granite|ember|serpent):
   REDSTONE LOOP (balanced, 1.19 km, 54 s/lap), GRANITE NARROWS (technical, 1.09 km, 50 s,
-  half-width down to 5.2 m), EMBER BASIN (fast, 1.38 km, 66 s), SERPENT COIL (expert, 1.22 km,
+  half-width down to 4.1 m), EMBER BASIN (fast, 1.38 km, 66 s), SERPENT COIL (expert, 1.22 km,
   62 s, -8 m to +14 m elevation).
 - 3-lap race per run: 4 ordered checkpoints per lap, then the start/finish line; 3.2 s per gate,
   +6000 per lap plus time-left bonus, rock hits -1.6 s, per-circuit localStorage best score.
@@ -27,17 +27,32 @@ Delivered
 - Terrain follows elevation: control points carry height, the riverbed rises and falls, the boat
   pitches with the slope, narrow gorges white-water up (shader rapids driven by local width) and
   the canyon walls squeeze in and tower higher where the channel narrows.
-- Art direction pass (this revision): channel widths cut ~20% (half-width 5.2-16.4 m), the wall
-  profile rebuilt as stacked ledges with buttress relief instead of one extruded ribbon, strata
-  coloured from world height with a noise-warped bedding coordinate, waterline stain band, three
-  octave rock detail, sun moved to light the right-hand wall, bloom 0.42 -> 0.18 with exposure
-  retuned so the frame stops glowing, day clouds restored.
+- Art direction restored to the earlier stone cut (this revision): channel widths cut another
+  ~25% (full width 8.4-21 m, half-width 4.2-10.5 m), the wall profile rebuilt as near-vertical
+  slabs with two overhanging ledges rather than a wide stepped bowl, smooth normals instead of
+  per-triangle shards, erosion runnels / broken bedding seams / hairline cracks painted
+  multiplicatively only, the warm pale-sandstone palette of the first cut (#c39470 lit /
+  #7a4038 mid / #3a1712 shade), muted water (#8fc7bb / #79b0ab / #3f7388), the earlier sun rig
+  (front-left 2.6 + cool sky bounce) and bloom 0.08 with no additive rock highlights, so the
+  frame reads as daylight rather than glow. Palms now sit on the first ledge instead of the
+  cliff face.
 - Launch ramps: two timber kickers per circuit (piled trestle, plank deck, orange/white chevrons).
   Crossing the lip above 28 km/h launches the hull (peak 1.5-2.3 m), landing raises a plume,
   camera kick and a low thump. Rivals ride the decks too.
-- Autopilot verification: 4 jumps per 3-lap run, peak airY 3.12 m, 0 collisions on all circuits.
+- Autopilot verification: 4 jumps per 3-lap run, peak airY 2.9 m; 0 bank scrapes on all
+  circuits after the narrower channels (rock taps: REDSTONE 1, GRANITE 3, EMBER 0, SERPENT 0).
+- Cartoon cel-shading pass (this revision): every surface in app/src is now a MeshToonMaterial
+  driven by one shared stepped gradient map (app/src/toon.js, 3-4 hard bands). That removes the
+  hull glare at the source: the old boat was MeshPhysicalMaterial gelcoat with clearcoat 0.45 and
+  envMapIntensity 0.85 reflecting a PMREM sky that contains the sun disc, and on a 96-triangle
+  hull the reflection smeared into one blown-out white blob. HULL_CLOSE evidence: hull mean is now
+  #d6784a with a flat p90 of #f09865 instead of clipping to white. The chase/night deck lamp was
+  cut (spot 30 -> 13, point light 4.0 -> 0.5, night bloom 0.42 -> 0.2) because it bleached the
+  cream cushions into another white patch. Spray droplets halved in on-screen size so they read
+  as cartoon droplets instead of soft balls. Rock strata posterised per wall quad, rock/plant/
+  gate/rival materials moved onto the same ramp, canyon palette warmed to terracotta.
 - Blender 4.5 authored boat (two crew, yellow vests) + 5-variant rock kit + palm/fern/flower kit, exported GLB; procedural canyon, water, sky, rock detail in Three.js r170.
-- Cinematic pipeline: bloom, film grade (vignette/grain/CA), OutputPass, SMAA, 2048 PCF soft shadows, PMREM environment, 256 CubeCamera water reflections, FBM clouds, wind sway.
+- Cinematic pipeline: bloom, film grade (vignette/grain/CA), OutputPass, SMAA, 2048 PCF soft shadows, 256 CubeCamera water reflections, FBM clouds, wind sway.
 - Audio: adaptive synthesised score + engine/water/impact SFX + 10 Microsoft neural TTS announcer lines.
 - Quality modes: ?q=low|medium|high, switchable from the title screen.
 

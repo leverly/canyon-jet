@@ -27,7 +27,9 @@ export class Spray {
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           float dist = max(1.0, -mv.z);
           vAlpha = clamp(aLife, 0.0, 1.0) * smoothstep(1.5, 6.0, dist);
-          gl_PointSize = min(26.0, aSize * (150.0 / dist));
+          // cartoon droplets: small and crisp. The old 26 px cap made a few
+          // near-camera puffs read as soft white balls the size of the hull.
+          gl_PointSize = min(13.0, aSize * (92.0 / dist));
           gl_Position = projectionMatrix * mv;
         }
       `,

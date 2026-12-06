@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Spray } from './effects.js';
 import { RACE_LAPS } from './track.js';
+import { toonMaterial, RAMP_PAINT } from './toon.js';
 
 export const FIELD_SIZE = 6; // player + five rivals
 
@@ -271,12 +272,11 @@ export class Rivals {
         line: clamp(cp.lateral / Math.max(1, cp.halfWidth), -1, 1),
       };
     });
-    this.material = new THREE.MeshStandardMaterial({
+    // same cel shading as the player's boat so the field reads as one style
+    this.material = toonMaterial({
       vertexColors: true,
       flatShading: true,
-      roughness: 0.52,
-      metalness: 0.12,
-      envMapIntensity: 0.7,
+      ramp: RAMP_PAINT,
       side: THREE.DoubleSide,
     });
     this.shadowTex = this.blobShadowTexture();

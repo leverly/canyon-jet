@@ -73,7 +73,7 @@ const DRIVE_TO = `
   {
     const { p, errs } = await boot(b, `${BASE}?q=high&track=redstone`);
     await wait(600);
-    report.drive = await p.evaluate(new Function('return (' + DRIVE_TO + ')(0.52)'));
+    report.drive = await p.evaluate(new Function('return (' + DRIVE_TO + ')(0.62)'));
     await wait(500);
     await p.screenshot({ path: 'out/cmp/_r5-drive.png' });
     report.driveErrs = errs;
@@ -98,6 +98,10 @@ const DRIVE_TO = `
       g.step(0.4);
       g.game.pause();
       g.game.hud.showPause(false);
+      // drop the countdown numeral: the detail anchor measures rock, water and
+      // hull, and a big "3" over the channel would sit on top of all three
+      g.game.countdownT = 0;
+      g.game.hud.setCountdown(null);
       return { t: g.game.playerT, kmh: g.boat.speedKmh() };
     });
     await wait(1500);
@@ -152,6 +156,8 @@ const DRIVE_TO = `
       g.step(0.35);
       g.game.pause();
       g.game.hud.showPause(false);
+      g.game.countdownT = 0;
+      g.game.hud.setCountdown(null);
       return { weather: g.weather.name, mode: g.game.mode };
     });
     await wait(1500);

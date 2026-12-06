@@ -9,17 +9,17 @@ export const PAINT_WATER = new URLSearchParams(location.search).get('paint') ===
 export const PRESETS = {
   day: {
     sky: {
-      zenith: '#2a63b8', horizon: '#6fb3df', cloud: '#ffffff',
-      sunColor: '#fff0d0', sunDir: [0.55, 0.72, -0.42], cloudiness: 0.22,
-      night: 0, sunPower: 3.4, glow: 0.20, stars: 0,
+      zenith: '#3f7fca', horizon: '#a7d8ef', cloud: '#ffffff',
+      sunColor: '#ffe6c2', sunDir: [0.55, 0.72, -0.42], cloudiness: 0.55,
+      night: 0, sunPower: 2.4, glow: 0.14, stars: 0,
     },
     light: {
-      sunColor: '#ffddaa', sunIntensity: 3.0,
-      hemiSky: '#e0d3bd', hemiGround: '#b07a52', hemi: 1.18, fill: 0.42,
-      fog: '#a9d3e8', near: 130, far: 640, exposure: 1.05,
+      sunColor: '#ffe6c2', sunIntensity: 2.6,
+      hemiSky: '#c9e6f4', hemiGround: '#8a5a44', hemi: 1.55, fill: 0.60,
+      fog: '#a9d3e8', near: 150, far: 560, exposure: 1.06,
     },
-    water: { shallow: '#6dc0b0', mid: '#4f9da6', deep: '#2c6a83', foam: '#f2f4f0', reflect: '#d6ebea', rain: 0 },
-    post: { bloom: 0.18, vignette: 0.55, grain: 0.012 },
+    water: { shallow: '#8fc7bb', mid: '#79b0ab', deep: '#3f7388', foam: '#f2f4f0', reflect: '#d6ebea', rain: 0 },
+    post: { bloom: 0.08, vignette: 0.62, grain: 0.012 },
     env: 1.0, grip: 1.0,
   },
   night: {
@@ -34,7 +34,7 @@ export const PRESETS = {
       fog: '#0a1622', near: 80, far: 420, exposure: 1.25,
     },
     water: { shallow: '#1d4650', mid: '#123640', deep: '#081c28', foam: '#c8d8d8', reflect: '#6f8bb0', rain: 0 },
-    post: { bloom: 0.9, vignette: 0.8, grain: 0.02 },
+    post: { bloom: 0.2, vignette: 0.8, grain: 0.02 },
     env: 0.25, grip: 1.0,
   },
   rain: {
@@ -49,7 +49,7 @@ export const PRESETS = {
       fog: '#8b9aa1', near: 65, far: 360, exposure: 0.9,
     },
     water: { shallow: '#4f7f7f', mid: '#31605f', deep: '#1a3a40', foam: '#e8eef0', reflect: '#9aa8ad', rain: 1 },
-    post: { bloom: 0.3, vignette: 0.7, grain: 0.024 },
+    post: { bloom: 0.18, vignette: 0.7, grain: 0.024 },
     env: 0.55, grip: 0.8,
   },
 };

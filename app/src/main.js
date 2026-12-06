@@ -72,6 +72,9 @@ const GradeShader = {
 
     vec3 grade(vec3 c) {
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      // a touch less chroma than the saturated cartoon grade: the reference
+      // still is weathered rock and hazy water, not neon
+      c = mix(vec3(l), c, 0.90);
       c = mix(c * vec3(0.94, 1.01, 1.06), c, smoothstep(0.0, 0.38, l));
       c = mix(c, c * vec3(1.06, 1.0, 0.93), smoothstep(0.42, 1.2, l));
       return c;
@@ -102,7 +105,7 @@ function buildComposer() {
   composer.addPass(new RenderPass(scene, camera));
 
   if (USE_BLOOM) {
-    bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.18, 0.5, 0.95);
+    bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.08, 0.4, 1.0);
     composer.addPass(bloom);
   }
 

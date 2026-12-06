@@ -15,10 +15,10 @@ export const TRACK_DEFS = [
     difficulty: 'BALANCED',
     lapSeconds: 54,
     seed: 11,
-    width: { base: 19, amps: [3.6, 2.2, 1.5], min: 12.5, max: 27 },
+    width: { base: 14.6, amps: [3.1, 2.0, 1.4], min: 9.6, max: 21.0 },
     ramps: [
-      { t: 0.48, side: 0, width: 8.0, length: 7.2, rise: 1.95 },
-      { t: 0.83, side: 0, width: 7.4, length: 6.8, rise: 1.75 },
+      { t: 0.48, side: 0, width: 6.4, length: 7.2, rise: 1.95 },
+      { t: 0.83, side: 0, width: 6.0, length: 6.8, rise: 1.75 },
     ],
     points: [
       [172, 35, 0], [132, 144, 4], [18, 159, 8], [-101, 178, 10], [-156, 71, 6],
@@ -32,10 +32,10 @@ export const TRACK_DEFS = [
     difficulty: 'TECHNICAL',
     lapSeconds: 50,
     seed: 23,
-    width: { base: 16.5, amps: [3.2, 2.7, 2.0], min: 10.5, max: 23 },
+    width: { base: 12.6, amps: [2.9, 2.4, 1.8], min: 8.2, max: 18.4 },
     ramps: [
-      { t: 0.23, side: 0, width: 7.2, length: 7.2, rise: 1.9 },
-      { t: 0.43, side: 0, width: 7.2, length: 6.8, rise: 1.75 },
+      { t: 0.23, side: 0, width: 5.6, length: 7.2, rise: 1.9 },
+      { t: 0.43, side: 0, width: 5.4, length: 6.8, rise: 1.75 },
     ],
     points: [
       [165, 33, -2], [99, 96, 3], [41, 175, 8], [-49, 138, 12], [-149, 115, 14],
@@ -50,10 +50,10 @@ export const TRACK_DEFS = [
     difficulty: 'FAST',
     lapSeconds: 66,
     seed: 37,
-    width: { base: 23, amps: [4.2, 2.6, 1.7], min: 15, max: 33 },
+    width: { base: 17.8, amps: [3.8, 2.3, 1.6], min: 11.8, max: 26.0 },
     ramps: [
-      { t: 0.25, side: 0, width: 8.2, length: 7.6, rise: 1.95 },
-      { t: 0.50, side: 0, width: 7.8, length: 7.0, rise: 1.85 },
+      { t: 0.25, side: 0, width: 6.6, length: 7.6, rise: 1.95 },
+      { t: 0.50, side: 0, width: 6.2, length: 7.0, rise: 1.85 },
     ],
     points: [
       [201, 41, -3], [130, 196, 1], [-42, 208, 5], [-200, 133, 8],
@@ -67,10 +67,10 @@ export const TRACK_DEFS = [
     difficulty: 'EXPERT',
     lapSeconds: 62,
     seed: 53,
-    width: { base: 17.5, amps: [3.9, 3.2, 2.2], min: 10.5, max: 25 },
+    width: { base: 13.6, amps: [3.5, 2.8, 2.0], min: 8.4, max: 20.0 },
     ramps: [
-      { t: 0.47, side: 0, width: 7.0, length: 7.2, rise: 1.9 },
-      { t: 0.30, side: 0, width: 7.0, length: 6.8, rise: 1.75 },
+      { t: 0.47, side: 0, width: 5.4, length: 7.2, rise: 1.9 },
+      { t: 0.30, side: 0, width: 5.2, length: 6.8, rise: 1.75 },
     ],
     points: [
       [188, 38, -8], [126, 123, 0], [46, 199, 9], [-61, 171, 14], [-165, 127, 11],
