@@ -15,7 +15,11 @@ export const TRACK_DEFS = [
     difficulty: 'BALANCED',
     lapSeconds: 54,
     seed: 11,
-    width: { base: 24, amps: [4.6, 2.8, 1.8], min: 16, max: 34 },
+    width: { base: 19, amps: [3.6, 2.2, 1.5], min: 12.5, max: 27 },
+    ramps: [
+      { t: 0.48, side: 0, width: 8.0, length: 7.2, rise: 1.95 },
+      { t: 0.83, side: 0, width: 7.4, length: 6.8, rise: 1.75 },
+    ],
     points: [
       [172, 35, 0], [132, 144, 4], [18, 159, 8], [-101, 178, 10], [-156, 71, 6],
       [-206, -42, 1], [-107, -116, -3], [-23, -197, -5], [82, -145, -2], [166, -76, 2],
@@ -28,7 +32,11 @@ export const TRACK_DEFS = [
     difficulty: 'TECHNICAL',
     lapSeconds: 50,
     seed: 23,
-    width: { base: 20, amps: [4.0, 3.4, 2.4], min: 12.5, max: 29 },
+    width: { base: 16.5, amps: [3.2, 2.7, 2.0], min: 10.5, max: 23 },
+    ramps: [
+      { t: 0.23, side: 0, width: 7.2, length: 7.2, rise: 1.9 },
+      { t: 0.43, side: 0, width: 7.2, length: 6.8, rise: 1.75 },
+    ],
     points: [
       [165, 33, -2], [99, 96, 3], [41, 175, 8], [-49, 138, 12], [-149, 115, 14],
       [-155, 13, 9], [-152, -80, 2], [-65, -115, -2], [10, -182, -4], [87, -120, -1],
@@ -42,7 +50,11 @@ export const TRACK_DEFS = [
     difficulty: 'FAST',
     lapSeconds: 66,
     seed: 37,
-    width: { base: 30, amps: [5.2, 3.0, 2.0], min: 19, max: 43 },
+    width: { base: 23, amps: [4.2, 2.6, 1.7], min: 15, max: 33 },
+    ramps: [
+      { t: 0.25, side: 0, width: 8.2, length: 7.6, rise: 1.95 },
+      { t: 0.50, side: 0, width: 7.8, length: 7.0, rise: 1.85 },
+    ],
     points: [
       [201, 41, -3], [130, 196, 1], [-42, 208, 5], [-200, 133, 8],
       [-202, -41, 6], [-126, -190, 2], [40, -196, -2], [183, -122, -5],
@@ -55,7 +67,11 @@ export const TRACK_DEFS = [
     difficulty: 'EXPERT',
     lapSeconds: 62,
     seed: 53,
-    width: { base: 21, amps: [4.8, 3.8, 2.6], min: 12.5, max: 32 },
+    width: { base: 17.5, amps: [3.9, 3.2, 2.2], min: 10.5, max: 25 },
+    ramps: [
+      { t: 0.47, side: 0, width: 7.0, length: 7.2, rise: 1.9 },
+      { t: 0.30, side: 0, width: 7.0, length: 6.8, rise: 1.75 },
+    ],
     points: [
       [188, 38, -8], [126, 123, 0], [46, 199, 9], [-61, 171, 14], [-165, 127, 11],
       [-185, 16, 3], [-173, -91, -4], [-84, -148, 6], [11, -202, 11], [108, -144, 6],
@@ -80,6 +96,7 @@ export class Track {
     this.name = def.name;
     this.lapSeconds = def.lapSeconds;
     this.widthFn = def.width;
+    this.rampDefs = def.ramps || [];
 
     const pts = def.points.map(([x, z, y = 0]) => new THREE.Vector3(x, y, z));
     this.curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal', 0.5);
@@ -177,6 +194,9 @@ export class Track {
   }
 
   // Nearest point on the centreline. Closed loop: the search window wraps.
+  // Per-frame callers pass a small window: where a hairpin brings two legs of
+  // the loop close together a wide search can snap to the wrong leg and
+  // teleport the boat. The hint wins unless it is clearly stale.
   project(pos, hintIndex = 0, windowSize = 80) {
     const n = this.samples;
     const px = pos.x, pz = pos.z;
@@ -190,6 +210,22 @@ export class Track {
       if (d < bestD) {
         bestD = d;
         best = i;
+      }
+    }
+    // stale hint (teleport, reset): coarse global pass, then refine locally
+    if (bestD > 900) {
+      for (let i = 0; i < n; i += 5) {
+        const pt = this.pts[i];
+        const dx = pt.x - px, dz = pt.z - pz;
+        const d = dx * dx + dz * dz;
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      for (let k = -6; k <= 6; k++) {
+        const i = ((best + k) % n + n) % n;
+        const pt = this.pts[i];
+        const dx = pt.x - px, dz = pt.z - pz;
+        const d = dx * dx + dz * dz;
+        if (d < bestD) { bestD = d; best = i; }
       }
     }
     let bestT = best / n;
@@ -260,6 +296,53 @@ export class Track {
     const end = 0.905;
     for (let i = 0; i < count; i++) ts.push(start + (end - start) * (i / (count - 1)));
     return ts;
+  }
+
+  // ---- launch ramps -------------------------------------------------------
+  // Each ramp is a floating timber jump in the channel. `t` is its foot; the
+  // deck climbs to `rise` over `length` metres and the boat leaves the lip with
+  // the slope of the deck. `side` is a lateral offset in [-1, 1] of half-width.
+  ramps() {
+    if (this._ramps) return this._ramps;
+    this._ramps = this.rampDefs.map((d) => {
+      const f = this.frameAt(d.t);
+      const lat = (d.side || 0) * f.halfWidth;
+      const width = Math.min(d.width, f.halfWidth * 1.45);
+      return {
+        t: d.t,
+        lateral: lat,
+        width,
+        length: d.length,
+        rise: d.rise,
+        foot: f.p.clone().addScaledVector(f.right, lat),
+        tan: f.tan.clone(),
+        right: f.right.clone(),
+        yaw: Math.atan2(f.tan.x, f.tan.z),
+      };
+    });
+    return this._ramps;
+  }
+
+  // Height of a ramp deck at a world position, or null when the boat is not on
+  // a deck. Used to lift the hull onto the jump and to launch it off the lip.
+  rampSurface(pos, ramp = null) {
+    const list = ramp ? [ramp] : this.ramps();
+    for (const r of list) {
+      const rel = pos.clone().sub(r.foot);
+      const along = rel.dot(r.tan);
+      if (along < 0 || along > r.length) continue;
+      const lateral = Math.abs(rel.dot(r.right));
+      const halfW = r.width * 0.5;
+      // taper the edges so a hull clipping the side is not snapped upward
+      if (lateral > halfW) continue;
+      const edge = 1 - Math.pow(lateral / halfW, 3);
+      const k = along / r.length;
+      // the deck rises like k^1.35 and drops a little at the lip for a kicker
+      const deck = r.rise * Math.pow(k, 1.35) * edge;
+      const slope = Math.atan((r.rise * 1.35 * Math.pow(Math.max(k, 0.001), 0.35)) / r.length);
+      return { y: r.foot.y + deck, slope, k, ramp: r };
+    }
+    return null;
   }
 }
 

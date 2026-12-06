@@ -2,11 +2,20 @@ STATUS: COMPLETE — playable, verified, documented.
 
 Delivered
 - Luxury boat v2 (6.1 m: teak, cream leather, chrome arch/rails/ladder, twin displays, sun pads, swim platform) and three weather presets (day / night / rain).
-- Six-boat field on every circuit: the player plus five AI rivals (rivals.js), gridded with the
-  player last; live position badge, a canvas minimap with all six boats and a live leaderboard.
+- Six-boat field on every circuit: the player plus five AI rivals (rivals.js), gridded two abreast
+  with the player last. Each rival is one merged vertex-coloured mesh (lofted hull, cream deck,
+  cockpit, helmeted driver, engine hatch, bow plate; ~600 tris, 1 draw call) with a team-coloured
+  "rival ahead" chevron. AI follows a curvature-limited speed profile with look-ahead braking,
+  dodges rocks, avoids the other boats and gives the player a soft velocity push on contact.
+- NFS-style race radar (minimap.js, bottom right): the whole loop flattened into a disc with a
+  start/finish tick and a pulsing next-checkpoint marker (rim-clamped when off the visible loop),
+  plus six live dots — the player is a heading-aligned arrow, rivals are team-coloured dots with a
+  heading tick. Live P/6 badge at top left, P/6 on the map, gap readout to the car ahead/behind
+  (seconds, "LEAD xx m", or "+1 LAP"), and a six-row live leaderboard with lap / FIN state.
+- Finish card adds POSITION and the six-boat finishing order; position pays 900 per place.
 - Four closed-loop canyon circuits selectable on the title screen (?track=redstone|granite|ember|serpent):
   REDSTONE LOOP (balanced, 1.19 km, 54 s/lap), GRANITE NARROWS (technical, 1.09 km, 50 s,
-  half-width down to 6.2 m), EMBER BASIN (fast, 1.38 km, 66 s), SERPENT COIL (expert, 1.22 km,
+  half-width down to 5.2 m), EMBER BASIN (fast, 1.38 km, 66 s), SERPENT COIL (expert, 1.22 km,
   62 s, -8 m to +14 m elevation).
 - 3-lap race per run: 4 ordered checkpoints per lap, then the start/finish line; 3.2 s per gate,
   +6000 per lap plus time-left bonus, rock hits -1.6 s, per-circuit localStorage best score.
@@ -18,6 +27,15 @@ Delivered
 - Terrain follows elevation: control points carry height, the riverbed rises and falls, the boat
   pitches with the slope, narrow gorges white-water up (shader rapids driven by local width) and
   the canyon walls squeeze in and tower higher where the channel narrows.
+- Art direction pass (this revision): channel widths cut ~20% (half-width 5.2-16.4 m), the wall
+  profile rebuilt as stacked ledges with buttress relief instead of one extruded ribbon, strata
+  coloured from world height with a noise-warped bedding coordinate, waterline stain band, three
+  octave rock detail, sun moved to light the right-hand wall, bloom 0.42 -> 0.18 with exposure
+  retuned so the frame stops glowing, day clouds restored.
+- Launch ramps: two timber kickers per circuit (piled trestle, plank deck, orange/white chevrons).
+  Crossing the lip above 28 km/h launches the hull (peak 1.5-2.3 m), landing raises a plume,
+  camera kick and a low thump. Rivals ride the decks too.
+- Autopilot verification: 4 jumps per 3-lap run, peak airY 3.12 m, 0 collisions on all circuits.
 - Blender 4.5 authored boat (two crew, yellow vests) + 5-variant rock kit + palm/fern/flower kit, exported GLB; procedural canyon, water, sky, rock detail in Three.js r170.
 - Cinematic pipeline: bloom, film grade (vignette/grain/CA), OutputPass, SMAA, 2048 PCF soft shadows, PMREM environment, 256 CubeCamera water reflections, FBM clouds, wind sway.
 - Audio: adaptive synthesised score + engine/water/impact SFX + 10 Microsoft neural TTS announcer lines.
@@ -26,16 +44,34 @@ Delivered
 Verified
 - Deterministic three-lap runs on all four circuits reach finish with 12/12 checkpoints
   (tests/circuits.cjs -> review/circuits.json):
-  REDSTONE 53.3/51.9/51.9 s, 0 collisions, 43.3 s left;
-  GRANITE 49.0/47.3/47.3 s, 0 collisions, 44.9 s left;
-  EMBER 61.4/60.0/60.0 s, 0 collisions, 55.0 s left;
-  SERPENT 54.5/52.9/52.9 s, 0 collisions, 64.2 s left.
+  REDSTONE 53.3/51.7/52.2 s, 0 collisions, 43.2 s left;
+  GRANITE 48.4/47.3/47.1 s, 0 collisions, 45.6 s left;
+  EMBER 61.6/59.9/59.9 s, 0 collisions, 55.0 s left;
+  SERPENT 54.1/52.8/53.5 s, 0 collisions, 64.0 s left.
   Zero collisions and zero out-of-bounds bank hits on every circuit.
-- Track picker, weather switching, reference-photo viewer, pause/resume and R restart all verified
-  through real clicks and key presses; restart returns to countdown / lap 1 / 0 score / 0 gates.
+- Ramps (tests/autopilot-jumps.cjs -> review/autopilot-jumps.json): 4 launches per 3-lap
+  REDSTONE run (both kickers, every lap), peak airY 3.12 m, landing plume and thump fire,
+  3/3 laps finished.
+- Six-boat races (tests/race-6boats.cjs -> review/race-6boats.json): all four circuits finish 3/3
+  laps with 12/12 checkpoints against the five AI rivals and report a true finishing place
+  (REDSTONE P2, GRANITE P1, EMBER P1, SERPENT P2 on the autopilot). Rank is ordered by race
+  distance and changes live as boats are overtaken; the results card lists all six.
+- Pause freezes timeLeft and every rival's progress (tests/race-behaviour.cjs -> frozen=true);
+  Shift+R restart returns the field to the grid (five rivals back to their slots, player to P6,
+  minimap and rival meshes restored) and rank climbs live as boats are passed
+  (rank series 6-6-6-6-4 over a 25 s stint, monotonic).
+- Rock/bank recovery (tests/recovery.cjs -> review/recovery.json): R re-centres the hull on the
+  current racing line and keeps mode/lap/score/checkpoints/nitro/time (|lateral| < 0.15, heading
+  error < 0.05 rad); Shift+R still restarts. A hull wedged in a 0.22 m rock/bank gap slides free
+  34 m in 7 s under throttle alone (1 impact), and 2.2 s of throttle with no actual displacement
+  fires the auto recovery. Out-of-bounds correction is lateral-only and track projection is
+  hint-local, so hairpins no longer snap the boat onto the other leg.
+- Track picker, weather switching, reference-photo viewer, pause/resume and Shift+R restart all
+  verified through real clicks and key presses; restart returns to countdown / lap 1 / 0 score /
+  0 gates.
 - No JS exceptions or shader compile errors.
-- GPU: 59.9-60.1 fps at 1280x720 high on Apple M3 Pro / Chrome headless (ANGLE Metal); 258 draw
-  calls, 272,260 triangles (six boats + minimap included).
+- GPU: 60.1-60.3 fps at 1280x720 high on Apple M3 Pro / Chrome headless (ANGLE Metal); ~310 draw
+  calls, ~366,000 triangles after the detail pass (six boats + minimap + jump decks included).
 - Software CI rasterizer (SwiftShader) ~10 fps at 960x540 low; not representative of GPU.
 
 Reference match
@@ -51,5 +87,7 @@ Known limits (explicit)
 - Procedural vertex-colour materials, not scanned PBR; low-poly characters and props.
 - Weather is preset-based: rain is line particles + water shader + lightning, not a fluid/weather simulation; night uses a single spot light and emissive fixtures.
 - Four circuits, keyboard only; no gamepad/touch, no cinematics beyond the intro camera.
-  Rivals are scripted racing lines, not a full racing AI; there are no lap ghosts or replays.
+  Rivals are lightweight scripted racers (speed profile + avoidance + rubber band), not a full
+  racing AI with tyre/wake physics; there are no lap ghosts, replays or damage models.
+  The minimap is a 2D canvas overlay, not a 3D track render.
 - Performance measured only on Apple M3 Pro; other devices unverified.

@@ -1,113 +1,85 @@
 {
-  "pause": {
-    "before": {
-      "rivals": [
-        0.0665,
-        0.0665,
-        0.0578,
-        0.0578,
-        0.0491
-      ],
-      "player": 0.0063,
-      "playerPos": [
-        153.31561619990848,
-        54.52699466870272
-      ],
-      "paused": "running"
-    },
-    "during": {
-      "rivals": [
-        0.0665,
-        0.0665,
-        0.0578,
-        0.0578,
-        0.0491
-      ],
-      "player": 0.0063,
-      "playerPos": [
-        153.31561619990848,
-        54.52699466870272
-      ],
-      "mode": "paused",
-      "timeLeft": 147
-    },
-    "frozen": true
-  },
-  "midRace": {
-    "ranks": [
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6,
-      6
-    ],
-    "lap": 1,
+  "grid": {
+    "mode": "title",
     "rank": 6,
-    "playerProgress": 0.34,
-    "boats": [
+    "playerT": 0.0209,
+    "playerLateral": 3.05,
+    "rivals": [
       {
         "name": "VIPER",
-        "isPlayer": false,
-        "progress": 0.4566,
-        "lap": 1,
-        "finished": false,
-        "kmh": 75
+        "t": 0.0389,
+        "lateral": -0.15
       },
       {
         "name": "KESTREL",
-        "isPlayer": false,
-        "progress": 0.447,
-        "lap": 1,
-        "finished": false,
-        "kmh": 75
+        "t": 0.0389,
+        "lateral": 0.15
       },
       {
         "name": "MANTIS",
-        "isPlayer": false,
-        "progress": 0.44,
-        "lap": 1,
-        "finished": false,
-        "kmh": 73
+        "t": 0.0304,
+        "lateral": -0.15
       },
       {
         "name": "COBRA",
-        "isPlayer": false,
-        "progress": 0.4304,
-        "lap": 1,
-        "finished": false,
-        "kmh": 74
+        "t": 0.0304,
+        "lateral": 0.15
       },
       {
         "name": "WREN",
-        "isPlayer": false,
-        "progress": 0.4234,
-        "lap": 1,
-        "finished": false,
-        "kmh": 73
-      },
-      {
-        "name": "YOU",
-        "isPlayer": true,
-        "progress": 0.3424,
-        "lap": 1,
-        "finished": false,
-        "kmh": 75
+        "t": 0.022,
+        "lateral": -0.14
       }
+    ],
+    "hudPos": "6/6",
+    "boardRows": 6,
+    "mapHidden": true
+  },
+  "pause": {
+    "frozen": true,
+    "mode": "paused",
+    "before": {
+      "rivals": [
+        0.09851,
+        0.09857,
+        0.08922,
+        0.08922,
+        0.0805
+      ],
+      "player": 0.0613,
+      "timeLeft": 145.6,
+      "rank": 6
+    },
+    "during": {
+      "rivals": [
+        0.09851,
+        0.09857,
+        0.08922,
+        0.08922,
+        0.0805
+      ],
+      "player": 0.0613,
+      "timeLeft": 145.6,
+      "mode": "paused"
+    }
+  },
+  "ranks": {
+    "series": [
+      6,
+      6,
+      6,
+      6,
+      5
+    ],
+    "changed": true,
+    "monotonic": true,
+    "boardRows": [
+      "1VIPERL1",
+      "2KESTRELL1",
+      "3MANTISL1",
+      "4YOUL1",
+      "5COBRAL1",
+      "6WRENL1"
     ]
   },
   "restart": {
@@ -144,20 +116,12 @@
         "fin": false
       }
     ],
-    "playerT": 0.0209,
-    "counts": [
-      true,
-      true,
-      true,
-      true,
-      true
-    ],
-    "hudPos": "6/6",
-    "boardRows": 6
+    "visible": true,
+    "hudPos": "6/6"
   },
-  "render": {
-    "calls": 132,
-    "tris": 136090
+  "draws": {
+    "calls": 178,
+    "tris": 183760
   },
   "errors": []
 }

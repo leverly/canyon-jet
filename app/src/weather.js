@@ -9,17 +9,17 @@ export const PAINT_WATER = new URLSearchParams(location.search).get('paint') ===
 export const PRESETS = {
   day: {
     sky: {
-      zenith: '#1a54a2', horizon: '#509bcd', cloud: '#ffffff',
+      zenith: '#2a63b8', horizon: '#6fb3df', cloud: '#ffffff',
       sunColor: '#fff0d0', sunDir: [0.55, 0.72, -0.42], cloudiness: 0.22,
-      night: 0, sunPower: 5.0, glow: 0.28, stars: 0,
+      night: 0, sunPower: 3.4, glow: 0.20, stars: 0,
     },
     light: {
-      sunColor: '#ffe2b8', sunIntensity: 2.8,
-      hemiSky: '#cfe8f5', hemiGround: '#8a5a45', hemi: 0.8, fill: 0.35,
-      fog: '#b7d8ea', near: 700, far: 2000, exposure: 1.02,
+      sunColor: '#ffddaa', sunIntensity: 3.0,
+      hemiSky: '#e0d3bd', hemiGround: '#b07a52', hemi: 1.18, fill: 0.42,
+      fog: '#a9d3e8', near: 130, far: 640, exposure: 1.05,
     },
-    water: { shallow: '#58ada4', mid: '#2f7f83', deep: '#1b5065', foam: '#fbfbf7', reflect: '#ffffff', rain: 0 },
-    post: { bloom: 0.42, vignette: 0.62, grain: 0.016 },
+    water: { shallow: '#6dc0b0', mid: '#4f9da6', deep: '#2c6a83', foam: '#f2f4f0', reflect: '#d6ebea', rain: 0 },
+    post: { bloom: 0.18, vignette: 0.55, grain: 0.012 },
     env: 1.0, grip: 1.0,
   },
   night: {
@@ -201,7 +201,7 @@ export class WeatherFX {
 
     if (this.clouds) {
       const c = name === 'night' ? '#25303f' : name === 'rain' ? '#b7c1c5' : '#f7eedc';
-      const o = name === 'night' ? 0.12 : name === 'rain' ? 0.35 : 0.12;
+      const o = name === 'night' ? 0.10 : name === 'rain' ? 0.35 : 0.22;
       this.clouds.children.forEach((sp) => {
         sp.material.color.set(c);
         sp.material.opacity = o;
@@ -209,7 +209,9 @@ export class WeatherFX {
     }
 
     if (this.painted) this.painted.setWeather(name);
-    if (this.clouds) this.clouds.visible = name !== 'day';
+    // a light cloud veil over the day sky: the reference still has broken
+    // cumulus and a clear sky reads as a gradient backdrop
+    if (this.clouds) this.clouds.visible = true;
     if (wu.uPaintMix) {
       // the reference water still is a single photo crop; tiling it in world
       // space draws visible straight-edged patches over the circuit water.

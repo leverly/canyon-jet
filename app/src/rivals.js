@@ -387,7 +387,7 @@ export class Rivals {
       lap: 1,
       line: 0,
       phase: index * 1.7,
-      skill: 0.92 - index * 0.011,
+      skill: 0.94 - index * 0.012,
       bank: 0,
       pitch: 0,
       bob: Math.random() * 6.28,
@@ -413,7 +413,7 @@ export class Rivals {
       r.lap = 1;
       r.line = slot.lateral / Math.max(1, f.halfWidth) * 0.5;
       r.lineNow = r.line;
-      r.skill = 0.92 - i * 0.011;
+      r.skill = 0.94 - i * 0.012;
       r.bank = 0;
       r.pitch = 0;
       r.finished = false;
@@ -472,7 +472,7 @@ export class Rivals {
     const n = track.samples;
 
     for (const r of this.racers) {
-      const proj = track.project(r.pos, r.hint, 40);
+      const proj = track.project(r.pos, r.hint, 12);
       r.hint = proj.index;
       const hw = proj.halfWidth;
 
@@ -533,9 +533,18 @@ export class Rivals {
       const nf = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
       r.pos.addScaledVector(nf, r.speed * dt);
 
-      const p2 = track.project(r.pos, r.hint, 40);
+      const p2 = track.project(r.pos, r.hint, 12);
       r.hint = p2.index;
       r.pos.y = p2.height;
+      // rivals ride the jump decks too, easing over them instead of launching
+      // so the pack still reads as one race
+      const deck = track.rampSurface(r.pos);
+      if (deck) {
+        r.pos.y = Math.max(r.pos.y, deck.y);
+        r.deckPitch = -deck.slope;
+      } else {
+        r.deckPitch = (r.deckPitch || 0) * Math.max(0, 1 - dt * 6);
+      }
       const maxLat = p2.halfWidth - 1.3;
       if (Math.abs(p2.lateral) > maxLat) {
         const sign = Math.sign(p2.lateral);
@@ -587,21 +596,33 @@ export class Rivals {
       const slope = track.slopeAt(p2.t);
       r.pitch += (Math.atan(slope) * (r.speed > 1 ? 1 : 0) - r.pitch) * Math.min(1, dt * 3);
       r.bank += (-turn * 0.075 - r.bank) * Math.min(1, dt * 5);
-      r.pivot.rotation.x = -0.02 - norm * 0.06 - r.pitch * 0.85;
+      r.pivot.rotation.x = -0.02 - norm * 0.06 - r.pitch * 0.85 + (r.deckPitch || 0);
       r.pivot.rotation.z = r.bank;
 
       const dist = r.pos.distanceTo(ctx.playerBoat.pos);
       r.markerMat.opacity = clamp(1.15 - dist / 95, 0, 0.92);
+      // a rival that has slipped behind the player sits between the hull and the
+      // chase camera; hide it once it is that close instead of letting it block
+      // the whole screen
+      const cam = ctx.camera;
+      let visible = true;
+      if (cam) {
+        const b = ctx.playerBoat;
+        const behind = (r.pos.x - b.pos.x) * Math.sin(b.heading) + (r.pos.z - b.pos.z) * Math.cos(b.heading);
+        const camDist = Math.hypot(cam.position.x - r.pos.x, cam.position.z - r.pos.z);
+        visible = !(behind < -0.6 && camDist < 10);
+      }
+      r.root.visible = visible;
 
-      this.emitRivalSpray(r, dt, dist);
+      this.emitRivalSpray(r, dt, dist, visible);
     }
 
     this.updateSpray(dt);
     this.spray.points.visible = this.group.visible;
   }
 
-  emitRivalSpray(r, dt, dist) {
-    if (dist > 55 || r.speed < 6) return;
+  emitRivalSpray(r, dt, dist, visible = true) {
+    if (!visible || dist > 55 || r.speed < 6) return;
     if (Math.random() > Math.min(0.85, r.speed * 0.03)) return;
     const fwd = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
     const right = new THREE.Vector3(fwd.z, 0, -fwd.x);

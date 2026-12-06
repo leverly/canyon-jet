@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Track, TRACK_DEFS, trackDefFromUrl } from './track.js';
 import {
   createSky, createClouds, createWater, createCanyonWalls, createBackdrop,
-  createRocks, createPlants, createGates, createStartGate, createLighting,
+  createRocks, createPlants, createGates, createStartGate, createLighting, createRamps,
 } from './world.js';
 import { Boat } from './boat.js';
 import { Spray, Wake } from './effects.js';
@@ -53,9 +53,9 @@ const GradeShader = {
     tDiffuse: { value: null },
     uTime: { value: 0 },
     uRes: { value: new THREE.Vector2(1280, 720) },
-    uVignette: { value: 0.62 },
-    uGrain: { value: 0.016 },
-    uAberration: { value: 0.0022 },
+    uVignette: { value: 0.55 },
+    uGrain: { value: 0.012 },
+    uAberration: { value: 0.0016 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -102,7 +102,7 @@ function buildComposer() {
   composer.addPass(new RenderPass(scene, camera));
 
   if (USE_BLOOM) {
-    bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.70, 0.88);
+    bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.18, 0.5, 0.95);
     composer.addPass(bloom);
   }
 
@@ -169,6 +169,7 @@ async function boot() {
 
   setProgress(78, 'placing rocks');
   const rocks = await createRocks(scene, track);
+  createRamps(scene, track);
 
   setProgress(88, 'planting the banks');
   const plantMeshes = await createPlants(scene, track);
@@ -216,6 +217,7 @@ async function boot() {
   window.__game = {
     game, boat, scene, camera, renderer, composer, track, water, sun, sky: skyMesh, quality: QUALITY, plants: plantMeshes, weather, painted, rivals, minimap,
     snapshot: () => game.snapshot(),
+    recover: (kind = 'manual') => game.recoverToTrack(kind),
     aimPoint: (d) => game.aimPoint(d),
     step: (seconds) => {
       const n = Math.max(1, Math.round(seconds * 120));
@@ -277,9 +279,9 @@ async function boot() {
       const sg = scene.getObjectByName('StartGate');
       if (sg) sg.visible = false;
       if (rivals) rivals.setVisible(false);
-      if (minimap) minimap.show(false);
       game.hud.hideTitle();
       game.hud.show();
+      if (minimap) minimap.show(false);
       game.hud.setCountdown(null);
       game.hud.setScore(24850);
       game.hud.setTime(game.raceTime);
@@ -358,7 +360,14 @@ window.addEventListener('keydown', (e) => {
     if (game.mode === 'title') game.begin();
     else if (game.mode === 'finished') game.restartRun();
   }
-  if (code === 'KeyR' && game && game.mode !== 'title') game.restartRun();
+  // R = recover onto the racing line (keeps the run); Shift+R = full restart.
+  if (code === 'KeyR' && game && game.mode !== 'title') {
+    if (e.shiftKey || game.mode === 'finished') game.restartRun();
+    else {
+      game.recoverToTrack('manual');
+      if (game.mode === 'paused') game.resume();
+    }
+  }
   if (code === 'Escape' && !refViewer.classList.contains('hidden')) { closeRef(); return; }
   if ((code === 'KeyP' || code === 'Escape') && game) game.togglePause();
   if (code === 'KeyM') {
@@ -395,6 +404,12 @@ document.getElementById('start-btn').addEventListener('click', () => {
 });
 document.getElementById('resume-btn').addEventListener('click', () => {
   if (game) game.resume();
+});
+document.getElementById('recover-btn').addEventListener('click', () => {
+  if (game) {
+    game.recoverToTrack('manual');
+    if (game.mode === 'paused') game.resume();
+  }
 });
 document.getElementById('restart-btn').addEventListener('click', () => {
   if (game) game.restartRun();
@@ -434,7 +449,7 @@ if (trackGrid) {
     btn.innerHTML = `
       <span class="tc-name">${def.name}</span>
       <span class="tc-tag">${def.tag}</span>
-      <span class="tc-meta"><span class="tc-diff">${def.difficulty}</span><span>3 LAPS · ~${Math.round(def.lapSeconds * 3)}s</span></span>
+      <span class="tc-meta"><span class="tc-diff">${def.difficulty}</span><span>6 BOATS · 3 LAPS</span></span>
     `;
     btn.addEventListener('click', () => {
       if (def.id === current) return;
@@ -462,6 +477,7 @@ window.addEventListener('resize', () => {
     composer.setSize(w, h);
   }
   if (gradePass) gradePass.uniforms.uRes.value.set(w, h);
+  if (game && game.minimap) game.minimap.resize();
 });
 
 function frame() {

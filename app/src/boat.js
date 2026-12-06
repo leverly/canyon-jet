@@ -109,6 +109,14 @@ export class Boat {
     this.GRIP = 7.0;
     this.GRIP_BOOST = 4.2;
     this.RADIUS = 1.1;
+
+    // ramp state: the hull leaves the deck lip with vertical speed and flies
+    // until it is back at the waterline
+    this.airY = 0;
+    this.airVy = 0;
+    this.airborne = false;
+    this.onRamp = false;
+    this.rampPitch = 0;
   }
 
   async load() {
@@ -187,24 +195,36 @@ export class Boat {
     return this;
   }
 
-  reset(t = this.track.startT, lateral = 0) {
+  // Put the hull back on the racing line. Keeps race state (nitro, boost,
+  // collision cooldowns) so the R recovery cannot be farmed for a free refill.
+  recenter(t = this.track.startT, lateral = 0) {
     const f = this.track.frameAt(t);
     this.pos.copy(f.p).addScaledVector(f.right, lateral);
+    this.pos.y = f.height;
     this.prevPos.copy(this.pos);
     this.heading = Math.atan2(f.tan.x, f.tan.z);
     this.vel.set(0, 0, 0);
     this.steerSmooth = 0;
     this.throttleSmooth = 0;
-    this.nitro = 1;
-    this.boosting = false;
     this.normSpeed = 0;
     this.bankRoll = 0;
     this.shake = 0;
     this.pitchSmooth = 0;
     this.trackHint = Math.round(this.track.wrapT(t) * this.track.samples);
     this.events.length = 0;
+    this.airY = 0;
+    this.airVy = 0;
+    this.airborne = false;
+    this.onRamp = false;
+    this.rampPitch = 0;
     this.root.position.copy(this.pos);
     this.root.rotation.set(0, this.heading, 0);
+  }
+
+  reset(t = this.track.startT, lateral = 0) {
+    this.recenter(t, lateral);
+    this.nitro = 1;
+    this.boosting = false;
   }
 
   setNight(on) {
@@ -227,7 +247,7 @@ export class Boat {
   stern() {
     const p = this.pos.clone().addScaledVector(this.forward(), -2.25);
     // the stern is 2.25 m behind: on a slope its waterline differs from the bow's
-    const proj = this.track.project(p, this.trackHint, 40);
+    const proj = this.track.project(p, this.trackHint, 12);
     p.y = proj.height;
     return p;
   }
@@ -281,7 +301,9 @@ export class Boat {
     const steerTarget = active ? this.input.steer : 0;
     this.steerSmooth += (steerTarget - this.steerSmooth) * Math.min(1, dt / 0.18);
     const yawAuthority = (0.45 + 0.6 * Math.min(1, speedFactor)) * (this.boosting ? 1.22 : 1);
-    const engage = THREE.MathUtils.clamp(Math.abs(vF) / 4.5, 0, 1);
+    // a jetboat can vector its thrust: keep a little low-speed authority so a
+    // stopped boat pinned on a rock or bank can still be turned off it
+    const engage = THREE.MathUtils.clamp(0.3 + Math.abs(vF) / 4.5, 0, 1);
     const dir = vF >= 0 ? 1 : -1;
     const turnRate = this.steerSmooth * yawAuthority * engage * dir * 1.18;
     this.heading += turnRate * dt;
@@ -296,13 +318,61 @@ export class Boat {
     this.pos.addScaledVector(this.vel, dt);
 
     // ---- channel bounds (horizontal) and surface height (vertical)
-    const proj = this.track.project(this.pos, this.trackHint);
+    // The hint window stays local so a hairpin cannot snap the projection onto
+    // the other leg of the loop.
+    const proj = this.track.project(this.pos, this.trackHint, 10);
     this.trackHint = proj.index;
     this.pos.y = proj.height;
+
+    // ---- launch ramps: ride the deck, then fly off the lip
+    if (!this.airborne) {
+      const surface = this.track.rampSurface(this.pos);
+      if (surface) {
+        this.onRamp = true;
+        // the lip is the last 12% of the deck; leaving it above 8 m/s launches
+        const atLip = surface.k >= 0.94;
+        this.pos.y = surface.y;
+        this.rampPitch = -surface.slope;
+        if (atLip && Math.abs(vF) > 8) {
+          this.airborne = true;
+          this.onRamp = false;
+          // the hull is still at deck height: carry that height into the arc
+          this.airY = Math.max(0, surface.y - proj.height);
+          // vertical kick: the hull follows the deck slope, plus a small pop
+          this.airVy = Math.min(7.2, Math.abs(vF) * Math.sin(surface.slope) * 0.85 + 0.6);
+          this.events.push({ type: 'launch', x: this.pos.x, z: this.pos.z, speed: Math.abs(vF) });
+        }
+      } else {
+        this.onRamp = false;
+        this.rampPitch = THREE.MathUtils.lerp(this.rampPitch, 0, Math.min(1, dt * 8));
+      }
+    } else {
+      this.airVy -= 21.0 * dt;
+      this.airY += this.airVy * dt;
+      this.pos.y = proj.height + this.airY;
+      // nose-up on the way up, nose-down on the way down
+      this.rampPitch = THREE.MathUtils.lerp(this.rampPitch, -this.airVy * 0.055, Math.min(1, dt * 3));
+      if (this.airY <= 0 && this.airVy < 0) {
+        this.airY = 0;
+        this.airVy = 0;
+        this.airborne = false;
+        this.rampPitch = 0;
+        this.events.push({
+          type: 'land',
+          x: this.pos.x, z: this.pos.z,
+          power: Math.min(1.4, Math.abs(vF) / 22),
+        });
+      }
+    }
+
     const maxLat = proj.halfWidth - 1.25;
     if (Math.abs(proj.lateral) > maxLat) {
       const sign = Math.sign(proj.lateral);
-      this.pos.copy(proj.point).addScaledVector(proj.right, sign * maxLat);
+      // slide back inward by the excess only: never teleport to the projected
+      // point, which would jump the boat along the track on a tight bend
+      const excess = proj.lateral - sign * maxLat;
+      this.pos.x -= proj.right.x * excess;
+      this.pos.z -= proj.right.z * excess;
       const tanAngle = Math.atan2(proj.tangent.x, proj.tangent.z);
       const d = angleDelta(this.heading, tanAngle);
       this.heading += THREE.MathUtils.clamp(d, -0.9 * dt * 6, 0.9 * dt * 6);
@@ -312,10 +382,9 @@ export class Boat {
     }
 
     // ---- swept rock collision
-    const step = V().subVectors(this.pos, this.prevPos);
     for (const c of colliders) {
+      const fresh = c.cooldown <= 0;
       c.cooldown = Math.max(0, c.cooldown - dt);
-      if (c.cooldown > 0) continue;
       const cx = c.x, cz = c.z;
       const ax = this.prevPos.x, az = this.prevPos.z;
       const bx = this.pos.x, bz = this.pos.z;
@@ -325,17 +394,72 @@ export class Boat {
       u = THREE.MathUtils.clamp(u, 0, 1);
       const qx = ax + abx * u, qz = az + abz * u;
       const d = Math.hypot(cx - qx, cz - qz);
-      if (d < c.r + this.RADIUS) {
-        const nx = (qx - cx) / (d || 1);
-        const nz = (qz - cz) / (d || 1);
-        this.pos.x = cx + nx * (c.r + this.RADIUS + 0.05);
-        this.pos.z = cz + nz * (c.r + this.RADIUS + 0.05);
-        const baseAngle = Math.atan2(nx, nz);
-        const dAng = angleDelta(this.heading, baseAngle);
-        this.heading += THREE.MathUtils.clamp(dAng, -0.5, 0.5);
-        this.vel.multiplyScalar(0.24);
+      const rSum = c.r + this.RADIUS;
+      if (d >= rSum) continue;
+
+      // contact normal: from the rock toward the hull
+      const nx = (qx - cx) / (d || 1);
+      const nz = (qz - cz) / (d || 1);
+      const pen = rSum - d + 0.05;
+      const dotR = nx * proj.right.x + nz * proj.right.z;
+      const pushLat = proj.lateral + dotR * pen;
+
+      let ex = nx, ez = nz;
+      if (Math.abs(pushLat) <= maxLat - 0.01) {
+        // open water: a plain push-out is enough
+        this.pos.x = qx + nx * pen;
+        this.pos.z = qz + nz * pen;
+      } else {
+        // pinned between the rock and the bank: slide around the obstacle on
+        // the channel side instead of bouncing out of bounds every frame
+        const theta = Math.acos(THREE.MathUtils.clamp(d / rSum, -1, 1));
+        const ct = Math.cos(theta), st = Math.sin(theta);
+        const reach = rSum + 0.08;
+        const latOf = (px, pz) => proj.lateral + (px - this.pos.x) * proj.right.x + (pz - this.pos.z) * proj.right.z;
+        const opts = [
+          { x: cx + (nx * ct - nz * st) * reach, z: cz + (nx * st + nz * ct) * reach },
+          { x: cx + (nx * ct + nz * st) * reach, z: cz + (-nx * st + nz * ct) * reach },
+        ].filter((p) => Math.abs(latOf(p.x, p.z)) <= maxLat);
+
+        if (opts.length) {
+          // prefer the way the hull is already travelling, else the side with
+          // more room; either way it is a slide along the rock surface
+          const vdot = (p) => this.vel.x * (p.x - this.pos.x) + this.vel.z * (p.z - this.pos.z);
+          opts.sort((a, b) => vdot(b) - vdot(a));
+          this.pos.x = opts[0].x;
+          this.pos.z = opts[0].z;
+          ex = (opts[0].x - cx) / reach;
+          ez = (opts[0].z - cz) / reach;
+        } else {
+          // no room to slide: push out and clamp back inside the channel
+          this.pos.x = qx + nx * pen;
+          this.pos.z = qz + nz * pen;
+          const lat2 = proj.lateral + dotR * pen;
+          const over = lat2 - Math.sign(lat2) * maxLat;
+          this.pos.x -= proj.right.x * over;
+          this.pos.z -= proj.right.z * over;
+          ex = proj.tangent.x;
+          ez = proj.tangent.z;
+        }
+      }
+
+      // steer the hull along the escape so throttle drives it free
+      const escapeAngle = Math.atan2(ex, ez);
+      const dAng = angleDelta(this.heading, escapeAngle);
+      this.heading += THREE.MathUtils.clamp(dAng, -0.55, 0.55);
+
+      // keep the tangential momentum, absorb the component into the rock
+      const vn = this.vel.x * nx + this.vel.z * nz;
+      if (vn < 0) {
+        this.vel.x -= 1.25 * vn * nx;
+        this.vel.z -= 1.25 * vn * nz;
+      }
+      this.vel.multiplyScalar(0.78);
+
+      // only a real impact scores; grinding along a rock edge does not
+      if (fresh && vn < -2.5) {
         this.shake = 0.55;
-        c.cooldown = 0.7;
+        c.cooldown = 1.0;
         this.events.push({ type: 'rock', x: cx, y: c.y || 0, z: cz, r: c.r });
       }
     }
@@ -356,7 +480,8 @@ export class Boat {
       Math.min(1, dt * 6)
     );
     this.pivot.rotation.z = this.bankRoll;
-    this.pivot.rotation.x = -0.02 - Math.min(1, this.normSpeed) * 0.075 - (this.boosting ? 0.035 : 0) - this.pitchSmooth * 0.9;
+    const deckPitch = this.onRamp || this.airborne ? this.rampPitch : 0;
+    this.pivot.rotation.x = -0.02 - Math.min(1, this.normSpeed) * 0.075 - (this.boosting ? 0.035 : 0) - this.pitchSmooth * 0.9 + deckPitch;
     this.shake = Math.max(0, this.shake - dt * 1.8);
 
     return {
@@ -367,6 +492,9 @@ export class Boat {
       events: this.events,
       height: this.pos.y,
       slope: this.pitchSmooth,
+      airborne: this.airborne,
+      onRamp: this.onRamp,
+      airY: this.airY,
     };
   }
 }

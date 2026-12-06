@@ -7,13 +7,13 @@ import { USE_SHADOWS, USE_ROCK_DETAIL } from './quality.js';
 export const PALETTE = {
   skyZenith: '#3f7ec9',
   skyHorizon: '#8fc6ea',
-  rockLit: '#c47c55',
-  rockMid: '#9a513c',
-  rockShadow: '#4a211b',
+  rockLit: '#c07b4b',
+  rockMid: '#8c443c',
+  rockShadow: '#46201b',
   rockWet: '#33201c',
-  waterShallow: '#58ada4',
-  waterMid: '#2f7f83',
-  waterDeep: '#1b5065',
+  waterShallow: '#6dc0b0',
+  waterMid: '#4f9da6',
+  waterDeep: '#2c6a83',
   foam: '#f4f4f0',
   boatOrange: '#cf5527',
   navy: '#1d3557',
@@ -35,8 +35,8 @@ export function createSky(scene) {
     depthWrite: false,
     fog: false,
     uniforms: {
-      uZenith: { value: C('#3f7ec9') },
-      uHorizon: { value: C('#8fc6ea') },
+      uZenith: { value: C('#2a63b8') },
+      uHorizon: { value: C('#6fb3df') },
       uSunDir: { value: new THREE.Vector3(0.55, 0.72, -0.42).normalize() },
       uSunColor: { value: C('#ffe9c4') },
       uCloud: { value: C('#fff8ea') },
@@ -273,31 +273,38 @@ export function createWater(track) {
       void main() {
         float across = abs(vUv.x - 0.5) * 2.0;
         vec3 col = mix(uDeep, uMid, smoothstep(0.0, 0.86, across));
-        col = mix(col, uShallow, smoothstep(0.80, 1.0, across) * 0.9);
+        col = mix(col, uShallow, smoothstep(0.90, 1.0, across) * 0.85);
 
         float w = sin(vWorld.x * 0.35 + vWorld.z * 0.22 + uTime * 1.2)
-                + sin(vWorld.x * 0.17 - vWorld.z * 0.40 + uTime * 0.9) * 0.7;
-        col += w * 0.016;
+                + sin(vWorld.x * 0.17 - vWorld.z * 0.40 + uTime * 0.9) * 0.7
+                + sin(vWorld.x * 0.9 - vWorld.z * 0.7 + uTime * 2.3) * 0.35;
+        col *= 1.0 + w * 0.022;
 
         vec3 paint = texture2D(uWaterTex, vWorld.xz * 0.016 + vec2(uTime * 0.003, uTime * 0.005)).rgb;
         col = mix(col, paint * uPaintTint, uPaintMix);
 
-        float sparkle = smoothstep(0.90, 1.0, noise(vWorld.xz * 1.7 + vec2(uTime * 0.3, -uTime * 0.45)));
-        col += vec3(1.0, 0.98, 0.90) * sparkle * 0.14;
+        // the old 0.14 glint made the whole surface twinkle like foil; keep it
+        // sparse and dim so the sun is a small highlight, not a field of stars
+        float sparkle = smoothstep(0.975, 1.0, noise(vWorld.xz * 1.7 + vec2(uTime * 0.3, -uTime * 0.45)));
+        col += vec3(1.0, 0.98, 0.90) * sparkle * 0.05;
 
         float broad = noise(vWorld.xz * 0.11 + vec2(uTime * 0.05, -uTime * 0.12));
-        col *= 0.94 + 0.12 * broad;
+        col *= 0.95 + 0.10 * broad;
 
         float fine = noise(vWorld.xz * 0.55 + vec2(-uTime * 0.25, uTime * 0.2));
         float patches = 0.0;
-        float bank = smoothstep(0.91, 1.0, across) * smoothstep(0.38, 0.76, noise(vWorld.xz * 0.7 + vec2(0.0, -uTime * 0.4)));
-        float foam = clamp(patches + bank * 0.85, 0.0, 0.9);
+        // a narrow, broken foam line at the waterline; the old wide band
+        // bleached the whole near bank white
+        float bank = smoothstep(0.955, 1.0, across) * smoothstep(0.46, 0.80, noise(vWorld.xz * 0.85 + vec2(0.0, -uTime * 0.4)));
+        float foam = clamp(patches + bank * 0.8, 0.0, 0.85);
 
-        // narrow gorges and steep drops turn the water white
-        float rapid = smoothstep(0.25, 0.95, vNarrow) * uRapids;
-        rapid *= 0.55 + 0.45 * noise(vWorld.xz * 2.3 + vec2(-uTime * 0.9, uTime * 1.4));
-        float rapidStreak = smoothstep(0.55, 0.95, noise(vWorld.xz * vec2(0.35, 3.4) + vec2(uTime * 0.6, -uTime * 1.2)));
-        foam = clamp(foam + rapid * (0.45 + rapidStreak * 0.4), 0.0, 0.95);
+        // Narrow gorges get white water. The streaks run WITH the current:
+        // vUv.y is arc length along the channel, so streaking it (and scrolling
+        // it downstream) reads as current lines rather than a flat white wash.
+        float rapid = smoothstep(0.45, 1.0, vNarrow) * uRapids;
+        float streakField = noise(vec2(vUv.x * 7.0 + vWorld.x * 0.05, vUv.y * 1.7 - uTime * 1.6));
+        float rapidStreak = smoothstep(0.62, 0.92, streakField);
+        foam = clamp(foam + rapid * rapidStreak * 0.42, 0.0, 0.80);
 
         float d = distance(vWorld.xz, uBoat);
         // stern-trailing foam: a narrow V behind the boat, broken up by noise
@@ -323,7 +330,7 @@ export function createWater(track) {
                   + textureCube(uEnv, R - vec3(0.015, 0.0, 0.0)).rgb * 0.25;
         float fres = pow(1.0 - clamp(dot(V, vec3(0.0, 1.0, 0.0)), 0.0, 1.0), 3.0);
         refl *= uReflectTint;
-        col = mix(col, refl, clamp(0.03 + fres * 0.22, 0.0, 0.28));
+        col = mix(col, refl, clamp(0.02 + fres * 0.07, 0.0, 0.10));
 
         if (uRain > 0.01) {
           float drops = smoothstep(0.955, 1.0, noise(vWorld.xz * 7.5 + vec2(uTime * 2.2, -uTime * 3.1)));
@@ -357,31 +364,39 @@ export function createWater(track) {
 
 const ROCK_NOISE_GLSL = /* glsl */ `
   varying vec3 vRockPos;
-  float rhash(vec2 p) {
-    vec2 q = fract(p * vec2(123.34, 456.21));
-    q += dot(q, q + 45.32);
-    return fract(q.x * q.y);
+  float rhash(vec3 p) {
+    p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
   }
-  float rnoise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
+  float rnoise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
     f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(rhash(i), rhash(i + vec2(1,0)), f.x),
-               mix(rhash(i + vec2(0,1)), rhash(i + vec2(1,1)), f.x), f.y);
+    return mix(mix(mix(rhash(i + vec3(0,0,0)), rhash(i + vec3(1,0,0)), f.x),
+                   mix(rhash(i + vec3(0,1,0)), rhash(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(rhash(i + vec3(0,0,1)), rhash(i + vec3(1,0,1)), f.x),
+                   mix(rhash(i + vec3(0,1,1)), rhash(i + vec3(1,1,1)), f.x), f.y), f.z);
   }
+  // 2D sampling of a 3D field, used only where a flat lookup is enough
+  float rnoise2(vec2 p) { return rnoise(vec3(p, 0.0)); }
 `;
 
 function rockMaterial(extra = {}) {
+  const smooth = extra.smooth === true;
+  const opts = { ...extra };
+  delete opts.smooth;
   if (!USE_ROCK_DETAIL) {
     return new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.96, metalness: 0, flatShading: true, ...extra,
+      vertexColors: true, roughness: 0.96, metalness: 0, flatShading: !smooth, ...opts,
     });
   }
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.95,
     metalness: 0,
-    flatShading: true,
-    ...extra,
+    flatShading: !smooth,
+    ...opts,
   });
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
@@ -396,36 +411,87 @@ function rockMaterial(extra = {}) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + ROCK_NOISE_GLSL + '\nvarying float vWet;')
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float rn = rnoise(vRockPos.xz * 0.085 + vRockPos.y * 0.04);
-        float strata = sin(vRockPos.y * 1.45 + rn * 5.0);
-        diffuseColor.rgb *= 0.70 + 0.36 * rn + 0.20 * strata;
-        float crack = smoothstep(0.66, 0.80, rnoise(vec2(vRockPos.x * 2.6 + vRockPos.z * 2.6, vRockPos.y * 0.22)));
-        diffuseColor.rgb *= 1.0 - crack * 0.38;
+        // Three scales, all multiplicative and kept under 1.0: a coarse blotch,
+        // a level bedding plane and a fine grain. The old version added up to
+        // 1.26 which pushed lit faces past white and made the rock glow.
+        // Three octaves, because one coarse octave is a smooth gradient when the
+        // camera is a few metres from the wall and the only thing it does is
+        // make a big flat brown mass.
+        float blotch = rnoise(vRockPos * vec3(0.055, 0.075, 0.055));
+        float midgrain = rnoise(vRockPos * 0.42);
+        float grain = rnoise(vRockPos * 1.7);
+        float bedding = 0.5 + 0.5 * sin(vRockPos.y * 2.15 + rnoise2(vRockPos.xz * 0.09) * 5.0);
+        diffuseColor.rgb *= 0.86 + 0.18 * blotch + 0.06 * bedding;
+        // grain fades with distance so it does not shimmer in the far field
+        float dCam = distance(vRockPos, cameraPosition);
+        float near = smoothstep(90.0, 6.0, dCam);
+        float mg = smoothstep(0.30, 0.72, midgrain) * near;
+        float fg = smoothstep(0.34, 0.78, grain) * near;
+        diffuseColor.rgb *= 1.0 - mg * 0.26 - fg * 0.16;
+        diffuseColor.rgb *= 1.0 + (1.0 - mg) * 0.06 * near;
+        // thin, near-horizontal bedding seams: sharpen the sine into a line and
+        // give each one a slight highlight on its upper edge so the rock reads
+        // as stacked slabs instead of a painted gradient
+        float seamPhase = vRockPos.y * 3.05
+                        + rnoise2(vRockPos.xz * 0.055) * 7.0
+                        + rnoise(vec3(vRockPos.x * 0.22, vRockPos.y * 0.05, vRockPos.z * 0.22)) * 6.5;
+        float seam = pow(max(0.0, sin(seamPhase)), 14.0);
+        float seamLit = pow(max(0.0, sin(seamPhase + 1.35)), 12.0);
+        diffuseColor.rgb *= 1.0 - seam * 0.24;
+        diffuseColor.rgb += vec3(0.028, 0.019, 0.011) * seamLit * (0.4 + 0.6 * blotch) * 0.7;
+        // vertical joints: narrow, dark, slightly irregular cracks in the face
+        float jx = rnoise(vec3(vRockPos.x * 1.6 + vRockPos.z * 1.6, vRockPos.y * 0.14, vRockPos.y * 0.5));
+        float joint = smoothstep(0.70, 0.79, jx) * (0.55 + 0.45 * rnoise2(vRockPos.xz * 0.5));
+        diffuseColor.rgb *= 1.0 - joint * 0.30;
+        // waterline: wet rock is darker and slightly warmer, not shiny
         float wet = vWet;
-        diffuseColor.rgb *= mix(1.0, 0.62, wet * 0.55);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.86, 0.78, 0.74), smoothstep(0.65, 1.0, rn) * 0.35);
+        diffuseColor.rgb *= mix(1.0, 0.74, wet * 0.62);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.88, 0.80, 0.75), smoothstep(0.65, 1.0, blotch) * 0.28);
       `)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        float e = 0.4;
-        float nx = rnoise((vRockPos + vec3(e, 0.0, 0.0)).xz * 0.45) - rnoise((vRockPos - vec3(e, 0.0, 0.0)).xz * 0.45);
-        float nz = rnoise((vRockPos + vec3(0.0, 0.0, e)).xz * 0.45) - rnoise((vRockPos - vec3(0.0, 0.0, e)).xz * 0.45);
-        normal = normalize(normal + vec3(nx, 0.0, nz) * 2.2);
+        // A real 3D gradient perturbed onto the face's tangent plane. Sampling
+        // only the xz plane (as the old shader did) stretched the bump into long
+        // horizontal smears on every vertical cliff face; the gradient works at
+        // any orientation.
+        float nearF = smoothstep(110.0, 8.0, distance(vRockPos, cameraPosition));
+        vec3 gp = vRockPos * 0.62;
+        float e = 0.06;
+        vec3 grad = vec3(
+          rnoise(gp + vec3(e, 0.0, 0.0)) - rnoise(gp - vec3(e, 0.0, 0.0)),
+          rnoise(gp + vec3(0.0, e, 0.0)) - rnoise(gp - vec3(0.0, e, 0.0)),
+          rnoise(gp + vec3(0.0, 0.0, e)) - rnoise(gp - vec3(0.0, 0.0, e))
+        );
+        vec3 gp2 = vRockPos * 2.4;
+        vec3 grad2 = vec3(
+          rnoise(gp2 + vec3(e, 0.0, 0.0)) - rnoise(gp2 - vec3(e, 0.0, 0.0)),
+          rnoise(gp2 + vec3(0.0, e, 0.0)) - rnoise(gp2 - vec3(0.0, e, 0.0)),
+          rnoise(gp2 + vec3(0.0, 0.0, e)) - rnoise(gp2 - vec3(0.0, 0.0, e))
+        );
+        vec3 perturb = (grad - normal * dot(grad, normal)) * 2.0
+                     + (grad2 - normal * dot(grad2, normal)) * 1.2 * nearF;
+        normal = normalize(normal - perturb);
       `);
   };
-  mat.customProgramCacheKey = () => 'rock-v1';
+  mat.customProgramCacheKey = () => 'rock-v4';
   return mat;
 }
 
 // ------------------------------------------------------------------ canyon walls
+// A slot canyon, but not a straight tube: a steep bank, then ledges that step
+// back, then a tall upper face. The offsets grow in two bursts (bank, then
+// cliff) so the silhouette reads as stacked rock rather than one flat wall.
 const WALL_ROWS = [
-  { off: 0.55, y: -6.0 },
-  { off: 1.90, y: 0.3 },
-  { off: 2.90, y: 3.5 },
-  { off: 3.70, y: 6.8 },
-  { off: 4.90, y: 10.2 },
-  { off: 6.60, y: 13.8 },
-  { off: 9.80, y: 20.0 },
-  { off: 18.0, y: 27.0 },
+  { off: 0.30, y: -5.4 },
+  { off: 1.20, y: -1.6 },
+  { off: 2.40, y: 2.2 },
+  { off: 3.90, y: 6.2 },
+  { off: 4.80, y: 10.2 },
+  { off: 5.40, y: 14.4 },
+  { off: 6.20, y: 19.4 },
+  { off: 7.80, y: 24.8 },
+  { off: 10.60, y: 31.5 },
+  { off: 15.20, y: 39.0 },
+  { off: 22.00, y: 48.0 },
 ];
 
 // periodic sums of sines: t=0 and t=1 close the loop seamlessly
@@ -435,13 +501,42 @@ function psum(a, terms) {
   return v;
 }
 
+// value noise without a texture: deterministic, cheap, closes over the loop
+function h2(x, z) {
+  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+function vn(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z);
+  const xf = x - xi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = zf * zf * (3 - 2 * zf);
+  const a = h2(xi, zi), b = h2(xi + 1, zi);
+  const c = h2(xi, zi + 1), d = h2(xi + 1, zi + 1);
+  return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+}
+
 export function wallProfile(t, side, rowIndex, narrowK = 1) {
   const row = WALL_ROWS[rowIndex];
   const a = Math.PI * 2 * t;
   // narrower channel => walls squeeze in and tower higher
-  const hf = (0.82 + 0.34 * psum(a, [[3, 1, side * 1.15 + 0.3], [5, 0.55, side * 2.7], [8, 0.3, 1.9]]) * 0.7) * (1 + (narrowK - 1) * 0.16);
-  const jitter = 0.78 + 0.42 * (0.5 + 0.5 * psum(a, [[7, 1, rowIndex * 1.7 + side * 0.9], [13, 0.6, rowIndex * 2.3], [21, 0.35, side * 3.1]]));
-  return { off: row.off * jitter, y: row.y * Math.max(0.55, hf) + psum(a, [[11, 1.1, rowIndex * 1.3], [17, 0.6, side * 2.2]]) };
+  const hf = (0.86 + 0.26 * psum(a, [[3, 1, side * 1.15 + 0.3], [5, 0.55, side * 2.7], [8, 0.3, 1.9]]) * 0.7) * (1 + (narrowK - 1) * 0.2);
+  // stacked slabs: each row is offset by a per-row phase so the wall never
+  // reads as one continuous cloth. Two fast terms plus a per-row random phase
+  // give the sandstone its stepped, slightly misaligned strata.
+  const phase = rowIndex * 2.37 + side * 1.7;
+  const buttress = 1
+    + 0.20 * Math.sin(a * 9 + phase)
+    + 0.12 * Math.sin(a * 17 + rowIndex * 3.1 + side * 0.7)
+    + 0.07 * Math.sin(a * 29 + phase * 1.9);
+  const jitter = (0.88 + 0.22 * (0.5 + 0.5 * psum(a, [[7, 1, rowIndex * 1.7 + side * 0.9], [13, 0.6, rowIndex * 2.3], [21, 0.35, side * 3.1]]))) * buttress;
+  let y = row.y * Math.max(0.55, hf) + psum(a, [[11, 0.9, rowIndex * 1.3], [17, 0.5, side * 2.2]]) + vn(t * 30, rowIndex * 5.1 + side) * 1.1 - 0.55;
+  if (rowIndex >= 6) {
+    // upper thirds: towers and saddles along the rim
+    const rim = vn(t * 64 + side * 13.7, rowIndex * 9.3 + side * 4.1) - 0.5;
+    y += rim * (1.1 + (rowIndex - 6) * 1.5);
+  }
+  return { off: row.off * jitter, y };
 }
 
 export function createCanyonWalls(track) {
@@ -450,10 +545,17 @@ export function createCanyonWalls(track) {
   const indices = [];
   const wet = [];
   let base = 0;
-  const step = 2;
+  // Coarse stations on purpose: flat-shaded quads about 3 m across read as
+  // big stone facets. Fine stations made the same shading blend into vertical
+  // stripes that looked like fabric.
+  const step = 3;
   const stations = Math.floor(track.samples / step);
   const avgHalf = track.widths.reduce((a, b) => a + b, 0) / track.widths.length;
-  const rowColors = [PALETTE.rockWet, PALETTE.rockShadow, PALETTE.rockMid, PALETTE.rockShadow, PALETTE.rockMid, PALETTE.rockLit, PALETTE.rockMid, PALETTE.rockLit];
+  const rowColors = [
+    PALETTE.rockWet, PALETTE.rockShadow, PALETTE.rockMid, PALETTE.rockShadow,
+    PALETTE.rockMid, PALETTE.rockLit, PALETTE.rockMid, PALETTE.rockShadow,
+    PALETTE.rockLit, PALETTE.rockMid, PALETTE.rockLit,
+  ];
 
   for (const side of [-1, 1]) {
     const start = base;
@@ -467,19 +569,58 @@ export function createCanyonWalls(track) {
       for (let row = 0; row < WALL_ROWS.length; row++) {
         const p = wallProfile(t, side, row, narrowK);
         const a = Math.PI * 2 * t;
-        const along = psum(a, [[23, 1, side * 0.8 + row * 0.6], [37, 0.5, row * 0.9 + side * 1.3]]) * (0.8 + row * 0.16);
-        const x = c.x + r.x * side * (hw + p.off) + along * (row * 0.7);
-        const z = c.z + r.z * side * (hw + p.off) + along * (row * 0.7);
-        const y = c.y + p.y + psum(a, [[29, 0.7, row * 2.1 + side], [43, 0.4, side * 1.5]]) * 0.6;
+        // geometry varies slowly along the loop; fast t-frequency terms made
+        // every station fold in and out, which read as vertical curtain pleats
+        const along = psum(a, [[5, 1, side * 0.8 + row * 0.6], [9, 0.45, row * 0.9 + side * 1.3]]) * (0.5 + row * 0.28);
+        const ledge = 0.5 * Math.sin(row * 2.3 + side * 0.9 + a * 3)
+                    + 0.28 * Math.sin(row * 4.1 + side * 2.1 + a * 7);
+        // per-vertex facet: a few decimetres of lateral and vertical noise at a
+        // 3-station period. Without it every quad is a metre-wide smooth strip.
+        // Rock relief at a boulder-sized frequency: 3-station noise on offset
+        // and height. Flat shading then reads as stacked outcrops instead of a
+        // smooth extruded ribbon.
+        const facet = (vn(s * 0.42 + side * 17.3, row * 3.7 + side * 5.1) - 0.5);
+        const facet2 = (vn(s * 0.16 + side * 41.9, row * 5.3 + side * 13.7) - 0.5);
+        const facetY = (vn(s * 0.37 + side * 31.7, row * 7.3 + side * 11.9) - 0.5);
+        const lat = hw + p.off + ledge * 0.55 + along
+                  + facet * (0.75 + row * 0.10)
+                  + facet2 * (0.35 + row * 0.22);
+        const x = c.x + r.x * side * lat;
+        const z = c.z + r.z * side * lat;
+        const y = c.y + p.y + psum(a, [[7, 0.7, row * 2.1 + side], [13, 0.4, side * 1.5]]) * 0.7
+                + facetY * (0.55 + row * 0.26);
         positions.push(x, y, z);
         wet.push(THREE.MathUtils.clamp((3.4 - (y - c.y)) / 3.6, 0, 1));
 
-        const band = 0.5 + 0.5 * Math.sin(y * 0.95 + 6.2 * Math.sin(a * 2) + psum(a, [[31, 1.4, side * 2.4]]));
-        const base = new THREE.Color(rowColors[row]);
-        const alt = new THREE.Color(row % 2 === 0 ? PALETTE.rockMid : PALETTE.rockLit);
-        const col = base.clone().lerp(alt, 0.12 + 0.26 * band);
-        if (row >= 4) col.lerp(new THREE.Color(PALETTE.rockShadow), 0.10 + 0.20 * (0.5 + 0.5 * psum(a, [[9, 1, side + 0.4]])));
-        const shade = 0.78 + 0.30 * (0.5 + 0.5 * psum(a, [[17, 1, row * 1.3 + side * 2.1], [27, 0.4, side * 0.7]]));
+        // Colour from world height, not from the row index: row-index bands
+        // came out as perfectly parallel dark/light stripes (wood grain).
+        // A noise-warped height coordinate gives strata of unequal thickness
+        // that drift and pinch the way real bedding planes do.
+        const wx = x, wz = z;
+        const warp = (vn(wx * 0.035 + side * 7.1, wz * 0.035 + 2.6) - 0.5) * 2.4
+                   + (vn(wx * 0.11 + 19.4, wz * 0.11 + side * 5.3) - 0.5) * 0.9;
+        const hh = (y - c.y) * 0.30 + warp;
+        // three interleaved bands at incommensurate frequencies + one slow zone
+        const b1 = 0.5 + 0.5 * Math.sin(hh * 3.9);
+        const b2 = 0.5 + 0.5 * Math.sin(hh * 7.3 + 2.1);
+        const zone = 0.5 + 0.5 * Math.sin(hh * 1.15 + 5.2);
+        const deep = new THREE.Color(PALETTE.rockShadow);
+        const mid = new THREE.Color(PALETTE.rockMid);
+        const lit = new THREE.Color(PALETTE.rockLit);
+        const col = mid.clone();
+        col.lerp(lit, b1 * 0.72 + zone * 0.38);
+        col.lerp(deep, (1 - b2) * 0.46 + (1 - zone) * 0.30);
+        // waterline stain: the first couple of metres above the river are dark
+        // and slightly cool, then a bleached dry band above that
+        const above = y - c.y;
+        const stain = THREE.MathUtils.clamp(1 - above / 1.9, 0, 1);
+        if (stain > 0) col.lerp(new THREE.Color('#2a1815'), stain * 0.55);
+        const bleach = THREE.MathUtils.clamp((above - 2.6) / 1.4, 0, 1) * THREE.MathUtils.clamp(1 - (above - 4.2) / 1.6, 0, 1);
+        if (bleach > 0) col.lerp(new THREE.Color('#cfa382'), bleach * 0.22);
+        // higher up gets paler and dustier; the wet base stays dark
+        if (row >= 5) col.lerp(new THREE.Color('#c08a5c'), 0.06 + 0.10 * b2);
+        // broad patch shading so a buttress face is not a flat slab
+        const shade = 0.84 + 0.20 * vn(wx * 0.07 + side * 5.7, wz * 0.07 + 9.4);
         col.multiplyScalar(shade);
         colors.push(col.r, col.g, col.b);
       }
@@ -623,8 +764,11 @@ export async function createRocks(scene, track) {
   const placements = variants.map(() => []);
   const colliders = [];
   const gateTs = track.checkpointTs(4).concat([track.finishT, track.startT]);
+  const rampTs = (track.rampDefs || []).map((r) => r.t);
 
   const nearGate = (t) => gateTs.some((g) => Math.abs(track.deltaT(g, t)) < 0.016);
+  // a boulder under the lip of a jump deck would make the landing unreadable
+  const nearRamp = (t) => rampTs.some((g) => Math.abs(track.deltaT(g, t)) < 0.035);
 
   // channel obstacles: alternating sides. Narrow gorges force the rock to hug
   // the bank so a full-width lane always remains; wide basins may leave a
@@ -634,7 +778,7 @@ export async function createRocks(scene, track) {
   for (let i = 0; i < obstacleCount; i++) {
     let t = 0.05 + rng() * 0.90;
     let guard = 0;
-    while (nearGate(t) && guard++ < 24) t = 0.05 + rng() * 0.90;
+    while ((nearGate(t) || nearRamp(t)) && guard++ < 40) t = 0.05 + rng() * 0.90;
     const side = i % 2 === 0 ? 1 : -1;
     const hw = track.halfWidthAt(t);
     const vi = i % variants.length;
@@ -663,14 +807,15 @@ export async function createRocks(scene, track) {
   }
 
   // decorative rocks along the banks on every lap segment
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 54; i++) {
     const t = 0.03 + rng() * 0.94;
     const side = rng() < 0.5 ? -1 : 1;
     const f = track.frameAt(t);
-    const off = f.halfWidth + 0.55 + rng() * 1.35;
+    const off = f.halfWidth + 0.75 + rng() * 1.6;
     const p = f.p.clone().addScaledVector(f.right, side * off);
     const vi = Math.floor(rng() * variants.length);
-    placements[vi].push({ p, s: 0.9 + rng() * 2.2, rot: rng() * Math.PI * 2 });
+    // sink them so the visible half is the rounded top, not a floating slab
+    placements[vi].push({ p, s: 0.7 + rng() * 1.4, rot: rng() * Math.PI * 2, sink: 0.5 + rng() * 0.7 });
   }
 
   // soft contact shadows under the in-channel rocks
@@ -710,7 +855,7 @@ export async function createRocks(scene, track) {
     const dummy = new THREE.Object3D();
     list.forEach((it, i) => {
       dummy.position.copy(it.p);
-      dummy.position.y = it.p.y - 0.22;
+      dummy.position.y = it.p.y - 0.22 - (it.sink || 0);
       dummy.rotation.set(0, it.rot, 0);
       dummy.scale.setScalar(it.s);
       dummy.updateMatrix();
@@ -738,9 +883,9 @@ export async function createPlants(scene, track) {
   const rng = mulberry32(track.def.seed * 211 + 13);
   const made = [];
   const specs = [
-    { name: 'Palm', count: 46, rim: true },
-    { name: 'FernBush', count: 150, rim: false },
-    { name: 'FlowerBush', count: 120, rim: false },
+    { name: 'Palm', count: 64, rim: true },
+    { name: 'FernBush', count: 220, rim: false },
+    { name: 'FlowerBush', count: 190, rim: false },
   ];
   const avgHalf = track.widths.reduce((a, b) => a + b, 0) / track.widths.length;
 
@@ -813,6 +958,213 @@ export async function createPlants(scene, track) {
     made.push(mesh);
   }
   return made;
+}
+
+// ------------------------------------------------------------------ launch ramps
+// Floating timber kickers. Three parts: a trestle of dark pilings under the
+// deck, the plank deck itself, and a pair of orange marker posts at the lip so
+// a driver at speed can read the jump before it arrives.
+export function createRamps(scene, track) {
+  const group = new THREE.Group();
+  group.name = 'Ramps';
+  const ramps = track.ramps();
+  if (!ramps.length) return { group, ramps: [] };
+
+  const plankTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#8a6a44';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 18; i++) {
+      const y = (i / 18) * 256;
+      const tone = 30 + Math.floor(Math.random() * 34);
+      ctx.fillStyle = `rgb(${128 + tone}, ${97 + tone * 0.72}, ${62 + tone * 0.5})`;
+      ctx.fillRect(0, y + 1, 256, 256 / 18 - 2);
+      // grain
+      for (let k = 0; k < 26; k++) {
+        ctx.strokeStyle = `rgba(58,38,22,${0.05 + Math.random() * 0.10})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const gy = y + Math.random() * (256 / 18);
+        ctx.moveTo(0, gy);
+        ctx.bezierCurveTo(80, gy + (Math.random() - 0.5) * 4, 170, gy + (Math.random() - 0.5) * 4, 256, gy + (Math.random() - 0.5) * 3);
+        ctx.stroke();
+      }
+      // seam between planks
+      ctx.fillStyle = 'rgba(40,26,14,0.55)';
+      ctx.fillRect(0, y + 256 / 18 - 1.5, 256, 1.5);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  })();
+
+  // hazard chevrons painted over the planks at the lip
+  const deckCanvas = document.createElement('canvas');
+  deckCanvas.width = 256; deckCanvas.height = 256;
+  {
+    const ctx = deckCanvas.getContext('2d');
+    ctx.fillStyle = '#8a6a44';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 18; i++) {
+      const y = (i / 18) * 256;
+      const tone = 30 + Math.floor(Math.random() * 34);
+      ctx.fillStyle = `rgb(${128 + tone}, ${97 + tone * 0.72}, ${62 + tone * 0.5})`;
+      ctx.fillRect(0, y + 1, 256, 256 / 18 - 2);
+      ctx.fillStyle = 'rgba(40,26,14,0.5)';
+      ctx.fillRect(0, y + 256 / 18 - 1.5, 256, 1.5);
+    }
+    ctx.save();
+    ctx.globalAlpha = 0.95;
+    for (let i = 0; i < 3; i++) {
+      const y = 14 + i * 24;
+      ctx.fillStyle = i % 2 === 0 ? '#e8703a' : '#f4f4f0';
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(128, y + 26);
+      ctx.lineTo(256, y);
+      ctx.lineTo(256, y + 11);
+      ctx.lineTo(128, y + 37);
+      ctx.lineTo(0, y + 11);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  const deckTex = new THREE.CanvasTexture(deckCanvas);
+  deckTex.colorSpace = THREE.SRGBColorSpace;
+  deckTex.wrapS = deckTex.wrapT = THREE.RepeatWrapping;
+
+  const deckMat = new THREE.MeshStandardMaterial({
+    map: deckTex, roughness: 0.84, metalness: 0.02, side: THREE.DoubleSide,
+  });
+  const timberMat = new THREE.MeshStandardMaterial({ color: C('#4a3524'), roughness: 0.92 });
+  const capMat = new THREE.MeshStandardMaterial({
+    color: C('#e8703a'), roughness: 0.5, emissive: C('#7a2f10'), emissiveIntensity: 0.18,
+  });
+
+  const built = [];
+  ramps.forEach((r, idx) => {
+    const g = new THREE.Group();
+    g.name = `Ramp_${idx}`;
+    g.position.copy(r.foot);
+    g.rotation.y = r.yaw;
+
+    // deck: a strip the boat rides, curving up to the lip
+    const segs = 14;
+    const pos = [];
+    const uv = [];
+    const idxs = [];
+    const halfW = r.width * 0.5;
+    for (let i = 0; i <= segs; i++) {
+      const k = i / segs;
+      const z = k * r.length;
+      const y = r.rise * Math.pow(k, 1.35);
+      pos.push(-halfW, y, z, halfW, y, z);
+      uv.push(0, k, 1, k);
+      if (i > 0) {
+        const a = (i - 1) * 2;
+        idxs.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      }
+    }
+    const deckGeo = new THREE.BufferGeometry();
+    deckGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    deckGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    deckGeo.setIndex(idxs);
+    deckGeo.computeVertexNormals();
+    const deck = new THREE.Mesh(deckGeo, deckMat);
+    deck.receiveShadow = true;
+    deck.castShadow = true;
+    g.add(deck);
+
+    // side skirts reach down into the water so the deck reads as a built
+    // structure standing in the channel, not a flat raft floating on it
+    // side cheeks: a solid timber wedge under each edge, so from the water the
+    // structure reads as a kicker standing on the bed rather than a raft
+    for (const side of [-1, 1]) {
+      const sp = [];
+      const sidx = [];
+      for (let i = 0; i <= segs; i++) {
+        const k = i / segs;
+        const z = k * r.length;
+        const y = r.rise * Math.pow(k, 1.35);
+        sp.push(side * halfW, y, z, side * halfW, -1.55, z);
+        if (i > 0) {
+          const a = (i - 1) * 2;
+          sidx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        }
+      }
+      const sg = new THREE.BufferGeometry();
+      sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+      sg.setIndex(sidx);
+      sg.computeVertexNormals();
+      g.add(new THREE.Mesh(sg, timberMat));
+    }
+    // timber kerb along both edges of the running surface
+    for (const side of [-1, 1]) {
+      const kp = [];
+      const kuv = [];
+      const kidx = [];
+      for (let i = 0; i <= segs; i++) {
+        const k = i / segs;
+        const z = k * r.length;
+        const y = r.rise * Math.pow(k, 1.35);
+        kp.push(side * halfW, y + 0.10, z, side * (halfW - 0.26), y + 0.10, z);
+        kuv.push(0, k, 1, k);
+        if (i > 0) {
+          const a = (i - 1) * 2;
+          if (side === 1) kidx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+          else kidx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+        }
+      }
+      const kg = new THREE.BufferGeometry();
+      kg.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3));
+      kg.setAttribute('uv', new THREE.Float32BufferAttribute(kuv, 2));
+      kg.setIndex(kidx);
+      kg.computeVertexNormals();
+      g.add(new THREE.Mesh(kg, timberMat));
+    }
+
+    // trestle: two rows of pilings down to the riverbed
+    const pileGeo = new THREE.CylinderGeometry(0.13, 0.16, 1, 7);
+    for (let i = 1; i < segs; i += 3) {
+      const k = i / segs;
+      const z = k * r.length;
+      const top = r.rise * Math.pow(k, 1.35);
+      const depth = Math.max(1.4, top + 1.6);
+      for (const side of [-1, 1]) {
+        const pile = new THREE.Mesh(pileGeo, timberMat);
+        pile.position.set(side * (halfW - 0.22), top - depth * 0.5, z);
+        pile.scale.set(1, depth, 1);
+        pile.castShadow = false;
+        g.add(pile);
+      }
+      // cross brace
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.1, 0.12, 0.12), timberMat);
+      brace.position.set(0, top - 0.55, z);
+      g.add(brace);
+    }
+
+    // lip markers: two orange posts and a low rail across the take-off edge
+    const postGeo = new THREE.CylinderGeometry(0.07, 0.08, 1.15, 8);
+    for (const side of [-1, 1]) {
+      const post = new THREE.Mesh(postGeo, capMat);
+      post.position.set(side * (halfW - 0.1), r.rise + 0.45, r.length - 0.1);
+      g.add(post);
+    }
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.1, 0.1, 0.1), capMat);
+    rail.position.set(0, r.rise + 0.05, r.length - 0.1);
+    g.add(rail);
+
+    g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    group.add(g);
+    built.push({ def: r, group: g });
+  });
+
+  scene.add(group);
+  return { group, ramps: built };
 }
 
 // ------------------------------------------------------------------ gates
@@ -958,11 +1310,11 @@ export function createStartGate(scene, track) {
 // ------------------------------------------------------------------ lighting
 export function createLighting(scene, renderer) {
   scene.background = new THREE.Color('#6fb0dd');
-  scene.fog = new THREE.Fog(new THREE.Color('#a7cfe4'), 190, 760);
-  const hemi = new THREE.HemisphereLight(0xbde4f6, 0x7d4c3a, 0.95);
+  scene.fog = new THREE.Fog(new THREE.Color('#a7cfe4'), 210, 820);
+  const hemi = new THREE.HemisphereLight(0xe0d3bd, 0xb07a52, 1.18);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe2b8, 2.45);
-  sun.position.set(90, 130, -70);
+  const sun = new THREE.DirectionalLight(0xffddaa, 3.0);
+  sun.position.set(-90, 130, -70);
   sun.castShadow = USE_SHADOWS;
   sun.shadow.mapSize.set(2048, 2048);
   const sc = sun.shadow.camera;
@@ -973,11 +1325,11 @@ export function createLighting(scene, renderer) {
   sun.target.position.set(0, 0, 0);
   scene.add(sun.target);
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0x9fc9e8, 0.42);
-  fill.position.set(-70, 50, 90);
+  const fill = new THREE.DirectionalLight(0xb4cfe4, 0.30);
+  fill.position.set(70, 50, 90);
   scene.add(fill);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.98;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = USE_SHADOWS;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;

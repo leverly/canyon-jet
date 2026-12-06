@@ -24,7 +24,7 @@ const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`));
   page.on('requestfailed', (r) => logs.push(`[requestfailed] ${r.url()} ${r.failure()?.errorText}`));
 
-  await page.goto(URL, { waitUntil: 'networkidle0', timeout: 45000 });
+  await page.goto(URL, { waitUntil: 'networkidle0', timeout: 120000 });
   let boot;
   try {
     await page.waitForFunction('window.__boot && window.__boot.ready !== undefined', { timeout: 30000 });

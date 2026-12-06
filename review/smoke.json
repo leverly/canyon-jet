@@ -4,41 +4,108 @@
   },
   "snap": {
     "mode": "title",
-    "timeLeft": 84,
+    "countdownT": 0,
+    "simTime": 49.8195,
+    "timeLeft": 162,
+    "raceTime": 162,
     "score": 0,
+    "lap": 1,
+    "laps": 3,
+    "lapTimes": [],
     "gatesCleared": 0,
+    "gatesThisLap": 0,
     "nextGate": 0,
-    "gateCount": 9,
+    "gateCount": 4,
     "streak": 0,
+    "collisions": 0,
+    "bankHits": 0,
     "best": 0,
     "pos": {
-      "x": 2.690365608254403,
-      "z": 32.119335352564526
+      "x": 170.76249517059813,
+      "y": 0.46641709368801326,
+      "z": 61.44469647281472
     },
-    "heading": 0.08729571986913846,
+    "heading": -0.18224461039279138,
     "speedKmh": 0,
     "normSpeed": 0,
+    "airborne": false,
+    "airY": 0,
+    "jumps": 0,
     "nitro": 1,
-    "boosting": false,
-    "t": 0.021999966403918974,
-    "lateral": 0.00024378001240776424,
-    "halfWidth": 14.961001241365812,
+    "t": 0.022000453179185975,
+    "lateral": 3.050207730980065,
+    "halfWidth": 12.255966411235796,
     "nextGatePos": {
-      "x": -1.868660828904698,
-      "z": 109.247365889563
+      "x": 135.83701451261788,
+      "z": 140.58618468628663
     },
-    "nextGateT": 0.075,
+    "nextGateT": 0.095,
     "finishReason": null,
-    "drawCalls": 1,
-    "triangles": 1,
+    "trackId": "redstone",
+    "rank": 6,
+    "finalRank": null,
+    "field": 6,
+    "playerProgress": 0.00949681528662416,
+    "raceClock": 0,
+    "boats": [
+      {
+        "name": "VIPER",
+        "isPlayer": false,
+        "progress": 0.0254,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      },
+      {
+        "name": "KESTREL",
+        "isPlayer": false,
+        "progress": 0.0254,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      },
+      {
+        "name": "MANTIS",
+        "isPlayer": false,
+        "progress": 0.0177,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      },
+      {
+        "name": "COBRA",
+        "isPlayer": false,
+        "progress": 0.0177,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      },
+      {
+        "name": "WREN",
+        "isPlayer": false,
+        "progress": 0.01,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      },
+      {
+        "name": "YOU",
+        "isPlayer": true,
+        "progress": 0.0095,
+        "lap": 1,
+        "finished": false,
+        "kmh": 0
+      }
+    ],
+    "drawCalls": 311,
+    "triangles": 366436,
     "avgFrameMs": 0
   },
   "logs": [
-    "[warn] [.WebGL-0x1240050b400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warn] [.WebGL-0x1240050b400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warn] [.WebGL-0x1240050b400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warn] [.WebGL-0x1240050b400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
-    "[error] Failed to load resource: the server responded with a status of 404 (File not found)",
+    "[warn] [.WebGL-0x13400aca200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warn] [.WebGL-0x13400aca200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warn] [.WebGL-0x13400aca200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warn] [.WebGL-0x13400aca200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
     "[log] [sandstone] ready JSHandle@object"
   ]
 }

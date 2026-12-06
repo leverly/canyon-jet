@@ -119,8 +119,10 @@ const norm = (a) => {
     beforeTime: beforePause.timeLeft,
   };
 
-  // ---- restart via R
+  // ---- restart via Shift+R (plain R only recovers onto the line)
+  await page.keyboard.down('ShiftLeft');
   await page.keyboard.press('KeyR');
+  await page.keyboard.up('ShiftLeft');
   await wait(500);
   const afterRestart = await page.evaluate(() => window.__game.snapshot());
   out.stages.restart = {

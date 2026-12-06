@@ -36,7 +36,8 @@ export class Minimap {
     }
     const pad = 22;
     const span = Math.max(maxX - minX, maxZ - minZ);
-    this.scale = (this.size - pad * 2) / Math.max(1, span);
+    this.span = Math.max(1, span);
+    this.scale = (this.size - pad * 2) / this.span;
     this.midX = (minX + maxX) / 2;
     this.midZ = (minZ + maxZ) / 2;
 
@@ -54,10 +55,31 @@ export class Minimap {
     this.lastRank = -1;
     this.lastGap = null;
     this.arrow = 0;
+
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  resize() {
+    const size = Math.max(150, Math.min(PANEL, Math.round(window.innerHeight * 0.3)));
+    if (size === this.size) return;
+    this.size = size;
+    if (this.canvas) {
+      this.canvas.width = Math.round(size * this.dpr);
+      this.canvas.height = Math.round(size * this.dpr);
+      this.canvas.style.width = `${size}px`;
+      this.canvas.style.height = `${size}px`;
+    }
+    if (this.root) this.root.style.width = `${size + 20}px`;
+    this.scale = (size - 22 * 2) / Math.max(1, this.span);
   }
 
   show(on) {
     if (this.root) this.root.classList.toggle('hidden', !on);
+  }
+
+  resetReadout() {
+    this.lastRank = -1;
+    this.lastGap = null;
   }
 
   mx(x) { return this.size / 2 + (x - this.midX) * this.scale; }
@@ -66,6 +88,8 @@ export class Minimap {
   draw(state) {
     const ctx = this.ctx;
     if (!ctx) return;
+    const want = Math.round(Math.min(PANEL, Math.max(150, window.innerHeight * 0.3)));
+    if (Math.abs(this.size - want) > 4) this.resize();
     const { boat, standings, playerIndex } = state;
     const S = this.size;
 

@@ -3,76 +3,76 @@
     "redstone": {
       "final": {
         "mode": "finished",
-        "rank": 1,
-        "finalRank": 1,
+        "rank": 2,
+        "finalRank": 2,
         "lap": 3,
         "gates": 12,
-        "score": 85215,
-        "timeLeft": 40.4,
+        "score": 84769,
+        "timeLeft": 43.2,
         "lapTimes": [
-          55,
+          53.3,
           51.7,
-          51.7
+          52.2
         ],
-        "collisions": 1,
+        "collisions": 0,
         "bankHits": 0,
         "finishReason": "finish",
-        "playerProgress": 3.002
+        "playerProgress": 2.999
       },
       "rivals": [
         {
           "name": "VIPER",
+          "progress": 3.002,
+          "lap": 3,
+          "finished": true,
+          "finishTime": 157.1,
+          "pos": {
+            "x": 167.8,
+            "z": 51.5
+          }
+        },
+        {
+          "name": "KESTREL",
           "progress": 2.954,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 175.6,
-            "z": -4.9
-          }
-        },
-        {
-          "name": "KESTREL",
-          "progress": 2.931,
-          "lap": 3,
-          "finished": false,
-          "finishTime": null,
-          "pos": {
-            "x": 177.1,
-            "z": -32.5
+            "x": 177.3,
+            "z": -6.9
           }
         },
         {
           "name": "MANTIS",
+          "progress": 2.95,
+          "lap": 3,
+          "finished": false,
+          "finishTime": null,
+          "pos": {
+            "x": 172.7,
+            "z": -9.6
+          }
+        },
+        {
+          "name": "COBRA",
+          "progress": 2.926,
+          "lap": 3,
+          "finished": false,
+          "finishTime": null,
+          "pos": {
+            "x": 176.3,
+            "z": -38.2
+          }
+        },
+        {
+          "name": "WREN",
           "progress": 2.923,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 176.6,
+            "x": 173.5,
             "z": -41.9
-          }
-        },
-        {
-          "name": "COBRA",
-          "progress": 2.908,
-          "lap": 3,
-          "finished": false,
-          "finishTime": null,
-          "pos": {
-            "x": 171.2,
-            "z": -61.4
-          }
-        },
-        {
-          "name": "WREN",
-          "progress": 2.896,
-          "lap": 3,
-          "finished": false,
-          "finishTime": null,
-          "pos": {
-            "x": 168.9,
-            "z": -71.3
           }
         }
       ],
@@ -136,12 +136,12 @@
             },
             {
               "n": "COBRA",
-              "p": 0.09,
+              "p": 0.1,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.08,
+              "p": 0.09,
               "f": false
             },
             {
@@ -163,7 +163,7 @@
             },
             {
               "n": "KESTREL",
-              "p": 0.19,
+              "p": 0.2,
               "f": false
             },
             {
@@ -173,12 +173,12 @@
             },
             {
               "n": "COBRA",
-              "p": 0.18,
+              "p": 0.19,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.17,
+              "p": 0.18,
               "f": false
             },
             {
@@ -195,32 +195,32 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.29,
+              "p": 0.3,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.28,
+              "p": 0.29,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.28,
+              "p": 0.29,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.27,
+              "p": 0.28,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.26,
+              "p": 0.27,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.25,
+              "p": 0.27,
               "f": false
             }
           ]
@@ -232,180 +232,180 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.38,
+              "p": 0.39,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.37,
+              "p": 0.38,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.37,
+              "p": 0.38,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.36,
+              "p": 0.37,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.35,
+              "p": 0.36,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.33,
+              "p": 0.36,
               "f": false
             }
           ]
         },
         {
           "s": 25,
-          "rank": 6,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.48,
+              "p": 0.49,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.46,
+              "p": 0.48,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.45,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 0.45,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 0.44,
+              "p": 0.47,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.43,
+              "p": 0.46,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 0.46,
+              "f": false
+            },
+            {
+              "n": "WREN",
+              "p": 0.45,
               "f": false
             }
           ]
         },
         {
           "s": 30,
-          "rank": 5,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.57,
+              "p": 0.58,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.55,
+              "p": 0.57,
               "f": false
             },
             {
               "n": "MANTIS",
+              "p": 0.57,
+              "f": false
+            },
+            {
+              "n": "YOU",
               "p": 0.55,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.54,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 0.53,
+              "p": 0.55,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.53,
+              "p": 0.54,
               "f": false
             }
           ]
         },
         {
           "s": 35,
-          "rank": 5,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.66,
+              "p": 0.68,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.64,
+              "p": 0.66,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.64,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 0.63,
+              "p": 0.66,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.62,
+              "p": 0.65,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 0.64,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.61,
+              "p": 0.63,
               "f": false
             }
           ]
         },
         {
           "s": 40,
-          "rank": 5,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.75,
+              "p": 0.78,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.73,
+              "p": 0.76,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.73,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 0.72,
+              "p": 0.75,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.71,
+              "p": 0.75,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 0.73,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.7,
+              "p": 0.73,
               "f": false
             }
           ]
@@ -417,106 +417,106 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.85,
+              "p": 0.87,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.83,
+              "p": 0.85,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.82,
+              "p": 0.84,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.81,
+              "p": 0.84,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.8,
+              "p": 0.82,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.79,
+              "p": 0.82,
               "f": false
             }
           ]
         },
         {
           "s": 50,
-          "rank": 4,
+          "rank": 3,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.94,
+              "p": 0.96,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.92,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 0.91,
+              "p": 0.94,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.9,
+              "p": 0.94,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 0.94,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.89,
+              "p": 0.91,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.88,
+              "p": 0.91,
               "f": false
             }
           ]
         },
         {
           "s": 55,
-          "rank": 3,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
               "n": "VIPER",
+              "p": 1.06,
+              "f": false
+            },
+            {
+              "n": "YOU",
               "p": 1.03,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.01,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 1,
+              "p": 1.03,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1,
+              "p": 1.03,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.98,
+              "p": 1,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.97,
+              "p": 1,
               "f": false
             }
           ]
@@ -528,32 +528,32 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.12,
+              "p": 1.16,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 1.1,
+              "p": 1.13,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.1,
+              "p": 1.13,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.09,
+              "p": 1.13,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.07,
+              "p": 1.09,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.06,
+              "p": 1.09,
               "f": false
             }
           ]
@@ -565,32 +565,32 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.22,
+              "p": 1.25,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 1.2,
+              "p": 1.23,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.19,
+              "p": 1.22,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.18,
+              "p": 1.22,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.16,
+              "p": 1.18,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.15,
+              "p": 1.18,
               "f": false
             }
           ]
@@ -602,32 +602,32 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.31,
+              "p": 1.35,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 1.29,
+              "p": 1.33,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.28,
+              "p": 1.31,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.27,
+              "p": 1.31,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.25,
+              "p": 1.28,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.24,
+              "p": 1.27,
               "f": false
             }
           ]
@@ -639,32 +639,32 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.4,
+              "p": 1.44,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 1.39,
+              "p": 1.42,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.37,
+              "p": 1.4,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.36,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 1.34,
+              "p": 1.4,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.33,
+              "p": 1.37,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 1.37,
               "f": false
             }
           ]
@@ -676,32 +676,32 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.5,
+              "p": 1.54,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 1.48,
+              "p": 1.52,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.46,
+              "p": 1.5,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.45,
+              "p": 1.49,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.43,
+              "p": 1.46,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.42,
+              "p": 1.46,
               "f": false
             }
           ]
@@ -713,550 +713,550 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.59,
+              "p": 1.63,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 1.58,
+              "p": 1.61,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.56,
+              "p": 1.59,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.54,
+              "p": 1.59,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.53,
+              "p": 1.56,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.52,
+              "p": 1.55,
               "f": false
             }
           ]
         },
         {
           "s": 90,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.68,
+              "n": "VIPER",
+              "p": 1.73,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.68,
+              "n": "YOU",
+              "p": 1.72,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.65,
+              "p": 1.68,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.63,
+              "p": 1.68,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.62,
+              "p": 1.65,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.61,
+              "p": 1.65,
               "f": false
             }
           ]
         },
         {
           "s": 95,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.78,
+              "n": "VIPER",
+              "p": 1.82,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.77,
+              "n": "YOU",
+              "p": 1.81,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.74,
+              "p": 1.78,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.73,
+              "p": 1.78,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.71,
+              "p": 1.75,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.7,
+              "p": 1.74,
               "f": false
             }
           ]
         },
         {
           "s": 100,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.87,
+              "n": "VIPER",
+              "p": 1.92,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.87,
+              "n": "YOU",
+              "p": 1.91,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.83,
+              "p": 1.87,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.82,
+              "p": 1.87,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.8,
+              "p": 1.84,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.79,
+              "p": 1.84,
               "f": false
             }
           ]
         },
         {
           "s": 105,
-          "rank": 1,
-          "lap": 2,
+          "rank": 2,
+          "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.97,
+              "n": "VIPER",
+              "p": 2.01,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.96,
+              "n": "YOU",
+              "p": 2,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.92,
+              "p": 1.96,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.91,
+              "p": 1.96,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.9,
+              "p": 1.93,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.89,
+              "p": 1.93,
               "f": false
             }
           ]
         },
         {
           "s": 110,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.07,
+              "n": "VIPER",
+              "p": 2.11,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.05,
+              "n": "YOU",
+              "p": 2.1,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.02,
+              "p": 2.06,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.01,
+              "p": 2.05,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.99,
+              "p": 2.03,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.98,
+              "p": 2.03,
               "f": false
             }
           ]
         },
         {
           "s": 115,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.17,
+              "n": "VIPER",
+              "p": 2.2,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.14,
+              "n": "YOU",
+              "p": 2.2,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.11,
+              "p": 2.15,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.1,
+              "p": 2.15,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.09,
+              "p": 2.12,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.07,
+              "p": 2.12,
               "f": false
             }
           ]
         },
         {
           "s": 120,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.26,
+              "n": "VIPER",
+              "p": 2.3,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.24,
+              "n": "YOU",
+              "p": 2.29,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.21,
+              "p": 2.25,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.2,
+              "p": 2.24,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.18,
+              "p": 2.22,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.17,
+              "p": 2.22,
               "f": false
             }
           ]
         },
         {
           "s": 125,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.36,
-              "f": false
-            },
-            {
               "n": "VIPER",
-              "p": 2.33,
+              "p": 2.39,
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 2.3,
+              "n": "YOU",
+              "p": 2.39,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.29,
+              "p": 2.34,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 2.34,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.28,
+              "p": 2.32,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.26,
+              "p": 2.31,
               "f": false
             }
           ]
         },
         {
           "s": 130,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.46,
+              "n": "VIPER",
+              "p": 2.49,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.42,
+              "n": "YOU",
+              "p": 2.49,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.4,
+              "p": 2.44,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.39,
+              "p": 2.44,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.37,
+              "p": 2.41,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.36,
+              "p": 2.41,
               "f": false
             }
           ]
         },
         {
           "s": 135,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.55,
+              "n": "VIPER",
+              "p": 2.58,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.52,
+              "n": "YOU",
+              "p": 2.58,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.49,
+              "p": 2.53,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.48,
+              "p": 2.53,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.46,
+              "p": 2.51,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.45,
+              "p": 2.5,
               "f": false
             }
           ]
         },
         {
           "s": 140,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.65,
+              "n": "VIPER",
+              "p": 2.68,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.61,
+              "n": "YOU",
+              "p": 2.67,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.58,
+              "p": 2.63,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.58,
+              "p": 2.62,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.56,
+              "p": 2.6,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.55,
+              "p": 2.6,
               "f": false
             }
           ]
         },
         {
           "s": 145,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.75,
+              "n": "VIPER",
+              "p": 2.77,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.71,
+              "n": "YOU",
+              "p": 2.77,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.68,
+              "p": 2.72,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.67,
+              "p": 2.72,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.65,
+              "p": 2.7,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.65,
+              "p": 2.69,
               "f": false
             }
           ]
         },
         {
           "s": 150,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.84,
+              "n": "VIPER",
+              "p": 2.87,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.8,
+              "n": "YOU",
+              "p": 2.87,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.77,
+              "p": 2.82,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.77,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 2.75,
+              "p": 2.81,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.74,
+              "p": 2.79,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 2.79,
               "f": false
             }
           ]
         },
         {
           "s": 155,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.94,
+              "n": "VIPER",
+              "p": 2.96,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.89,
+              "n": "YOU",
+              "p": 2.96,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.87,
+              "p": 2.91,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.86,
+              "p": 2.91,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.84,
+              "p": 2.89,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.84,
+              "p": 2.89,
               "f": false
             }
           ]
@@ -1266,76 +1266,76 @@
     "granite": {
       "final": {
         "mode": "finished",
-        "rank": 4,
-        "finalRank": 4,
+        "rank": 1,
+        "finalRank": 1,
         "lap": 3,
         "gates": 12,
-        "score": 80283,
-        "timeLeft": 25.3,
+        "score": 85831,
+        "timeLeft": 45.6,
         "lapTimes": [
-          52.5,
-          49.6,
-          49.8
+          48.4,
+          47.3,
+          47.1
         ],
-        "collisions": 7,
+        "collisions": 0,
         "bankHits": 0,
         "finishReason": "finish",
-        "playerProgress": 2.998
+        "playerProgress": 2.999
       },
       "rivals": [
         {
           "name": "VIPER",
-          "progress": 3.02,
+          "progress": 2.969,
           "lap": 3,
-          "finished": true,
-          "finishTime": 149.8,
+          "finished": false,
+          "finishTime": null,
           "pos": {
-            "x": 142,
-            "z": 57.5
+            "x": 169.1,
+            "z": 13.5
           }
         },
         {
           "name": "KESTREL",
-          "progress": 3.006,
+          "progress": 2.937,
           "lap": 3,
-          "finished": true,
-          "finishTime": 151.3,
+          "finished": false,
+          "finishTime": null,
           "pos": {
-            "x": 153.7,
-            "z": 49.2
+            "x": 174.4,
+            "z": -22.2
           }
         },
         {
           "name": "MANTIS",
-          "progress": 2.998,
+          "progress": 2.908,
           "lap": 3,
-          "finished": true,
-          "finishTime": 151.9,
+          "finished": false,
+          "finishTime": null,
           "pos": {
-            "x": 155.9,
-            "z": 41.4
+            "x": 168.2,
+            "z": -52.3
           }
         },
         {
           "name": "COBRA",
-          "progress": 2.95,
+          "progress": 2.903,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 172.8,
-            "z": -7.7
+            "x": 167.9,
+            "z": -58.2
           }
         },
         {
           "name": "WREN",
-          "progress": 2.941,
+          "progress": 2.911,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 172.7,
-            "z": -17.3
+            "x": 168.2,
+            "z": -48.5
           }
         }
       ],
@@ -1347,12 +1347,12 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.02,
+              "p": 0.03,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.02,
+              "p": 0.03,
               "f": false
             },
             {
@@ -1384,7 +1384,7 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.11,
+              "p": 0.12,
               "f": false
             },
             {
@@ -1404,7 +1404,7 @@
             },
             {
               "n": "WREN",
-              "p": 0.09,
+              "p": 0.1,
               "f": false
             },
             {
@@ -1421,7 +1421,7 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.21,
+              "p": 0.22,
               "f": false
             },
             {
@@ -1431,17 +1431,17 @@
             },
             {
               "n": "MANTIS",
-              "p": 0.2,
+              "p": 0.21,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.19,
+              "p": 0.2,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.19,
+              "p": 0.2,
               "f": false
             },
             {
@@ -1458,7 +1458,7 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.31,
+              "p": 0.32,
               "f": false
             },
             {
@@ -1468,34 +1468,34 @@
             },
             {
               "n": "MANTIS",
-              "p": 0.3,
+              "p": 0.31,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.29,
+              "p": 0.3,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.28,
+              "p": 0.29,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.26,
+              "p": 0.29,
               "f": false
             }
           ]
         },
         {
           "s": 20,
-          "rank": 6,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.41,
+              "p": 0.43,
               "f": false
             },
             {
@@ -1505,187 +1505,192 @@
             },
             {
               "n": "MANTIS",
+              "p": 0.41,
+              "f": false
+            },
+            {
+              "n": "YOU",
               "p": 0.4,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.39,
+              "p": 0.4,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.38,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 0.37,
+              "p": 0.39,
               "f": false
             }
           ]
         },
         {
           "s": 25,
-          "rank": 6,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.51,
+              "p": 0.53,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.5,
+              "p": 0.52,
               "f": false
             },
             {
               "n": "MANTIS",
+              "p": 0.51,
+              "f": false
+            },
+            {
+              "n": "YOU",
               "p": 0.5,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.48,
+              "p": 0.5,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.48,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 0.47,
+              "p": 0.49,
               "f": false
             }
           ]
         },
         {
           "s": 30,
-          "rank": 6,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.61,
+              "p": 0.64,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.6,
+              "p": 0.62,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.6,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 0.58,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 0.57,
+              "p": 0.61,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.56,
+              "p": 0.61,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 0.59,
+              "f": false
+            },
+            {
+              "n": "WREN",
+              "p": 0.59,
               "f": false
             }
           ]
         },
         {
           "s": 35,
-          "rank": 6,
+          "rank": 2,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.71,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 0.7,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 0.69,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 0.68,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 0.67,
+              "p": 0.74,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.66,
+              "p": 0.72,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 0.72,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 0.71,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 0.69,
+              "f": false
+            },
+            {
+              "n": "WREN",
+              "p": 0.69,
               "f": false
             }
           ]
         },
         {
           "s": 40,
-          "rank": 6,
+          "rank": 2,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.81,
+              "p": 0.84,
+              "f": false
+            },
+            {
+              "n": "YOU",
+              "p": 0.82,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.8,
+              "p": 0.82,
               "f": false
             },
             {
               "n": "MANTIS",
+              "p": 0.81,
+              "f": false
+            },
+            {
+              "n": "WREN",
               "p": 0.79,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.77,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 0.76,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 0.76,
+              "p": 0.79,
               "f": false
             }
           ]
         },
         {
           "s": 45,
-          "rank": 6,
+          "rank": 2,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.91,
+              "p": 0.95,
+              "f": false
+            },
+            {
+              "n": "YOU",
+              "p": 0.93,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.9,
+              "p": 0.92,
               "f": false
             },
             {
@@ -1694,35 +1699,40 @@
               "f": false
             },
             {
-              "n": "COBRA",
-              "p": 0.87,
-              "f": false
-            },
-            {
               "n": "WREN",
-              "p": 0.86,
+              "p": 0.89,
               "f": false
             },
             {
-              "n": "YOU",
-              "p": 0.84,
+              "n": "COBRA",
+              "p": 0.89,
               "f": false
             }
           ]
         },
         {
           "s": 50,
-          "rank": 6,
-          "lap": 1,
+          "rank": 2,
+          "lap": 2,
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.01,
+              "p": 1.05,
+              "f": false
+            },
+            {
+              "n": "YOU",
+              "p": 1.04,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1,
+              "p": 1.02,
+              "f": false
+            },
+            {
+              "n": "WREN",
+              "p": 0.99,
               "f": false
             },
             {
@@ -1732,33 +1742,33 @@
             },
             {
               "n": "COBRA",
-              "p": 0.97,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 0.96,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 0.95,
+              "p": 0.99,
               "f": false
             }
           ]
         },
         {
           "s": 55,
-          "rank": 6,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.11,
+              "p": 1.15,
+              "f": false
+            },
+            {
+              "n": "YOU",
+              "p": 1.14,
               "f": false
             },
             {
               "n": "KESTREL",
+              "p": 1.12,
+              "f": false
+            },
+            {
+              "n": "WREN",
               "p": 1.09,
               "f": false
             },
@@ -1769,80 +1779,18 @@
             },
             {
               "n": "COBRA",
-              "p": 1.06,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 1.05,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 1.05,
+              "p": 1.09,
               "f": false
             }
           ]
         },
         {
           "s": 60,
-          "rank": 4,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.21,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 1.19,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.19,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 1.16,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 1.16,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 1.15,
-              "f": false
-            }
-          ]
-        },
-        {
-          "s": 65,
-          "rank": 5,
-          "lap": 2,
-          "boats": [
-            {
-              "n": "VIPER",
-              "p": 1.31,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 1.29,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.28,
-              "f": false
-            },
-            {
-              "n": "COBRA",
               "p": 1.26,
               "f": false
             },
@@ -1852,35 +1800,35 @@
               "f": false
             },
             {
+              "n": "KESTREL",
+              "p": 1.22,
+              "f": false
+            },
+            {
               "n": "WREN",
-              "p": 1.25,
+              "p": 1.19,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 1.19,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 1.19,
               "f": false
             }
           ]
         },
         {
-          "s": 70,
-          "rank": 5,
+          "s": 65,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.41,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 1.39,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.38,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 1.35,
+              "p": 1.36,
               "f": false
             },
             {
@@ -1889,30 +1837,35 @@
               "f": false
             },
             {
+              "n": "KESTREL",
+              "p": 1.32,
+              "f": false
+            },
+            {
               "n": "WREN",
-              "p": 1.34,
+              "p": 1.29,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 1.29,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 1.29,
               "f": false
             }
           ]
         },
         {
-          "s": 75,
-          "rank": 4,
+          "s": 70,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.51,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 1.49,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.48,
+              "p": 1.47,
               "f": false
             },
             {
@@ -1921,318 +1874,333 @@
               "f": false
             },
             {
-              "n": "COBRA",
-              "p": 1.45,
+              "n": "KESTREL",
+              "p": 1.43,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.44,
+              "p": 1.4,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 1.39,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 1.39,
+              "f": false
+            }
+          ]
+        },
+        {
+          "s": 75,
+          "rank": 2,
+          "lap": 2,
+          "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.57,
+              "f": false
+            },
+            {
+              "n": "YOU",
+              "p": 1.57,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 1.53,
+              "f": false
+            },
+            {
+              "n": "WREN",
+              "p": 1.5,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 1.5,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 1.49,
               "f": false
             }
           ]
         },
         {
           "s": 80,
-          "rank": 5,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.61,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 1.59,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.58,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 1.55,
+              "p": 1.67,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 1.54,
+              "p": 1.67,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 1.63,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.54,
+              "p": 1.6,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 1.6,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 1.6,
               "f": false
             }
           ]
         },
         {
           "s": 85,
-          "rank": 4,
+          "rank": 1,
           "lap": 2,
           "boats": [
             {
+              "n": "YOU",
+              "p": 1.78,
+              "f": false
+            },
+            {
               "n": "VIPER",
-              "p": 1.71,
+              "p": 1.77,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.68,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.68,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 1.64,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 1.64,
+              "p": 1.73,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.63,
+              "p": 1.71,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 1.7,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 1.7,
               "f": false
             }
           ]
         },
         {
           "s": 90,
-          "rank": 4,
+          "rank": 1,
           "lap": 2,
           "boats": [
             {
+              "n": "YOU",
+              "p": 1.88,
+              "f": false
+            },
+            {
               "n": "VIPER",
-              "p": 1.81,
+              "p": 1.88,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.78,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.77,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 1.75,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 1.74,
+              "p": 1.84,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.73,
+              "p": 1.81,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 1.81,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 1.8,
               "f": false
             }
           ]
         },
         {
           "s": 95,
-          "rank": 4,
+          "rank": 1,
           "lap": 2,
           "boats": [
             {
+              "n": "YOU",
+              "p": 1.99,
+              "f": false
+            },
+            {
               "n": "VIPER",
-              "p": 1.91,
+              "p": 1.98,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.88,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.87,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 1.85,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 1.84,
+              "p": 1.94,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.82,
+              "p": 1.91,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 1.91,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 1.91,
               "f": false
             }
           ]
         },
         {
           "s": 100,
-          "rank": 4,
-          "lap": 2,
-          "boats": [
-            {
-              "n": "VIPER",
-              "p": 2.01,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 1.98,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.97,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 1.96,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 1.93,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 1.92,
-              "f": false
-            }
-          ]
-        },
-        {
-          "s": 105,
-          "rank": 4,
+          "rank": 1,
           "lap": 3,
           "boats": [
             {
-              "n": "VIPER",
-              "p": 2.11,
+              "n": "YOU",
+              "p": 2.09,
               "f": false
             },
             {
-              "n": "KESTREL",
+              "n": "VIPER",
               "p": 2.08,
               "f": false
             },
             {
-              "n": "MANTIS",
-              "p": 2.07,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 2.06,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 2.03,
+              "n": "KESTREL",
+              "p": 2.04,
               "f": false
             },
             {
               "n": "WREN",
               "p": 2.02,
               "f": false
-            }
-          ]
-        },
-        {
-          "s": 110,
-          "rank": 3,
-          "lap": 3,
-          "boats": [
-            {
-              "n": "VIPER",
-              "p": 2.21,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 2.18,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 2.17,
-              "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.17,
+              "p": 2.02,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.13,
+              "p": 2.01,
+              "f": false
+            }
+          ]
+        },
+        {
+          "s": 105,
+          "rank": 1,
+          "lap": 3,
+          "boats": [
+            {
+              "n": "YOU",
+              "p": 2.2,
+              "f": false
+            },
+            {
+              "n": "VIPER",
+              "p": 2.19,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 2.15,
               "f": false
             },
             {
               "n": "WREN",
               "p": 2.12,
               "f": false
-            }
-          ]
-        },
-        {
-          "s": 115,
-          "rank": 4,
-          "lap": 3,
-          "boats": [
-            {
-              "n": "VIPER",
-              "p": 2.3,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 2.28,
-              "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.26,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 2.26,
+              "p": 2.12,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.23,
+              "p": 2.12,
+              "f": false
+            }
+          ]
+        },
+        {
+          "s": 110,
+          "rank": 1,
+          "lap": 3,
+          "boats": [
+            {
+              "n": "YOU",
+              "p": 2.31,
+              "f": false
+            },
+            {
+              "n": "VIPER",
+              "p": 2.29,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 2.25,
               "f": false
             },
             {
               "n": "WREN",
+              "p": 2.23,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 2.22,
+              "f": false
+            },
+            {
+              "n": "COBRA",
               "p": 2.22,
               "f": false
             }
           ]
         },
         {
-          "s": 120,
-          "rank": 4,
+          "s": 115,
+          "rank": 1,
           "lap": 3,
           "boats": [
+            {
+              "n": "YOU",
+              "p": 2.42,
+              "f": false
+            },
             {
               "n": "VIPER",
               "p": 2.4,
@@ -2240,110 +2208,110 @@
             },
             {
               "n": "KESTREL",
-              "p": 2.38,
+              "p": 2.36,
+              "f": false
+            },
+            {
+              "n": "WREN",
+              "p": 2.33,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.37,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 2.36,
+              "p": 2.33,
               "f": false
             },
             {
               "n": "COBRA",
               "p": 2.32,
               "f": false
+            }
+          ]
+        },
+        {
+          "s": 120,
+          "rank": 1,
+          "lap": 3,
+          "boats": [
+            {
+              "n": "YOU",
+              "p": 2.52,
+              "f": false
+            },
+            {
+              "n": "VIPER",
+              "p": 2.5,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 2.46,
+              "f": false
             },
             {
               "n": "WREN",
-              "p": 2.32,
+              "p": 2.44,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 2.43,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 2.43,
               "f": false
             }
           ]
         },
         {
           "s": 125,
-          "rank": 4,
+          "rank": 1,
           "lap": 3,
           "boats": [
             {
+              "n": "YOU",
+              "p": 2.63,
+              "f": false
+            },
+            {
               "n": "VIPER",
-              "p": 2.51,
+              "p": 2.6,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.48,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 2.47,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 2.47,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 2.42,
+              "p": 2.57,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.42,
+              "p": 2.54,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 2.54,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 2.53,
               "f": false
             }
           ]
         },
         {
           "s": 130,
-          "rank": 4,
+          "rank": 1,
           "lap": 3,
           "boats": [
-            {
-              "n": "VIPER",
-              "p": 2.61,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 2.58,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 2.57,
-              "f": false
-            },
             {
               "n": "YOU",
-              "p": 2.55,
+              "p": 2.74,
               "f": false
             },
-            {
-              "n": "COBRA",
-              "p": 2.52,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 2.51,
-              "f": false
-            }
-          ]
-        },
-        {
-          "s": 135,
-          "rank": 4,
-          "lap": 3,
-          "boats": [
             {
               "n": "VIPER",
               "p": 2.71,
@@ -2351,39 +2319,39 @@
             },
             {
               "n": "KESTREL",
-              "p": 2.68,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 2.66,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 2.65,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 2.62,
+              "p": 2.67,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.61,
+              "p": 2.65,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 2.64,
+              "f": false
+            },
+            {
+              "n": "COBRA",
+              "p": 2.64,
               "f": false
             }
           ]
         },
         {
-          "s": 140,
-          "rank": 3,
+          "s": 135,
+          "rank": 1,
           "lap": 3,
           "boats": [
             {
+              "n": "YOU",
+              "p": 2.84,
+              "f": false
+            },
+            {
               "n": "VIPER",
-              "p": 2.8,
+              "p": 2.81,
               "f": false
             },
             {
@@ -2392,32 +2360,32 @@
               "f": false
             },
             {
-              "n": "YOU",
-              "p": 2.76,
+              "n": "WREN",
+              "p": 2.75,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.76,
+              "p": 2.75,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.71,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 2.71,
+              "p": 2.74,
               "f": false
             }
           ]
         },
         {
-          "s": 145,
-          "rank": 4,
+          "s": 140,
+          "rank": 1,
           "lap": 3,
           "boats": [
+            {
+              "n": "YOU",
+              "p": 2.94,
+              "f": false
+            },
             {
               "n": "VIPER",
               "p": 2.91,
@@ -2429,60 +2397,18 @@
               "f": false
             },
             {
-              "n": "MANTIS",
+              "n": "WREN",
               "p": 2.86,
               "f": false
             },
             {
-              "n": "YOU",
-              "p": 2.86,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 2.81,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 2.81,
-              "f": false
-            }
-          ]
-        },
-        {
-          "s": 150,
-          "rank": 3,
-          "lap": 3,
-          "boats": [
-            {
-              "n": "VIPER",
-              "p": 3.01,
-              "f": true
-            },
-            {
-              "n": "KESTREL",
-              "p": 2.98,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 2.96,
-              "f": false
-            },
-            {
               "n": "MANTIS",
-              "p": 2.96,
+              "p": 2.85,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.91,
-              "f": false
-            },
-            {
-              "n": "WREN",
-              "p": 2.91,
+              "p": 2.85,
               "f": false
             }
           ]
@@ -2496,72 +2422,72 @@
         "finalRank": 1,
         "lap": 3,
         "gates": 12,
-        "score": 87608,
-        "timeLeft": 55.1,
+        "score": 87611,
+        "timeLeft": 55,
         "lapTimes": [
-          61.3,
-          60,
-          60
+          61.6,
+          59.9,
+          59.9
         ],
         "collisions": 0,
         "bankHits": 0,
         "finishReason": "finish",
-        "playerProgress": 3.003
+        "playerProgress": 3.001
       },
       "rivals": [
         {
           "name": "VIPER",
-          "progress": 2.945,
+          "progress": 2.979,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 204.2,
-            "z": -17.2
+            "x": 201.5,
+            "z": 28.2
           }
         },
         {
           "name": "KESTREL",
-          "progress": 2.925,
+          "progress": 2.94,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 202.6,
-            "z": -46.1
+            "x": 206.9,
+            "z": -25.4
           }
         },
         {
           "name": "MANTIS",
-          "progress": 2.92,
+          "progress": 2.943,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 204.2,
-            "z": -51.3
+            "x": 203.4,
+            "z": -20.7
           }
         },
         {
           "name": "COBRA",
-          "progress": 2.901,
+          "progress": 2.918,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 198.6,
-            "z": -77.2
+            "x": 204.6,
+            "z": -55.3
           }
         },
         {
           "name": "WREN",
-          "progress": 2.894,
+          "progress": 2.914,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 199.5,
-            "z": -87.2
+            "x": 203.2,
+            "z": -61.4
           }
         }
       ],
@@ -2573,22 +2499,22 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.03,
+              "p": 0.02,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.03,
+              "p": 0.02,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.01,
+              "p": 0.02,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.01,
+              "p": 0.02,
               "f": false
             },
             {
@@ -2635,7 +2561,7 @@
             },
             {
               "n": "YOU",
-              "p": 0.06,
+              "p": 0.07,
               "f": false
             }
           ]
@@ -2647,7 +2573,7 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.17,
+              "p": 0.18,
               "f": false
             },
             {
@@ -2657,7 +2583,7 @@
             },
             {
               "n": "MANTIS",
-              "p": 0.16,
+              "p": 0.17,
               "f": false
             },
             {
@@ -2667,7 +2593,7 @@
             },
             {
               "n": "WREN",
-              "p": 0.15,
+              "p": 0.16,
               "f": false
             },
             {
@@ -2679,22 +2605,22 @@
         },
         {
           "s": 15,
-          "rank": 5,
+          "rank": 6,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.25,
+              "p": 0.26,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.24,
+              "p": 0.25,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.24,
+              "p": 0.25,
               "f": false
             },
             {
@@ -2703,34 +2629,39 @@
               "f": false
             },
             {
-              "n": "YOU",
-              "p": 0.24,
+              "n": "WREN",
+              "p": 0.23,
               "f": false
             },
             {
-              "n": "WREN",
-              "p": 0.22,
+              "n": "YOU",
+              "p": 0.23,
               "f": false
             }
           ]
         },
         {
           "s": 20,
-          "rank": 4,
+          "rank": 5,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.33,
+              "p": 0.34,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.32,
+              "p": 0.33,
               "f": false
             },
             {
               "n": "MANTIS",
+              "p": 0.33,
+              "f": false
+            },
+            {
+              "n": "COBRA",
               "p": 0.32,
               "f": false
             },
@@ -2740,39 +2671,34 @@
               "f": false
             },
             {
-              "n": "COBRA",
-              "p": 0.31,
-              "f": false
-            },
-            {
               "n": "WREN",
-              "p": 0.3,
+              "p": 0.31,
               "f": false
             }
           ]
         },
         {
           "s": 25,
-          "rank": 2,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
+              "p": 0.42,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 0.41,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 0.41,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.4,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 0.4,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
               "p": 0.4,
               "f": false
             },
@@ -2783,18 +2709,28 @@
             },
             {
               "n": "WREN",
-              "p": 0.38,
+              "p": 0.39,
               "f": false
             }
           ]
         },
         {
           "s": 30,
-          "rank": 2,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
+              "p": 0.5,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 0.49,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 0.49,
               "f": false
             },
@@ -2804,34 +2740,34 @@
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 0.48,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 0.48,
-              "f": false
-            },
-            {
               "n": "COBRA",
-              "p": 0.46,
+              "p": 0.47,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.45,
+              "p": 0.47,
               "f": false
             }
           ]
         },
         {
           "s": 35,
-          "rank": 2,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
+              "p": 0.58,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 0.57,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 0.57,
               "f": false
             },
@@ -2841,34 +2777,34 @@
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 0.56,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
+              "n": "COBRA",
               "p": 0.55,
               "f": false
             },
             {
-              "n": "COBRA",
-              "p": 0.54,
-              "f": false
-            },
-            {
               "n": "WREN",
-              "p": 0.53,
+              "p": 0.55,
               "f": false
             }
           ]
         },
         {
           "s": 40,
-          "rank": 2,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
+              "p": 0.67,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 0.65,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 0.65,
               "f": false
             },
@@ -2878,34 +2814,29 @@
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 0.64,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
+              "n": "COBRA",
               "p": 0.63,
               "f": false
             },
             {
-              "n": "COBRA",
-              "p": 0.62,
-              "f": false
-            },
-            {
               "n": "WREN",
-              "p": 0.61,
+              "p": 0.62,
               "f": false
             }
           ]
         },
         {
           "s": 45,
-          "rank": 2,
+          "rank": 3,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
+              "p": 0.75,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
               "p": 0.73,
               "f": false
             },
@@ -2915,23 +2846,18 @@
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 0.71,
-              "f": false
-            },
-            {
               "n": "MANTIS",
-              "p": 0.71,
+              "p": 0.73,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.7,
+              "p": 0.71,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.68,
+              "p": 0.7,
               "f": false
             }
           ]
@@ -2943,7 +2869,7 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.81,
+              "p": 0.83,
               "f": false
             },
             {
@@ -2953,577 +2879,577 @@
             },
             {
               "n": "KESTREL",
-              "p": 0.79,
+              "p": 0.81,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.79,
+              "p": 0.81,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.77,
+              "p": 0.78,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.76,
+              "p": 0.78,
               "f": false
             }
           ]
         },
         {
           "s": 55,
-          "rank": 1,
+          "rank": 3,
           "lap": 1,
           "boats": [
             {
-              "n": "YOU",
-              "p": 0.9,
+              "n": "VIPER",
+              "p": 0.91,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "MANTIS",
+              "p": 0.89,
+              "f": false
+            },
+            {
+              "n": "YOU",
               "p": 0.89,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.87,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 0.87,
+              "p": 0.89,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.85,
+              "p": 0.86,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.84,
+              "p": 0.86,
               "f": false
             }
           ]
         },
         {
           "s": 60,
-          "rank": 1,
+          "rank": 2,
           "lap": 1,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 0.99,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 0.98,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 0.97,
+              "n": "MANTIS",
+              "p": 0.98,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.95,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 0.94,
+              "p": 0.97,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.93,
+              "p": 0.94,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.92,
+              "p": 0.94,
               "f": false
             }
           ]
         },
         {
           "s": 65,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.08,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.06,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "MANTIS",
               "p": 1.05,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.03,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.02,
+              "p": 1.05,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.01,
+              "p": 1.02,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1,
+              "p": 1.01,
               "f": false
             }
           ]
         },
         {
           "s": 70,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.16,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.15,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "MANTIS",
               "p": 1.13,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.11,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.11,
+              "p": 1.13,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.09,
+              "p": 1.1,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.08,
+              "p": 1.1,
               "f": false
             }
           ]
         },
         {
           "s": 75,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.24,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.23,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "MANTIS",
               "p": 1.21,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.19,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.19,
+              "p": 1.21,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.17,
+              "p": 1.18,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.16,
+              "p": 1.18,
               "f": false
             }
           ]
         },
         {
           "s": 80,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.32,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.31,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "MANTIS",
               "p": 1.29,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.27,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.26,
+              "p": 1.29,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.25,
+              "p": 1.26,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.24,
+              "p": 1.26,
               "f": false
             }
           ]
         },
         {
           "s": 85,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.41,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.4,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "MANTIS",
               "p": 1.37,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.35,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.34,
+              "p": 1.37,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.32,
+              "p": 1.34,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.32,
+              "p": 1.34,
               "f": false
             }
           ]
         },
         {
           "s": 90,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.49,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.48,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "MANTIS",
               "p": 1.45,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.43,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.42,
+              "p": 1.45,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.41,
+              "p": 1.42,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.41,
+              "p": 1.42,
               "f": false
             }
           ]
         },
         {
           "s": 95,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.57,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.56,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.54,
+              "n": "MANTIS",
+              "p": 1.53,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.51,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.51,
+              "p": 1.53,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.49,
+              "p": 1.5,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.49,
+              "p": 1.5,
               "f": false
             }
           ]
         },
         {
           "s": 100,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
+              "n": "VIPER",
               "p": 1.65,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.62,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 1.59,
+              "n": "YOU",
+              "p": 1.64,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.59,
+              "p": 1.61,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 1.61,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.57,
+              "p": 1.58,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.56,
+              "p": 1.58,
               "f": false
             }
           ]
         },
         {
           "s": 105,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.73,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.73,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "MANTIS",
               "p": 1.69,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.67,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.66,
+              "p": 1.69,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.65,
+              "p": 1.66,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.65,
+              "p": 1.66,
               "f": false
             }
           ]
         },
         {
           "s": 110,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.82,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.81,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.78,
+              "n": "MANTIS",
+              "p": 1.77,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.75,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.75,
+              "p": 1.77,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.73,
+              "p": 1.74,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.73,
+              "p": 1.74,
               "f": false
             }
           ]
         },
         {
           "s": 115,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.9,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.9,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.86,
+              "n": "MANTIS",
+              "p": 1.85,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.83,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.83,
+              "p": 1.85,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.81,
+              "p": 1.83,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.81,
+              "p": 1.82,
               "f": false
             }
           ]
         },
         {
           "s": 120,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.98,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.98,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "MANTIS",
               "p": 1.94,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.92,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.91,
+              "p": 1.93,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.89,
+              "p": 1.91,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.89,
+              "p": 1.91,
               "f": false
             }
           ]
         },
         {
           "s": 125,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.07,
+              "n": "VIPER",
+              "p": 2.06,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "YOU",
+              "p": 2.06,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 2.02,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 1.99,
+              "p": 2.01,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.98,
+              "p": 1.99,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.97,
+              "p": 1.99,
               "f": false
             }
           ]
@@ -3540,27 +3466,27 @@
             },
             {
               "n": "VIPER",
+              "p": 2.14,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 2.1,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.08,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 2.07,
+              "p": 2.1,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.06,
+              "p": 2.07,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.05,
+              "p": 2.07,
               "f": false
             }
           ]
@@ -3577,27 +3503,27 @@
             },
             {
               "n": "VIPER",
+              "p": 2.22,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 2.18,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.16,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 2.16,
+              "p": 2.18,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.14,
+              "p": 2.15,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.13,
+              "p": 2.15,
               "f": false
             }
           ]
@@ -3609,32 +3535,32 @@
           "boats": [
             {
               "n": "YOU",
-              "p": 2.32,
+              "p": 2.31,
               "f": false
             },
             {
               "n": "VIPER",
-              "p": 2.27,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 2.24,
+              "p": 2.3,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.24,
+              "p": 2.26,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 2.26,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.22,
+              "p": 2.24,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.22,
+              "p": 2.23,
               "f": false
             }
           ]
@@ -3651,27 +3577,27 @@
             },
             {
               "n": "VIPER",
-              "p": 2.35,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 2.33,
+              "p": 2.39,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.32,
+              "p": 2.34,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 2.34,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.3,
+              "p": 2.32,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.3,
+              "p": 2.32,
               "f": false
             }
           ]
@@ -3688,27 +3614,27 @@
             },
             {
               "n": "VIPER",
+              "p": 2.47,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 2.43,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.41,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 2.41,
+              "p": 2.42,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.39,
+              "p": 2.4,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.39,
+              "p": 2.4,
               "f": false
             }
           ]
@@ -3720,32 +3646,32 @@
           "boats": [
             {
               "n": "YOU",
-              "p": 2.57,
+              "p": 2.56,
               "f": false
             },
             {
               "n": "VIPER",
-              "p": 2.52,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 2.49,
+              "p": 2.55,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.49,
+              "p": 2.51,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 2.51,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.47,
+              "p": 2.48,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.47,
+              "p": 2.48,
               "f": false
             }
           ]
@@ -3762,27 +3688,27 @@
             },
             {
               "n": "VIPER",
-              "p": 2.6,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 2.58,
+              "p": 2.63,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.57,
+              "p": 2.59,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 2.59,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.55,
+              "p": 2.57,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.55,
+              "p": 2.56,
               "f": false
             }
           ]
@@ -3799,27 +3725,27 @@
             },
             {
               "n": "VIPER",
+              "p": 2.71,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 2.68,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.66,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 2.65,
+              "p": 2.67,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.64,
+              "p": 2.65,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.63,
+              "p": 2.65,
               "f": false
             }
           ]
@@ -3836,27 +3762,27 @@
             },
             {
               "n": "VIPER",
+              "p": 2.79,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 2.76,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.74,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 2.73,
+              "p": 2.76,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.72,
+              "p": 2.73,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.71,
+              "p": 2.73,
               "f": false
             }
           ]
@@ -3873,27 +3799,27 @@
             },
             {
               "n": "VIPER",
+              "p": 2.88,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
               "p": 2.84,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.82,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 2.82,
+              "p": 2.84,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.8,
+              "p": 2.81,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.79,
+              "p": 2.81,
               "f": false
             }
           ]
@@ -3910,27 +3836,27 @@
             },
             {
               "n": "VIPER",
-              "p": 2.93,
-              "f": false
-            },
-            {
-              "n": "KESTREL",
-              "p": 2.91,
+              "p": 2.96,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.9,
+              "p": 2.92,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 2.92,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.88,
+              "p": 2.9,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.88,
+              "p": 2.89,
               "f": false
             }
           ]
@@ -3940,76 +3866,76 @@
     "serpent": {
       "final": {
         "mode": "finished",
-        "rank": 1,
-        "finalRank": 1,
+        "rank": 2,
+        "finalRank": 2,
         "lap": 3,
         "gates": 12,
-        "score": 88742,
-        "timeLeft": 64.2,
+        "score": 87791,
+        "timeLeft": 64,
         "lapTimes": [
-          54.5,
-          52.9,
-          52.9
+          54.1,
+          52.8,
+          53.5
         ],
         "collisions": 0,
         "bankHits": 0,
         "finishReason": "finish",
-        "playerProgress": 2.997
+        "playerProgress": 2.999
       },
       "rivals": [
         {
           "name": "VIPER",
-          "progress": 2.948,
+          "progress": 3.002,
           "lap": 3,
-          "finished": false,
-          "finishTime": null,
+          "finished": true,
+          "finishTime": 160.3,
           "pos": {
-            "x": 192.2,
-            "z": -7.5
+            "x": 179.4,
+            "z": 52.7
           }
         },
         {
           "name": "KESTREL",
+          "progress": 2.951,
+          "lap": 3,
+          "finished": false,
+          "finishTime": null,
+          "pos": {
+            "x": 194.2,
+            "z": -6.4
+          }
+        },
+        {
+          "name": "MANTIS",
+          "progress": 2.893,
+          "lap": 3,
+          "finished": false,
+          "finishTime": null,
+          "pos": {
+            "x": 175.1,
+            "z": -73.1
+          }
+        },
+        {
+          "name": "COBRA",
           "progress": 2.926,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 191.2,
-            "z": -38
-          }
-        },
-        {
-          "name": "MANTIS",
-          "progress": 2.919,
-          "lap": 3,
-          "finished": false,
-          "finishTime": null,
-          "pos": {
-            "x": 184.1,
-            "z": -41.7
-          }
-        },
-        {
-          "name": "COBRA",
-          "progress": 2.904,
-          "lap": 3,
-          "finished": false,
-          "finishTime": null,
-          "pos": {
-            "x": 182.3,
-            "z": -65.6
+            "x": 191.1,
+            "z": -37.1
           }
         },
         {
           "name": "WREN",
-          "progress": 2.898,
-          "lap": 3,
+          "progress": 1.999,
+          "lap": 2,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 181.6,
-            "z": -68.8
+            "x": 183.1,
+            "z": 49.5
           }
         }
       ],
@@ -4068,7 +3994,7 @@
             },
             {
               "n": "MANTIS",
-              "p": 0.1,
+              "p": 0.09,
               "f": false
             },
             {
@@ -4078,7 +4004,7 @@
             },
             {
               "n": "WREN",
-              "p": 0.08,
+              "p": 0.09,
               "f": false
             },
             {
@@ -4095,7 +4021,7 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.19,
+              "p": 0.2,
               "f": false
             },
             {
@@ -4105,7 +4031,7 @@
             },
             {
               "n": "MANTIS",
-              "p": 0.18,
+              "p": 0.19,
               "f": false
             },
             {
@@ -4115,7 +4041,7 @@
             },
             {
               "n": "WREN",
-              "p": 0.17,
+              "p": 0.18,
               "f": false
             },
             {
@@ -4142,7 +4068,7 @@
             },
             {
               "n": "MANTIS",
-              "p": 0.27,
+              "p": 0.28,
               "f": false
             },
             {
@@ -4164,54 +4090,59 @@
         },
         {
           "s": 20,
-          "rank": 4,
+          "rank": 5,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.38,
+              "p": 0.39,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.36,
+              "p": 0.37,
               "f": false
             },
             {
               "n": "MANTIS",
+              "p": 0.37,
+              "f": false
+            },
+            {
+              "n": "COBRA",
               "p": 0.36,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.35,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 0.35,
+              "p": 0.36,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.34,
+              "p": 0.35,
               "f": false
             }
           ]
         },
         {
           "s": 25,
-          "rank": 3,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.47,
+              "p": 0.48,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.45,
+              "p": 0.46,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 0.46,
               "f": false
             },
             {
@@ -4220,45 +4151,40 @@
               "f": false
             },
             {
-              "n": "MANTIS",
+              "n": "COBRA",
               "p": 0.45,
               "f": false
             },
             {
-              "n": "COBRA",
-              "p": 0.44,
-              "f": false
-            },
-            {
               "n": "WREN",
-              "p": 0.43,
+              "p": 0.44,
               "f": false
             }
           ]
         },
         {
           "s": 30,
-          "rank": 3,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.56,
+              "p": 0.57,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.54,
-              "f": false
-            },
-            {
-              "n": "YOU",
-              "p": 0.54,
+              "p": 0.55,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.54,
+              "p": 0.55,
+              "f": false
+            },
+            {
+              "n": "YOU",
+              "p": 0.55,
               "f": false
             },
             {
@@ -4268,19 +4194,29 @@
             },
             {
               "n": "WREN",
-              "p": 0.52,
+              "p": 0.53,
               "f": false
             }
           ]
         },
         {
           "s": 35,
-          "rank": 2,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
+              "p": 0.66,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
               "p": 0.65,
+              "f": false
+            },
+            {
+              "n": "MANTIS",
+              "p": 0.64,
               "f": false
             },
             {
@@ -4289,34 +4225,29 @@
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 0.63,
-              "f": false
-            },
-            {
-              "n": "MANTIS",
-              "p": 0.63,
-              "f": false
-            },
-            {
               "n": "COBRA",
-              "p": 0.61,
+              "p": 0.62,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.61,
+              "p": 0.62,
               "f": false
             }
           ]
         },
         {
           "s": 40,
-          "rank": 2,
+          "rank": 3,
           "lap": 1,
           "boats": [
             {
               "n": "VIPER",
+              "p": 0.76,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
               "p": 0.74,
               "f": false
             },
@@ -4326,23 +4257,18 @@
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 0.72,
-              "f": false
-            },
-            {
               "n": "MANTIS",
-              "p": 0.72,
+              "p": 0.73,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.7,
+              "p": 0.71,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.7,
+              "p": 0.71,
               "f": false
             }
           ]
@@ -4354,7 +4280,7 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.84,
+              "p": 0.85,
               "f": false
             },
             {
@@ -4364,22 +4290,22 @@
             },
             {
               "n": "KESTREL",
-              "p": 0.81,
+              "p": 0.83,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.81,
+              "p": 0.82,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.79,
+              "p": 0.8,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.79,
+              "p": 0.8,
               "f": false
             }
           ]
@@ -4391,32 +4317,32 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 0.92,
+              "p": 0.94,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 0.92,
+              "p": 0.93,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.9,
+              "p": 0.92,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.9,
+              "p": 0.92,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.88,
+              "p": 0.89,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.87,
+              "p": 0.89,
               "f": false
             }
           ]
@@ -4428,809 +4354,809 @@
           "boats": [
             {
               "n": "VIPER",
-              "p": 1.01,
+              "p": 1.04,
               "f": false
             },
             {
               "n": "YOU",
-              "p": 1.01,
+              "p": 1.02,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 0.99,
+              "p": 1.01,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 0.99,
+              "p": 1.01,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 0.96,
+              "p": 0.98,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 0.96,
+              "p": 0.98,
               "f": false
             }
           ]
         },
         {
           "s": 60,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.11,
+              "n": "VIPER",
+              "p": 1.13,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.1,
+              "n": "YOU",
+              "p": 1.12,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.08,
+              "p": 1.1,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.07,
+              "p": 1.1,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.05,
+              "p": 1.07,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.05,
+              "p": 1.07,
               "f": false
             }
           ]
         },
         {
           "s": 65,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.2,
+              "n": "VIPER",
+              "p": 1.22,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.2,
+              "n": "YOU",
+              "p": 1.21,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.17,
+              "p": 1.19,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.16,
+              "p": 1.19,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.14,
+              "p": 1.16,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.14,
+              "p": 1.16,
               "f": false
             }
           ]
         },
         {
           "s": 70,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.3,
+              "n": "VIPER",
+              "p": 1.31,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.29,
+              "n": "YOU",
+              "p": 1.31,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.26,
+              "p": 1.28,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.26,
+              "p": 1.28,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.23,
+              "p": 1.25,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.23,
+              "p": 1.25,
               "f": false
             }
           ]
         },
         {
           "s": 75,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.39,
+              "n": "VIPER",
+              "p": 1.41,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.38,
+              "n": "YOU",
+              "p": 1.4,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.35,
+              "p": 1.37,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.35,
+              "p": 1.37,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.33,
+              "p": 1.34,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.32,
+              "p": 1.34,
               "f": false
             }
           ]
         },
         {
           "s": 80,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.48,
+              "n": "VIPER",
+              "p": 1.5,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.47,
+              "n": "YOU",
+              "p": 1.5,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.44,
+              "p": 1.46,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.44,
+              "p": 1.46,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.41,
+              "p": 1.43,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.41,
+              "p": 1.43,
               "f": false
             }
           ]
         },
         {
           "s": 85,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.58,
+              "n": "VIPER",
+              "p": 1.6,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.56,
+              "n": "YOU",
+              "p": 1.59,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.53,
+              "p": 1.55,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.53,
+              "p": 1.55,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.5,
+              "p": 1.53,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.5,
+              "p": 1.52,
               "f": false
             }
           ]
         },
         {
           "s": 90,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 1.69,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 1.68,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "KESTREL",
               "p": 1.65,
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 1.62,
-              "f": false
-            },
-            {
               "n": "MANTIS",
-              "p": 1.62,
+              "p": 1.64,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.6,
+              "p": 1.62,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.59,
+              "p": 1.62,
               "f": false
             }
           ]
         },
         {
           "s": 95,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.77,
-              "f": false
-            },
-            {
               "n": "VIPER",
-              "p": 1.75,
+              "p": 1.78,
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 1.71,
+              "n": "YOU",
+              "p": 1.78,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.71,
+              "p": 1.74,
+              "f": false
+            },
+            {
+              "n": "KESTREL",
+              "p": 1.74,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.69,
+              "p": 1.71,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.69,
+              "p": 1.71,
               "f": false
             }
           ]
         },
         {
           "s": 100,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.86,
+              "n": "VIPER",
+              "p": 1.88,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.84,
+              "n": "YOU",
+              "p": 1.87,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.81,
+              "p": 1.83,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.81,
+              "p": 1.83,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.78,
+              "p": 1.8,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.78,
+              "p": 1.8,
               "f": false
             }
           ]
         },
         {
           "s": 105,
-          "rank": 1,
+          "rank": 2,
           "lap": 2,
           "boats": [
             {
-              "n": "YOU",
-              "p": 1.96,
+              "n": "VIPER",
+              "p": 1.97,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 1.93,
+              "n": "YOU",
+              "p": 1.97,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.9,
+              "p": 1.92,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.9,
+              "p": 1.92,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.87,
+              "p": 1.9,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.87,
+              "p": 1.89,
               "f": false
             }
           ]
         },
         {
           "s": 110,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.05,
+              "n": "VIPER",
+              "p": 2.06,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.02,
+              "n": "YOU",
+              "p": 2.06,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 1.99,
+              "p": 2.02,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 1.99,
+              "p": 2.01,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 1.97,
+              "p": 1.99,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 1.96,
+              "p": 1.89,
               "f": false
             }
           ]
         },
         {
           "s": 115,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 2.16,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 2.15,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "KESTREL",
               "p": 2.11,
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 2.08,
-              "f": false
-            },
-            {
               "n": "MANTIS",
-              "p": 2.08,
+              "p": 2.11,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.06,
+              "p": 2.08,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.06,
+              "p": 1.89,
               "f": false
             }
           ]
         },
         {
           "s": 120,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.24,
+              "n": "VIPER",
+              "p": 2.25,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.2,
+              "n": "YOU",
+              "p": 2.25,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.18,
+              "p": 2.2,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.17,
+              "p": 2.2,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.15,
+              "p": 2.18,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.15,
+              "p": 1.89,
               "f": false
             }
           ]
         },
         {
           "s": 125,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 2.34,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 2.34,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "KESTREL",
               "p": 2.3,
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 2.27,
-              "f": false
-            },
-            {
               "n": "MANTIS",
-              "p": 2.26,
+              "p": 2.29,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.24,
+              "p": 2.27,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.24,
+              "p": 1.89,
               "f": false
             }
           ]
         },
         {
           "s": 130,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 2.44,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 2.43,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "KESTREL",
               "p": 2.39,
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 2.36,
-              "f": false
-            },
-            {
               "n": "MANTIS",
-              "p": 2.36,
+              "p": 2.39,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.34,
+              "p": 2.36,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.34,
+              "p": 1.89,
               "f": false
             }
           ]
         },
         {
           "s": 135,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
-              "p": 2.52,
+              "n": "VIPER",
+              "p": 2.53,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.48,
+              "n": "YOU",
+              "p": 2.53,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.46,
+              "p": 2.48,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.45,
+              "p": 2.48,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.43,
+              "p": 2.45,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.43,
+              "p": 1.89,
               "f": false
             }
           ]
         },
         {
           "s": 140,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 2.62,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 2.62,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "KESTREL",
               "p": 2.57,
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 2.55,
-              "f": false
-            },
-            {
               "n": "MANTIS",
-              "p": 2.55,
+              "p": 2.57,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.52,
+              "p": 2.55,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.52,
+              "p": 1.89,
               "f": false
             }
           ]
         },
         {
           "s": 145,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
             {
-              "n": "YOU",
+              "n": "VIPER",
               "p": 2.72,
               "f": false
             },
             {
-              "n": "VIPER",
-              "p": 2.67,
+              "n": "YOU",
+              "p": 2.71,
               "f": false
             },
             {
               "n": "KESTREL",
-              "p": 2.64,
+              "p": 2.67,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.64,
+              "p": 2.66,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.62,
+              "p": 2.64,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.62,
+              "p": 1.89,
               "f": false
             }
           ]
         },
         {
           "s": 150,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 2.81,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 2.81,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "KESTREL",
               "p": 2.76,
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 2.74,
-              "f": false
-            },
-            {
               "n": "MANTIS",
-              "p": 2.74,
+              "p": 2.76,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.71,
+              "p": 2.74,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.71,
+              "p": 1.89,
               "f": false
             }
           ]
         },
         {
           "s": 155,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 2.9,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 2.9,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "KESTREL",
               "p": 2.85,
               "f": false
             },
             {
-              "n": "KESTREL",
-              "p": 2.83,
-              "f": false
-            },
-            {
               "n": "MANTIS",
-              "p": 2.83,
+              "p": 2.85,
               "f": false
             },
             {
               "n": "COBRA",
-              "p": 2.8,
+              "p": 2.83,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.8,
+              "p": 1.9,
               "f": false
             }
           ]
         },
         {
           "s": 160,
-          "rank": 1,
+          "rank": 2,
           "lap": 3,
           "boats": [
+            {
+              "n": "VIPER",
+              "p": 3,
+              "f": false
+            },
             {
               "n": "YOU",
               "p": 3,
               "f": false
             },
             {
-              "n": "VIPER",
+              "n": "KESTREL",
               "p": 2.95,
               "f": false
             },
             {
-              "n": "KESTREL",
+              "n": "COBRA",
               "p": 2.92,
               "f": false
             },
             {
               "n": "MANTIS",
-              "p": 2.92,
-              "f": false
-            },
-            {
-              "n": "COBRA",
-              "p": 2.9,
+              "p": 2.89,
               "f": false
             },
             {
               "n": "WREN",
-              "p": 2.9,
+              "p": 1.99,
               "f": false
             }
           ]
