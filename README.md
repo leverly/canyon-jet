@@ -25,7 +25,7 @@ python3 -m http.server 8123
 
 必须通过 HTTP 打开（ES modules + GLB 不允许 `file://`）。运行时不需要 npm，也不需要联网：three.js r170 已 vendored，语音与模型都在本地。
 
-画质：标题界面可切 `LOW / MEDIUM / HIGH`，或 `?q=low|medium|high`；天气：标题界面 `DAY / NIGHT / RAIN`，或 `?w=day|night|rain`。默认 day + high。`?paint=1` 恢复参考图水面贴图（对照用），`?fg=1` 恢复参考图前景画板。
+画质：标题界面可切 `LOW / MEDIUM / HIGH`，或 `?q=low|medium|high`；天气：标题界面 `DAY / NIGHT / RAIN`，或 `?w=day|night|rain`。默认 day + high。`?paint=1` 恢复参考图水面贴图（对照用）。
 
 ## 操作
 
@@ -96,7 +96,7 @@ python3 -m http.server 8123
 - 归位/卡死恢复测试（`tests/recovery.cjs` → `review/recovery.json`）：R 归位后 mode/圈数/得分/检查点/氮气保持不变、船落在中心线（|lateral| < 0.15）、朝向误差 < 0.05 rad；Shift+R 仍回到倒计时；把船塞进“礁石 + 岸壁”的 0.2 m 缝隙只按住油门，7 s 内滑出 34 m；按住油门无位移 2.2 s 会触发 `auto` 归位。
 - 无 JS 异常、无 shader 编译错误；赛道切换 / 天气切换 / 参考图查看 / 回车开局均验证通过。
 - 跳板测试（`tests/autopilot-jumps.cjs` → `review/autopilot-jumps.json`）：三圈红石循环内触发 4 次起跳（两条跳板每圈都踩到），最高腾空 3.12 m，落水特效与撞击音正常。
-- GPU：Apple M3 Pro / Chrome headless (ANGLE Metal) / 1280×720 / high = **60.1 fps**（311 draw calls，366,230 triangles，含六船、小地图与跳板；五对手各 1 次 draw call）。
+- GPU：Apple M3 Pro / Chrome headless (ANGLE Metal) / 1280×720 / high = **60 fps**（152 draw calls，358,222 triangles，含六船、小地图与跳板；五对手各 1 次 draw call）。跳板与门柱已按材质合并，绘制调用比上一版少一半。
 - 软件光栅（SwiftShader，仅用于自动化截图）：960×540 low ≈ 10 fps，**不代表真机性能**。
 
 ## 参考图对照（90% 路线）
@@ -142,14 +142,15 @@ app/                       运行时代码
   src/hud.js               HUD 绑定
   src/quality.js           画质档
   src/weather.js           白天/夜景/雨天、雨丝、闪电、船灯
-  src/painted.js           参考图裁切的天空/水面/白沫/前景画板
-  assets/painted/          绘制贴图与参考画板
+  src/painted.js           参考图裁切的水面/白沫/画板贴图加载
+  assets/painted/          水面贴图 / 白沫 / 参考画板（?paint=1 与 ?matte= 用）
   assets/reference-photo.jpg 标题钥匙画/参考查看器
   assets/                  boat.glb / rocks.glb / plants.glb / voice/*.mp3
-  vendor/                  three.js r170 + 所需 addons（MIT）
-production/blender/        build_boat.py / build_nature.py + 预览图
+  vendor/                  three.js r170 + 14 个实际引用的 addons（未用的 71 个已删，MIT）
+production/blender/        build_boat.py / build_nature.py（预览图由脚本重建，不入库）
 references/                参考原图（未修改）
-tests/                     puppeteer 验收脚本（circuits.cjs 四条赛道三圈 / race-6boats.cjs 六船排位 / race-behaviour.cjs 暂停·重开·绘制量）
+tests/                     puppeteer 验收脚本（circuits / race-6boats / race-behaviour / recovery / autopilot-jumps / smoke / modes / perf / 锚点取证）
+                           注：circuits 与 race-6boats 默认端口 8124/8140，本地起在 8123 时把 URL 作为参数传入
 review/                    截图、circuits.json、playtest.json、perf.json、build.log、对比图
 case.json / style.json / game.json / assets.json / review.json
                             reference-to-game 契约

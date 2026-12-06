@@ -804,6 +804,42 @@ function loadGLB(url) {
   });
 }
 
+// Squash a group's static meshes into one mesh per material. The gate and ramp
+// props are built from dozens of little cylinders/boxes that never move; at 4
+// gates x 16 parts + 2 ramps x 23 parts they were ~110 draw calls (and the same
+// again in the shadow pass) for a few thousand triangles. Animated parts
+// (gates' banners) are passed in `keep` and left alone.
+function mergeStaticMeshes(group, keep = []) {
+  group.updateWorldMatrix(true, true);
+  const inv = new THREE.Matrix4().copy(group.matrixWorld).invert();
+  const byMat = new Map();
+  const remove = [];
+  group.traverse((o) => {
+    if (!o.isMesh || keep.includes(o)) return;
+    const rec = byMat.get(o.material) || { geos: [], cast: false, receive: false };
+    const g = o.geometry.clone();
+    g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) {
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    }
+    rec.geos.push(g);
+    rec.cast = rec.cast || o.castShadow;
+    rec.receive = rec.receive || o.receiveShadow;
+    byMat.set(o.material, rec);
+    remove.push(o);
+  });
+  for (const o of remove) o.removeFromParent();
+  for (const [mat, rec] of byMat) {
+    const merged = mergeGeometries(rec.geos, false);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = rec.cast;
+    mesh.receiveShadow = rec.receive;
+    group.add(mesh);
+  }
+}
+
 function bakeGeometry(root, { keepUV = false } = {}) {
   root.updateWorldMatrix(true, true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -1242,7 +1278,10 @@ export function createRamps(scene, track) {
     rail.position.set(0, r.rise + 0.05, r.length - 0.1);
     g.add(rail);
 
-    g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    // 23 static parts (deck, cheeks, kerbs, 5 piles, braces, posts, rail) collapse
+    // into one mesh per material; the whole group is frustum-culled as a unit
+    mergeStaticMeshes(g);
+    g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; } });
     group.add(g);
     built.push({ def: r, group: g });
   });
@@ -1327,7 +1366,10 @@ export function createGates(scene, track, count = 8) {
       g.add(pen);
     }
 
-    g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; } });
+    // 16 little meshes -> one per material (navy / orange / white / lamp),
+    // with only the animating banner left separate
+    mergeStaticMeshes(g, [banner]);
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(g);
     gates.push({
       index: i,
@@ -1386,6 +1428,8 @@ export function createStartGate(scene, track) {
   line.position.set(0, 0.05, 0);
   line.renderOrder = 1;
   g.add(line);
+  // 6 static parts -> navy / orange merged, banner + water line stay separate
+  mergeStaticMeshes(g, [banner, line]);
   g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o !== line; } });
   scene.add(g);
   return g;

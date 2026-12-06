@@ -80,7 +80,6 @@ export const TRACK_DEFS = [
   },
 ];
 
-export const TRACK_IDS = TRACK_DEFS.map((d) => d.id);
 
 export function trackDefFromUrl() {
   const id = new URLSearchParams(location.search).get('track');

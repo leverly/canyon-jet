@@ -20,7 +20,7 @@ export const PRESETS = {
     },
     water: { shallow: '#7fc3b6', mid: '#3f9096', deep: '#22556c', foam: '#f2f4f0', reflect: '#d6ebea', rain: 0 },
     post: { bloom: 0.08, vignette: 0.62, grain: 0.012 },
-    env: 1.0, grip: 1.0,
+    grip: 1.0,
   },
   night: {
     sky: {
@@ -35,7 +35,7 @@ export const PRESETS = {
     },
     water: { shallow: '#1d4650', mid: '#123640', deep: '#081c28', foam: '#c8d8d8', reflect: '#6f8bb0', rain: 0 },
     post: { bloom: 0.2, vignette: 0.8, grain: 0.02 },
-    env: 0.25, grip: 1.0,
+    grip: 1.0,
   },
   rain: {
     sky: {
@@ -50,7 +50,7 @@ export const PRESETS = {
     },
     water: { shallow: '#4f7f7f', mid: '#31605f', deep: '#1a3a40', foam: '#e8eef0', reflect: '#9aa8ad', rain: 1 },
     post: { bloom: 0.18, vignette: 0.7, grain: 0.024 },
-    env: 0.55, grip: 0.8,
+    grip: 0.8,
   },
 };
 
@@ -174,7 +174,6 @@ export class WeatherFX {
     this.scene.fog.far = p.light.far;
     this.scene.background.set(p.sky.horizon);
     this.renderer.toneMappingExposure = p.light.exposure;
-    this.scene.environmentIntensity = p.env;
 
     const wu = this.water.mesh.material.uniforms;
     wu.uShallow.value.set(p.water.shallow);

@@ -53,6 +53,13 @@ Delivered
   base, large drifting deep-water patches, a noise-warped shallow shelf along each bank and a
   flat sky-reflection band on the far water, replacing the smooth depth gradient + Fresnel
   slope that was the last PBR-looking surface (#3f9096 / #22556c / #7fc3b6).
+- Asset/CPU cleanup (this revision): 71 unreachable three.js addons deleted (264 KB), the dead
+  PMREM environment bake removed (nothing samples an env map since the cel pass, so the boot no
+  longer renders the sky twice), the fully-occluded painted sky cylinder plus its 4 MB texture
+  deleted along with the four cliff/foreground plates that were never instantiated, and the gate /
+  ramp / start-gate props merged per material: 315 -> 152 draw calls at the same 60 fps. Test tree
+  pruned from 61 scratch scripts to the 20 that are actually run; 121 unreferenced review captures
+  and the regenerable Blender previews removed (405 MB -> 250 MB working tree, of which 53 MB is evidence crops and 17 MB .git).
 - Blender 4.5 authored boat (two crew, yellow vests) + 5-variant rock kit + palm/fern/flower kit, exported GLB; procedural canyon, water, sky, rock detail in Three.js r170.
 - Cinematic pipeline: bloom, film grade (vignette/grain/CA), OutputPass, SMAA, 2048 PCF soft shadows, 256 CubeCamera water reflections, FBM clouds, wind sway.
 - Audio: adaptive synthesised score + engine/water/impact SFX + 10 Microsoft neural TTS announcer lines.
@@ -94,7 +101,8 @@ Verified
 Reference match
 - Title key art and a full-screen Reference Photo viewer show the supplied still (100% pixel-identical by definition, static, not gameplay).
 - Playable 3D hybrid scores 66.1 on the art-direction metric; painted-matte photo mode 74.8. Details in review/similarity-report.md.
-- The painted water crop and painted corner banks are now opt-in (?paint=1 / ?fg=1): tiled in world
+- The painted water crop is opt-in (?paint=1); the old painted sky/cliff/foreground plates were
+  removed (fully occluded or never instantiated): tiled in world
   space over the new circuits they drew straight-edged grey patches and a wash across the river.
 
 Known limits (explicit)

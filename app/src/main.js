@@ -19,7 +19,7 @@ import { Rivals } from './rivals.js';
 import { Minimap } from './minimap.js';
 import { WeatherFX, weatherFromUrl } from './weather.js';
 import { PaintedEnv } from './painted.js';
-import { QUALITY, IS_LOW, DPR_CAP, USE_SHADOWS, USE_BLOOM, USE_SMAA } from './quality.js';
+import { QUALITY, DPR_CAP, USE_BLOOM, USE_SMAA } from './quality.js';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -139,15 +139,9 @@ async function boot() {
   const lighting = createLighting(scene, renderer);
   sun = lighting.sun;
 
-  // image-based lighting from the authored sky
-  const envScene = new THREE.Scene();
-  const envSky = new THREE.Mesh(sky.geometry, sky.material);
-  envSky.scale.setScalar(0.08);
-  envScene.add(envSky);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envRT = pmrem.fromScene(envScene, 0.02, 0.1, 1200);
-  scene.environment = envRT.texture;
-  pmrem.dispose();
+  // No PMREM environment: nothing samples an env map now that every material
+  // is MeshToonMaterial (the old gelcoat IBL was the hull glare). Dropping the
+  // generator also removes a full sky re-render and a 1 MB float cubemap.
 
   setProgress(22, 'painting the matte layers');
   const painted = new PaintedEnv({ scene, camera, track });

@@ -1,5 +1,3 @@
-import * as THREE from 'three';
-
 // ------------------------------------------------------------------ minimap
 // NFS-style circuit map: the whole track is flattened into a disc, north-up,
 // with a live dot for every one of the six boats. The player is an arrow that

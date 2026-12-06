@@ -3,9 +3,9 @@
   "high": {
     "viewport": "1280x720",
     "quality": "high (shadows 2048 PCF, bloom 0.18, grade, SMAA, rock detail, cube reflections, jump decks)",
-    "fps": 60.1,
-    "draw_calls": 315,
-    "triangles": 362026,
+    "fps": 60,
+    "draw_calls": 152,
+    "triangles": 358222,
     "method": "5s requestAnimationFrame count while driving; window.__game.renderer.info after composer"
   },
   "software_rasterizer": {

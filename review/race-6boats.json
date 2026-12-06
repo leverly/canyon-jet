@@ -2459,50 +2459,50 @@
         "finalRank": 1,
         "lap": 3,
         "gates": 12,
-        "score": 87593,
+        "score": 87580,
         "timeLeft": 55,
         "lapTimes": [
-          61.6,
-          59.9,
+          61.5,
+          60,
           59.9
         ],
         "collisions": 0,
         "bankHits": 0,
         "finishReason": "finish",
-        "playerProgress": 2.999
+        "playerProgress": 3.001
       },
       "rivals": [
         {
           "name": "VIPER",
-          "progress": 2.98,
+          "progress": 2.981,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 201.1,
-            "z": 29.9
+            "x": 201,
+            "z": 30.7
           }
         },
         {
           "name": "KESTREL",
-          "progress": 2.941,
+          "progress": 2.942,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
             "x": 206.9,
-            "z": -23.7
+            "z": -23
           }
         },
         {
           "name": "MANTIS",
-          "progress": 2.943,
+          "progress": 2.944,
           "lap": 3,
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 203.6,
-            "z": -19.5
+            "x": 203.5,
+            "z": -18.7
           }
         },
         {
@@ -2512,8 +2512,8 @@
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 204.7,
-            "z": -54.1
+            "x": 204.8,
+            "z": -53.3
           }
         },
         {
@@ -2523,15 +2523,15 @@
           "finished": false,
           "finishTime": null,
           "pos": {
-            "x": 202.3,
-            "z": -59.4
+            "x": 202.4,
+            "z": -58.6
           }
         }
       ],
       "samples": [
         {
           "s": 0,
-          "rank": 6,
+          "rank": 5,
           "lap": 1,
           "boats": [
             {
@@ -2555,12 +2555,12 @@
               "f": false
             },
             {
-              "n": "WREN",
+              "n": "YOU",
               "p": 0.01,
               "f": false
             },
             {
-              "n": "YOU",
+              "n": "WREN",
               "p": 0.01,
               "f": false
             }
@@ -2667,7 +2667,7 @@
             },
             {
               "n": "WREN",
-              "p": 0.24,
+              "p": 0.23,
               "f": false
             },
             {
@@ -2679,7 +2679,7 @@
         },
         {
           "s": 20,
-          "rank": 5,
+          "rank": 4,
           "lap": 1,
           "boats": [
             {
@@ -2698,12 +2698,12 @@
               "f": false
             },
             {
-              "n": "COBRA",
+              "n": "YOU",
               "p": 0.32,
               "f": false
             },
             {
-              "n": "YOU",
+              "n": "COBRA",
               "p": 0.32,
               "f": false
             },
@@ -2741,7 +2741,7 @@
             },
             {
               "n": "COBRA",
-              "p": 0.4,
+              "p": 0.39,
               "f": false
             },
             {
@@ -3101,7 +3101,7 @@
             },
             {
               "n": "MANTIS",
-              "p": 1.22,
+              "p": 1.21,
               "f": false
             },
             {
@@ -3212,7 +3212,7 @@
             },
             {
               "n": "MANTIS",
-              "p": 1.46,
+              "p": 1.45,
               "f": false
             },
             {
@@ -3333,7 +3333,7 @@
             },
             {
               "n": "COBRA",
-              "p": 1.67,
+              "p": 1.66,
               "f": false
             },
             {
@@ -3370,7 +3370,7 @@
             },
             {
               "n": "COBRA",
-              "p": 1.75,
+              "p": 1.74,
               "f": false
             },
             {
@@ -3419,16 +3419,16 @@
         },
         {
           "s": 120,
-          "rank": 2,
+          "rank": 1,
           "lap": 2,
           "boats": [
             {
-              "n": "VIPER",
+              "n": "YOU",
               "p": 1.98,
               "f": false
             },
             {
-              "n": "YOU",
+              "n": "VIPER",
               "p": 1.98,
               "f": false
             },
@@ -3456,16 +3456,16 @@
         },
         {
           "s": 125,
-          "rank": 2,
+          "rank": 1,
           "lap": 3,
           "boats": [
             {
-              "n": "VIPER",
+              "n": "YOU",
               "p": 2.06,
               "f": false
             },
             {
-              "n": "YOU",
+              "n": "VIPER",
               "p": 2.06,
               "f": false
             },
@@ -3555,7 +3555,7 @@
             },
             {
               "n": "COBRA",
-              "p": 2.16,
+              "p": 2.15,
               "f": false
             },
             {
@@ -3577,7 +3577,7 @@
             },
             {
               "n": "VIPER",
-              "p": 2.31,
+              "p": 2.3,
               "f": false
             },
             {
@@ -3661,7 +3661,7 @@
             },
             {
               "n": "KESTREL",
-              "p": 2.43,
+              "p": 2.42,
               "f": false
             },
             {
@@ -3799,7 +3799,7 @@
             },
             {
               "n": "VIPER",
-              "p": 2.8,
+              "p": 2.79,
               "f": false
             },
             {
@@ -3831,7 +3831,7 @@
           "boats": [
             {
               "n": "YOU",
-              "p": 2.9,
+              "p": 2.89,
               "f": false
             },
             {
@@ -3851,7 +3851,7 @@
             },
             {
               "n": "COBRA",
-              "p": 2.82,
+              "p": 2.81,
               "f": false
             },
             {
@@ -3893,7 +3893,7 @@
             },
             {
               "n": "WREN",
-              "p": 2.9,
+              "p": 2.89,
               "f": false
             }
           ]
