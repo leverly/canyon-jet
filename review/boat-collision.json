@@ -1,9 +1,9 @@
 {
   "out": {
-    "overlaps": 26,
-    "maxPen": 0.014,
-    "closest": 2.85,
-    "minPlayerGap": 3.04,
+    "overlaps": 39,
+    "maxPen": 0,
+    "closest": 2.98,
+    "minPlayerGap": 3.01,
     "contactEvents": 0,
     "playerKmh": 70.1
   },

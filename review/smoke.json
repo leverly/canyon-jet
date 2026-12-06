@@ -5,7 +5,7 @@
   "snap": {
     "mode": "title",
     "countdownT": 0,
-    "simTime": 22.72109999999404,
+    "simTime": 21.442599999964237,
     "timeLeft": 162,
     "raceTime": 162,
     "score": 0,
@@ -33,7 +33,7 @@
     "jumps": 0,
     "nitro": 1,
     "t": 0.022000341908105403,
-    "lateral": 3.0502128100781705,
+    "lateral": 3.050212728821085,
     "halfWidth": 9.538760577442986,
     "nextGatePos": {
       "x": 135.82569406521955,
@@ -42,10 +42,10 @@
     "nextGateT": 0.095,
     "finishReason": null,
     "trackId": "redstone",
-    "rank": 6,
+    "rank": 5,
     "finalRank": null,
     "field": 6,
-    "playerProgress": 0.009513944223107584,
+    "playerProgress": 0.010000341908105392,
     "raceClock": 0,
     "boats": [
       {
@@ -81,17 +81,17 @@
         "kmh": 0
       },
       {
-        "name": "WREN",
-        "isPlayer": false,
+        "name": "YOU",
+        "isPlayer": true,
         "progress": 0.01,
         "lap": 1,
         "finished": false,
         "kmh": 0
       },
       {
-        "name": "YOU",
-        "isPlayer": true,
-        "progress": 0.0095,
+        "name": "WREN",
+        "isPlayer": false,
+        "progress": 0.01,
         "lap": 1,
         "finished": false,
         "kmh": 0
@@ -99,13 +99,13 @@
     ],
     "drawCalls": 166,
     "triangles": 360670,
-    "avgFrameMs": 8.314754098653804
+    "avgFrameMs": 8.199999999804588
   },
   "logs": [
-    "[warn] [.WebGL-0x13c00b0d800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warn] [.WebGL-0x13c00b0d800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warn] [.WebGL-0x13c00b0d800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
-    "[warn] [.WebGL-0x13c00b0d800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
+    "[warn] [.WebGL-0x12c00b0ae00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warn] [.WebGL-0x12c00b0ae00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warn] [.WebGL-0x12c00b0ae00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[warn] [.WebGL-0x12c00b0ae00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)",
     "[log] [sandstone] ready JSHandle@object"
   ]
 }

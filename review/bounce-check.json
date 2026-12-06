@@ -1,0 +1,33 @@
+{
+ "out": {
+  "redstone": {
+   "meanAbsDy": 0.023,
+   "maxDy": 0.0599,
+   "airEvents": 1,
+   "collisions": 0,
+   "bankHits": 0
+  },
+  "granite": {
+   "meanAbsDy": 0.02369,
+   "maxDy": 0.0547,
+   "airEvents": 1,
+   "collisions": 0,
+   "bankHits": 0
+  },
+  "ember": {
+   "meanAbsDy": 0.02256,
+   "maxDy": 0.0283,
+   "airEvents": 1,
+   "collisions": 0,
+   "bankHits": 0
+  },
+  "serpent": {
+   "meanAbsDy": 0.0273,
+   "maxDy": 0.065,
+   "airEvents": 1,
+   "collisions": 0,
+   "bankHits": 0
+  }
+ },
+ "logs": []
+}

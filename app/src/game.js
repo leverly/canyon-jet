@@ -52,6 +52,13 @@ export class Game {
     this.best = this.loadBest();
     this.lookSmooth = new THREE.Vector3();
     this.cameraInited = false;
+    // C cycles these. Keep the name short: the toast only shows for a moment.
+    this.camModes = [
+      { id: 'chase', label: '追尾视角', fov: 54 },
+      { id: 'wide', label: '远景视角', fov: 56 },
+      { id: 'helm', label: '驾驶视角', fov: 62 },
+    ];
+    this.camMode = 0;
     this.stats = { frames: 0, accum: 0, avgMs: 0, worstMs: 0 };
     this.collisions = 0;
     this.bankHits = 0;
@@ -690,24 +697,86 @@ export class Game {
     }
   }
 
+  cycleCamera() {
+    return this.setCamera((this.camMode + 1) % this.camModes.length);
+  }
+
+  setCamera(i) {
+    this.camMode = ((i | 0) % this.camModes.length + this.camModes.length) % this.camModes.length;
+    // snap the new view into place instead of easing across the canyon, which
+    // would read as a swoop every time the player taps C
+    this.cameraInited = false;
+    if (this.hud) this.hud.toast(`CAMERA · ${this.camModes[this.camMode].label}`, false);
+    return this.camModes[this.camMode];
+  }
+
   cameraTargets() {
+    const mode = this.camModes[this.camMode].id;
     const fwd = this.boat.forward();
     const right = this.boat.right();
     const baseY = this.boat.pos.y;
     const norm = Math.min(1.2, this.boat.normSpeed);
     const boost = this.boat.boosting;
-    // a tighter chase than the wide-basin build: the boat fills more of the
-    // frame and the cliff walls stay in shot on both sides
-    const dist = 7.9 + norm * 1.3 + (boost ? 0.9 : 0);
-    const height = 3.0 + norm * 0.45;
-    const desired = this.boat.pos.clone().addScaledVector(fwd, -dist);
-    desired.y = baseY + height;
-    desired.addScaledVector(right, 0.9 - this.boat.steerSmooth * 0.55);
-    const look = this.boat.pos.clone().addScaledVector(fwd, 7.6 + norm * 2.1);
-    look.y = baseY + 1.95;
+    let dist, height, lateral, lookAhead, lookY;
+    if (mode === 'wide') {
+      // pulled back and up: the whole channel, both walls and the next gate
+      dist = 13.2 + norm * 2.0 + (boost ? 1.2 : 0);
+      height = 6.4 + norm * 0.8;
+      lateral = 0.4;
+      lookAhead = 10.5 + norm * 2.6;
+      lookY = 2.2;
+    } else if (mode === 'helm') {
+      // over the windscreen, eye roughly where the driver's head is: high
+      // enough to clear the roll bar, forward enough to see the bow
+      dist = -1.7;
+      height = 2.05;
+      lateral = 0;
+      lookAhead = 16 + norm * 4;
+      lookY = 1.1;
+    } else {
+      // a tighter chase than the wide-basin build: the boat fills more of the
+      // frame and the cliff walls stay in shot on both sides
+      dist = 7.9 + norm * 1.3 + (boost ? 0.9 : 0);
+      height = 3.0 + norm * 0.45;
+      lateral = 0.9 - this.boat.steerSmooth * 0.55;
+      lookAhead = 7.6 + norm * 2.1;
+      lookY = 1.95;
+    }
+    let desired;
+    if (mode === 'wide') {
+      // Anchor the wide eye to the TRACK, not to the hull's heading. Straight
+      // back along the heading is a chord across a bend, and on a tight one it
+      // put the camera 13 m into the canyon wall. Walking back along the
+      // centreline keeps the eye in the channel however the boat is pointing.
+      const proj = this.track.project(this.boat.pos, this.boat.trackHint, 12);
+      const backT = this.track.wrapT(proj.t - dist / this.track.totalArc);
+      const f = this.track.frameAt(backT);
+      desired = f.p.clone().addScaledVector(f.right, lateral);
+      desired.y = f.height + height;
+    } else {
+      desired = this.boat.pos.clone().addScaledVector(fwd, -dist);
+      desired.y = baseY + height;
+      desired.addScaledVector(right, lateral);
+    }
+    // safety net for the chase/wide views on a hairpin: never let the eye leave
+    // the water lane, and never let it drop under the surface it is flying over.
+    // The helm eye is bolted to the hull, which the hull's own channel clamp
+    // already keeps inside the lane — nudging it would slide the seat sideways.
+    if (mode !== 'helm') {
+      const cp = this.track.project(desired, this.boat.trackHint, 40);
+      const room = Math.max(2.4, cp.halfWidth - 1.5);
+      if (Math.abs(cp.lateral) > room) {
+        const over = cp.lateral - Math.sign(cp.lateral) * room;
+        desired.x -= cp.right.x * over;
+        desired.z -= cp.right.z * over;
+      }
+      desired.y = Math.max(desired.y, cp.height + 0.8);
+    }
+    const look = this.boat.pos.clone().addScaledVector(fwd, lookAhead);
+    look.y = baseY + lookY;
 
     // cinematic fly-in: orbit from a low front three-quarter to the chase position
-    const introW = this.mode === 'title' ? 0.9 : this.mode === 'countdown' ? THREE.MathUtils.clamp(this.countdownT / 3.0, 0, 1) : 0;
+    const introW = mode === 'helm' ? 0 : this.mode === 'title' ? 0.9 : this.mode === 'countdown' ? THREE.MathUtils.clamp(this.countdownT / 3.0, 0, 1) : 0;
     if (introW > 0.001) {
       const w = Math.pow(introW, 0.85);
       const chaseAngle = this.boat.heading + Math.PI;
@@ -737,7 +806,7 @@ export class Game {
     this.camera.position.copy(desired);
     this.lookSmooth.copy(look);
     this.camera.lookAt(this.lookSmooth);
-    this.camera.fov = 54;
+    this.camera.fov = this.camModes[this.camMode].fov;
     this.camera.updateProjectionMatrix();
   }
 
@@ -764,25 +833,33 @@ export class Game {
       this.snapCamera();
       this.cameraInited = true;
     }
+    const mode = this.camModes[this.camMode].id;
+    // the helm view is bolted to the hull: anything slower than this reads as
+    // the seat sliding under the player
+    const rigid = mode === 'helm';
     const { desired, look } = this.cameraTargets();
-    const a = 1 - Math.exp(-dt * 4.2);
+    const a = 1 - Math.exp(-dt * (rigid ? 16 : 4.2));
     this.camera.position.lerp(desired, a);
-    this.lookSmooth.lerp(look, 1 - Math.exp(-dt * 5.4));
+    this.lookSmooth.lerp(look, 1 - Math.exp(-dt * (rigid ? 16 : 5.4)));
     this.camera.lookAt(this.lookSmooth);
 
     const norm = Math.min(1.2, this.boat.normSpeed);
-    const fovTarget = 54 + norm * 10 + (this.boat.boosting ? 5 : 0);
+    const baseFov = this.camModes[this.camMode].fov;
+    const fovTarget = baseFov + norm * (rigid ? 5 : mode === 'wide' ? 7 : 10) + (this.boat.boosting ? 5 : 0);
     this.camera.fov += (fovTarget - this.camera.fov) * Math.min(1, dt * 3.2);
     this.camera.updateProjectionMatrix();
 
     if (this.shake > 0) {
-      const s = this.shake;
+      const s = this.shake * (rigid ? 0.6 : 1);
       this.camera.rotation.x += (Math.random() - 0.5) * s * 0.05;
       this.camera.rotation.y += (Math.random() - 0.5) * s * 0.05;
       this.camera.rotation.z += (Math.random() - 0.5) * s * 0.04;
       this.shake = Math.max(0, this.shake - dt * 1.7);
     }
-    this.camera.rotation.z += this.boat.bankRoll * 0.55;
+    // the hull's roll is the main source of sideways camera sway; on the helm
+    // view it belongs (the seat really does lean), but gentler so it does not
+    // turn every bank into a screen tilt
+    this.camera.rotation.z += this.boat.bankRoll * (rigid ? 0.35 : 0.55);
   }
 
   // Read-only snapshot used by the automated playtest driver.

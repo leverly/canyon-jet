@@ -221,6 +221,7 @@ async function boot() {
     snapshot: () => game.snapshot(),
     recover: (kind = 'manual') => game.recoverToTrack(kind),
     aimPoint: (d) => game.aimPoint(d),
+    camMode: (i) => (typeof i === 'number' ? game.setCamera(i) : game.cycleCamera()),
     step: (seconds) => {
       const n = Math.max(1, Math.round(seconds * 120));
       for (let i = 0; i < n; i++) game.update(1 / 120, performance.now() / 1000 + i / 120);
@@ -372,6 +373,8 @@ window.addEventListener('keydown', (e) => {
       if (game.mode === 'paused') game.resume();
     }
   }
+  // C = cycle camera (chase / wide / helm). It never shares a key with an action.
+  if (code === 'KeyC' && game && game.mode !== 'title') game.cycleCamera();
   // T = restart the whole run (explicit, never shares a key with an action).
   if (code === 'KeyT' && game && game.mode !== 'title') game.restartRun();
   if (code === 'Escape' && !refViewer.classList.contains('hidden')) { closeRef(); return; }

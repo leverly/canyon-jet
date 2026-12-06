@@ -1,7 +1,21 @@
 STATUS: COMPLETE — playable, verified, documented.
 
 Delivered
-- Hull glare fixed at the material level (this revision): every boat material now carries its
+- Hull bounce fixed at the source (this revision): the hull's constant up-down judder was not
+  wave animation or camera lag, it was `Track.project()` searching the wrong place. The local
+  window loop used `best` (the running winner) as its own centre, so every found point shifted
+  the window forward and the scan drifted ~5 samples (4.8 m) up the track. The hull then read
+  its water height from a point metres ahead and the projection flipped between the drifted
+  index and the true one every few substeps. Measured on the autopilot, per 1/120 s substep:
+  mean |dy| 0.103-0.126 m and max |dy| 0.395-0.546 m before, 0.023-0.027 m and max 0.028-0.065 m
+  after (the remainder is the real grade). Freezing the window centre fixes it for the hull,
+  the rivals, the camera and gate logic at once.
+- C cycles three cameras (this revision): chase (the shipped view), wide (13 m back and 6.4 m
+  up, anchored to the track centreline so a bend cannot put it inside the canyon wall), and helm
+  (eye over the windscreen, bow in frame). The helm rig snaps instead of easing, and the chase
+  and wide eyes are clamped into the water lane and above the surface they fly over. The title
+  card and the in-race hint row both list the key.
+- Hull glare fixed at the material level: every boat material now carries its
   own diffuse gain (0.52) instead of riding the canyon's light rig at full strength. The canyon
   stays at its brightened exposure-1.16 level, but the hull's four toon bands no longer all land
   above 1.0 where ACES flattened them into one saturated slab. Measured on the hull close-up:
@@ -26,8 +40,11 @@ Delivered
   rival, which read as an invisible wall); now the hull keeps ~70 km/h after a head-on, with a
   wooden knock and side spray. Head-on ram test: max residual overlap 0.014 m over 260 frames,
   minimum hull-centre gap 2.85 m, no pass-through.
-- Measured this revision: four circuits finish clean (0 bankHits, 0-1 rock taps, laps 53-61 s),
-  16/15/22/19 air events over 3 laps (5-8 per lap), player wins P1 in the 6-boat test, 60.1 fps
+- Measured this revision: four circuits finish clean (0 bankHits, laps 48-61 s; rock taps 0 on
+  redstone/ember/serpent and 3 on granite — the same bank-hugging boulder once per lap, grazed
+  by `circuits.cjs`'s wall-bias rule now that lateral reads are exact; the lane beside it is
+  6.4 m, so holding the centreline still passes clear),
+  15-24 air events over 3 laps (5-8 per lap), player wins P1 in the 6-boat test, 60.1 fps
   on M3 Pro / ANGLE Metal at high quality with 164 draw calls.
 - Rocks in the narrowest gorges now hug the wall with a collision radius clamped to the free
   lane, so holding the centreline no longer scrapes a rock every lap: all four circuits finish

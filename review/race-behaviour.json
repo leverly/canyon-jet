@@ -2,7 +2,7 @@
   "grid": {
     "mode": "title",
     "rank": 6,
-    "playerT": 0.021,
+    "playerT": 0.022,
     "playerLateral": 3.05,
     "rivals": [
       {
@@ -40,25 +40,25 @@
     "mode": "paused",
     "before": {
       "rivals": [
-        0.09828,
-        0.09792,
-        0.08931,
-        0.08931,
-        0.08058
+        0.09825,
+        0.09799,
+        0.08819,
+        0.08825,
+        0.07938
       ],
-      "player": 0.05787,
+      "player": 0.0566,
       "timeLeft": 145.6,
       "rank": 6
     },
     "during": {
       "rivals": [
-        0.09828,
-        0.09792,
-        0.08931,
-        0.08931,
-        0.08058
+        0.09825,
+        0.09799,
+        0.08819,
+        0.08825,
+        0.07938
       ],
-      "player": 0.05787,
+      "player": 0.0566,
       "timeLeft": 145.6,
       "mode": "paused"
     }
@@ -68,7 +68,7 @@
       6,
       6,
       6,
-      6,
+      5,
       4
     ],
     "changed": true,
@@ -78,8 +78,8 @@
       "2KESTRELL1",
       "3MANTISL1",
       "4YOUL1",
-      "5COBRAL1",
-      "6WRENL1"
+      "5WRENL1",
+      "6COBRAL1"
     ]
   },
   "restart": {
@@ -88,7 +88,7 @@
     "gates": 0,
     "score": 0,
     "rank": 6,
-    "playerProgress": 0.009,
+    "playerProgress": 0.01,
     "rivals": [
       {
         "p": 0.0268,
