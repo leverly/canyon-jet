@@ -476,8 +476,14 @@ export class TrackGameplay {
       const t = this._hazardT(sp.t);
       const f = this.track.frameAt(t);
       const p = f.p.clone().addScaledVector(f.right, sp.side * f.halfWidth);
+      const tangent = f.tan.clone();
+      tangent.y = this.track.slopeAt(t);
+      tangent.normalize();
+      const normal = new THREE.Vector3().crossVectors(f.right, tangent).normalize();
+      if (normal.y < 0) normal.negate();
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(p.x, p.y + 0.08, p.z);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+      mesh.position.set(p.x, p.y + 0.12, p.z);
       mesh.renderOrder = 2;
       this.root.add(mesh);
       this.whirlpools.push({
