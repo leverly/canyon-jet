@@ -409,8 +409,10 @@ html, body {
 
 .speed-panel {
   position: relative;
-  width: clamp(122px, 12vw, 158px);
-  padding: 9px 16px 10px;
+  width: auto;
+  min-width: clamp(150px, 14vw, 186px);
+  padding: 9px 16px 10px 66px;
+  box-sizing: border-box;
   background: var(--panel);
   border: 1px solid rgba(143, 224, 208, 0.55);
   border-radius: 12px;
