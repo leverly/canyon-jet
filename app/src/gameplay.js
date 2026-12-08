@@ -360,6 +360,8 @@ export class TrackGameplay {
         radius: 1.05,
         phase: idx * 1.47,
         speed: 0.95 + (idx % 3) * 0.28,
+        sweep: 0,
+        spin: 0,
         minLap,
         cooldown: 0,
       });
@@ -419,6 +421,7 @@ export class TrackGameplay {
         radius: 0.85,
         group: g,
         phase: i * 1.9,
+        sweep: 0,
         minLap: sp.minLap,
         cooldown: 0,
       });
@@ -502,8 +505,15 @@ export class TrackGameplay {
       r.pulse = 0;
       r.group.scale.setScalar(1);
     }
-    for (const b of this.patrolBuoys) b.cooldown = 0;
-    for (const l of this.logs) l.cooldown = 0;
+    for (const b of this.patrolBuoys) {
+      b.cooldown = 0;
+      b.sweep = 0;
+      b.spin = 0;
+    }
+    for (const l of this.logs) {
+      l.cooldown = 0;
+      l.sweep = 0;
+    }
   }
 
   setLap(lap) {
@@ -600,11 +610,13 @@ export class TrackGameplay {
       b.group.visible = enabled;
       if (!enabled) continue;
       b.cooldown = Math.max(0, b.cooldown - dt);
-      const lat = Math.sin(time * b.speed * patrolMul + b.phase) * (b.halfWidth * sweepScale);
+      b.sweep = (b.sweep || 0) + dt * b.speed * patrolMul;
+      const lat = Math.sin(b.sweep + b.phase) * (b.halfWidth * sweepScale);
       b.pos.copy(b.center).addScaledVector(b.right, lat);
       b.pos.y = b.center.y + 0.15 + Math.sin(time * 3.6 + b.phase) * 0.14;
       b.group.position.copy(b.pos);
-      b.group.rotation.y = time * 2.2 * patrolMul + b.phase;
+      b.spin += dt * 2.2 * patrolMul;
+      b.group.rotation.y = b.spin + b.phase;
 
       if (!active || b.cooldown > 0 || boat.airY > 1.35) continue;
       const distXZ = Math.hypot(boat.pos.x - b.pos.x, boat.pos.z - b.pos.z);
@@ -621,7 +633,8 @@ export class TrackGameplay {
       l.group.visible = enabled;
       if (!enabled) continue;
       l.cooldown = Math.max(0, l.cooldown - dt);
-      const sway = Math.sin(time * 0.85 * logDriftMul + l.phase) * 1.45;
+      l.sweep += dt * 0.85 * logDriftMul;
+      const sway = Math.sin(l.sweep + l.phase) * 1.45;
       l.pos.copy(l.basePos).addScaledVector(l.right, sway);
       l.pos.y = l.basePos.y + 0.12 + Math.sin(time * 2.4 + l.phase) * 0.08;
       l.group.position.copy(l.pos);
