@@ -537,15 +537,17 @@ export class Game {
         this.spray.burst(new THREE.Vector3(ev.x, this.boat.pos.y + 0.15, ev.z), 40 + Math.round(power * 30), 6 + power * 3);
         this.audio.tone(95, 0.22, 'sine', 0.09 + power * 0.05);
         if (ev.mega || (ev.airTime && ev.airTime >= 0.75)) {
-          this.stunts++;
-          this.bumpCombo();
-          const pts = Math.round((ev.mega ? 850 : 450) * this.combo);
-          this.score += pts;
-          this.boat.refillNitro(0.18);
-          this.hud.setScore(this.score);
-          this.hud.flashScore();
           this.audio.stuntLand();
-          this.hud.toast(ev.mega ? `MEGA LANDING!  +${pts}` : `STUNT AIR  +${pts}`, false);
+          if (this.mode === 'running') {
+            this.stunts++;
+            this.bumpCombo();
+            const pts = Math.round((ev.mega ? 850 : 450) * this.combo);
+            this.score += pts;
+            this.boat.refillNitro(0.18);
+            this.hud.setScore(this.score);
+            this.hud.flashScore();
+            this.hud.toast(ev.mega ? `MEGA LANDING!  +${pts}` : `STUNT AIR  +${pts}`, false);
+          }
         }
       }
     }
