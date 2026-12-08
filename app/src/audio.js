@@ -357,6 +357,41 @@ export class AudioBus {
     this.tone(1320, 0.26, 'sine', 0.08, 0.07);
   }
 
+  turbo() {
+    this.tone(520, 0.14, 'sawtooth', 0.08);
+    this.tone(780, 0.18, 'triangle', 0.09, 0.05);
+    this.tone(1180, 0.24, 'sine', 0.09, 0.10);
+  }
+
+  pickup(air = false) {
+    const base = air ? 980 : 740;
+    this.tone(base, 0.12, 'sine', 0.1);
+    this.tone(base * 1.33, 0.18, 'triangle', 0.09, 0.06);
+    if (air) this.tone(base * 1.66, 0.24, 'sine', 0.09, 0.12);
+  }
+
+  shield() {
+    this.tone(440, 0.16, 'triangle', 0.09);
+    this.tone(660, 0.2, 'sine', 0.09, 0.07);
+    this.tone(880, 0.28, 'sine', 0.09, 0.14);
+  }
+
+  shieldBlock() {
+    this.tone(360, 0.12, 'triangle', 0.12);
+    this.tone(720, 0.18, 'sine', 0.09, 0.05);
+  }
+
+  megaLaunch() {
+    this.tone(320, 0.18, 'triangle', 0.11);
+    this.tone(520, 0.22, 'sine', 0.1, 0.06);
+    this.tone(820, 0.28, 'sine', 0.08, 0.12);
+  }
+
+  stuntLand() {
+    this.tone(660, 0.14, 'triangle', 0.09);
+    this.tone(990, 0.22, 'sine', 0.09, 0.06);
+  }
+
   crash() {
     if (!this.ready) return;
     const ctx = this.ctx;

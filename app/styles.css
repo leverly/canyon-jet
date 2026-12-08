@@ -368,6 +368,35 @@ html, body {
 .pips i.next { background: var(--cream); box-shadow: 0 0 6px rgba(243, 227, 180, 0.7); }
 .pips i.lap-edge { box-shadow: inset -1px 0 0 rgba(242, 251, 247, 0.45); }
 
+.combo-pill, .power-pill {
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  backdrop-filter: blur(3px);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.28);
+}
+.combo-pill {
+  background: linear-gradient(135deg, rgba(255, 168, 38, 0.92), rgba(240, 82, 54, 0.92));
+  border: 1px solid rgba(255, 236, 170, 0.9);
+  color: #fffdf2;
+}
+.combo-pill .label { font-size: 9px; opacity: 0.88; }
+#combo-val { font-size: 18px; line-height: 1; }
+.power-pill {
+  background: linear-gradient(135deg, rgba(24, 198, 224, 0.92), rgba(52, 228, 172, 0.92));
+  border: 1px solid rgba(205, 255, 245, 0.9);
+  color: #072c30;
+  font-size: 12px;
+}
+.power-pill.turbo {
+  background: linear-gradient(135deg, rgba(255, 214, 58, 0.95), rgba(255, 128, 38, 0.95));
+  color: #2c1404;
+}
+
 .hud-right {
   position: absolute;
   top: clamp(14px, 2.4vh, 28px);
@@ -380,8 +409,10 @@ html, body {
 
 .speed-panel {
   position: relative;
-  width: clamp(122px, 12vw, 158px);
-  padding: 9px 16px 10px;
+  width: auto;
+  min-width: clamp(150px, 14vw, 186px);
+  padding: 9px 16px 10px 66px;
+  box-sizing: border-box;
   background: var(--panel);
   border: 1px solid rgba(143, 224, 208, 0.55);
   border-radius: 12px;
