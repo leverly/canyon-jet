@@ -62,6 +62,7 @@ export class Game {
       { id: 'chase', label: '追尾视角', fov: 54 },
       { id: 'wide', label: '远景视角', fov: 56 },
       { id: 'helm', label: '驾驶视角', fov: 62 },
+      { id: 'fp', label: '第一人称', fov: 72 },
     ];
     this.camMode = 0;
     this.stats = { frames: 0, accum: 0, avgMs: 0, worstMs: 0 };
@@ -849,6 +850,25 @@ export class Game {
     const baseY = this.boat.pos.y;
     const norm = Math.min(1.2, this.boat.normSpeed);
     const boost = this.boat.boosting;
+    // first person: the eye is a point on the hull, at the helm seat and just
+    // ahead of the driver's head mesh, so pitch, bank and bob all come straight
+    // from the pivot matrix — an offset built from fwd/right cannot follow a
+    // ramp and the deck slides into the frame.
+    if (mode === 'fp') {
+      const pivot = this.boat.pivot;
+      pivot.updateWorldMatrix(true, false);
+      // local units: helm is the starboard seat (+x), eyes level with the crew
+      const desired = pivot.localToWorld(new THREE.Vector3(0.31, 1.53, -0.27));
+      // the planing squat is the hull deliberately nosing up at speed; at full
+      // throttle it would stare at the cliffs, so only a third of it is kept.
+      // Ramp and slope pitch are followed whole.
+      const planePitch = -0.02 - norm * 0.075 - (boost ? 0.035 : 0);
+      const lookPitch = (pivot.rotation.x - planePitch) + planePitch * 0.35;
+      const dist = 14 + norm * 6;
+      const look = desired.clone().addScaledVector(fwd, dist);
+      look.y = desired.y - Math.sin(lookPitch) * dist - dist * 0.035;
+      return { desired, look };
+    }
     let dist, height, lateral, lookAhead, lookY;
     if (mode === 'wide') {
       // pulled back and up: the whole channel, both walls and the next gate
@@ -908,7 +928,7 @@ export class Game {
     look.y = baseY + lookY;
 
     // cinematic fly-in: orbit from a low front three-quarter to the chase position
-    const introW = mode === 'helm' ? 0 : this.mode === 'title' ? 0.9 : this.mode === 'countdown' ? THREE.MathUtils.clamp(this.countdownT / 3.0, 0, 1) : 0;
+    const introW = mode === 'helm' || mode === 'fp' ? 0 : this.mode === 'title' ? 0.9 : this.mode === 'countdown' ? THREE.MathUtils.clamp(this.countdownT / 3.0, 0, 1) : 0;
     if (introW > 0.001) {
       const w = Math.pow(introW, 0.85);
       const chaseAngle = this.boat.heading + Math.PI;
@@ -966,23 +986,27 @@ export class Game {
       this.cameraInited = true;
     }
     const mode = this.camModes[this.camMode].id;
-    // the helm view is bolted to the hull: anything slower than this reads as
-    // the seat sliding under the player
-    const rigid = mode === 'helm';
+    // the helm and first-person eyes are bolted to the hull: anything slower
+    // than this reads as the seat sliding under the player
+    const rigid = mode === 'helm' || mode === 'fp';
+    const firstPerson = mode === 'fp';
     const { desired, look } = this.cameraTargets();
-    const a = 1 - Math.exp(-dt * (rigid ? 16 : 4.2));
+    // the first-person eye IS a point on the hull: an eased camera lags half a
+    // metre behind a ramp launch and the bow deck swallows the frame. Only the
+    // look direction is damped, to soften the hull's bob on the horizon.
+    const a = firstPerson ? 1 : 1 - Math.exp(-dt * (rigid ? 16 : 4.2));
     this.camera.position.lerp(desired, a);
-    this.lookSmooth.lerp(look, 1 - Math.exp(-dt * (rigid ? 16 : 5.4)));
+    this.lookSmooth.lerp(look, 1 - Math.exp(-dt * (firstPerson ? 24 : rigid ? 16 : 5.4)));
     this.camera.lookAt(this.lookSmooth);
 
     const norm = Math.min(1.2, this.boat.normSpeed);
     const baseFov = this.camModes[this.camMode].fov;
-    const fovTarget = baseFov + norm * (rigid ? 5 : mode === 'wide' ? 7 : 10) + (this.boat.boosting ? 5 : 0);
+    const fovTarget = baseFov + norm * (firstPerson ? 6 : rigid ? 5 : mode === 'wide' ? 7 : 10) + (this.boat.boosting ? (firstPerson ? 4 : 5) : 0);
     this.camera.fov += (fovTarget - this.camera.fov) * Math.min(1, dt * 3.2);
     this.camera.updateProjectionMatrix();
 
     if (this.shake > 0) {
-      const s = this.shake * (rigid ? 0.6 : 1);
+      const s = this.shake * (firstPerson ? 0.4 : rigid ? 0.6 : 1);
       this.camera.rotation.x += (Math.random() - 0.5) * s * 0.05;
       this.camera.rotation.y += (Math.random() - 0.5) * s * 0.05;
       this.camera.rotation.z += (Math.random() - 0.5) * s * 0.04;
@@ -991,7 +1015,7 @@ export class Game {
     // the hull's roll is the main source of sideways camera sway; on the helm
     // view it belongs (the seat really does lean), but gentler so it does not
     // turn every bank into a screen tilt
-    this.camera.rotation.z += this.boat.bankRoll * (rigid ? 0.35 : 0.55);
+    this.camera.rotation.z += this.boat.bankRoll * (firstPerson ? 0.75 : rigid ? 0.35 : 0.55);
   }
 
   // Read-only snapshot used by the automated playtest driver.
