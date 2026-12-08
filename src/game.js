@@ -8,7 +8,7 @@ const BEST_KEY = 'sandstone-rapids-best-v3';
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 export class Game {
-  constructor({ scene, camera, renderer, track, boat, gates, spray, wake, audio, hud, colliders, sun, rivals, minimap }) {
+  constructor({ scene, camera, renderer, track, boat, gates, spray, wake, audio, hud, colliders, sun, rivals, minimap, gameplay }) {
     this.scene = scene;
     this.camera = camera;
     this.renderer = renderer;
@@ -23,6 +23,11 @@ export class Game {
     this.sun = sun;
     this.rivals = rivals;
     this.minimap = minimap;
+    this.gameplay = gameplay || null;
+    this.combo = 1;
+    this.comboTimer = 0;
+    this.pickups = 0;
+    this.stunts = 0;
     this.rank = FIELD_SIZE;
     this.finalRank = null;
     this.raceClock = 0;
@@ -176,6 +181,11 @@ export class Game {
     this.finalRank = null;
     this.photoMode = false;
     this.photoCam = false;
+    this.combo = 1;
+    this.comboTimer = 0;
+    this.pickups = 0;
+    this.stunts = 0;
+    if (this.gameplay) this.gameplay.reset();
     if (this.rivals) this.rivals.setVisible(true);
     if (this.minimap) { this.minimap.show(true); this.minimap.resetReadout(); }
     this.placeField();
@@ -193,6 +203,8 @@ export class Game {
     this.hud.setTime(this.raceTime);
     this.hud.setSpeed(0);
     this.hud.setBoost(1);
+    this.hud.setCombo(1);
+    this.hud.setPower({});
     this.hud.setPosition(FIELD_SIZE, FIELD_SIZE);
     this.hud.setCountdown('3');
     this.hud.toast('READY  ·  6 BOATS  ·  3 LAPS', false);
@@ -306,6 +318,19 @@ export class Game {
     const info = this.boat.update(dt, time, this.colliders, active);
     this.handleEvents(info, dt);
 
+    if (this.gameplay) {
+      this.gameplay.setLap(this.lap);
+      const gEvents = this.gameplay.update(dt, time, this.boat, active && !this.photoMode);
+      if (gEvents.length) this.handleGameplayEvents(gEvents);
+    }
+    if (this.comboTimer > 0) {
+      this.comboTimer = Math.max(0, this.comboTimer - dt);
+      if (this.comboTimer === 0 && this.combo > 1) {
+        this.combo = 1;
+        this.hud.setCombo(1);
+      }
+    }
+
     // continuous race distance: wired to the projected lap parameter so the
     // rank readout keeps working even before the checkpoints are cleared
     if (active) {
@@ -367,9 +392,12 @@ export class Game {
       this.hud.setScore(24850);
       this.hud.setSpeed(32);
       this.hud.setBoost(1);
+      this.hud.setCombo(1);
+      this.hud.setPower({});
     } else {
       this.hud.setSpeed(this.boat.speedKmh());
       this.hud.setBoost(this.boat.nitro);
+      this.hud.setPower({ shield: this.boat.shieldTimer, turbo: this.boat.turboTimer });
     }
     this.hud.tickScore(dt);
   }
@@ -465,12 +493,20 @@ export class Game {
     for (const ev of info.events) {
       if (ev.type === 'rock') {
         this.collisions++;
+        this.combo = 1;
+        this.comboTimer = 0;
+        this.hud.setCombo(1);
         this.timeLeft = Math.max(0, this.timeLeft - 1.6);
         this.shake = Math.max(this.shake, 0.7);
         this.spray.burst(new THREE.Vector3(ev.x, (ev.y || 0) + 0.2, ev.z), 42, 7);
         this.audio.crash();
         this.hud.toast('IMPACT  −1.6s  ·  R TO RESET', true);
         this.hud.setTime(this.timeLeft);
+      } else if (ev.type === 'shieldBlock') {
+        this.shake = Math.max(this.shake, 0.25);
+        this.spray.burst(new THREE.Vector3(ev.x, (ev.y || 0) + 0.4, ev.z), 28, 6);
+        this.audio.shieldBlock();
+        this.hud.toast('SHIELD BLOCKED IMPACT!', false);
       } else if (ev.type === 'bank') {
         this.bankHits++;
         this.shake = Math.max(this.shake, 0.22);
@@ -485,21 +521,115 @@ export class Game {
           this.scrapeTimer = 0.18;
         }
       } else if (ev.type === 'launch') {
-        // a kicker throws the hull: spray off the lip, a short camera pop
         this.jumps = (this.jumps || 0) + 1;
-        this.shake = Math.max(this.shake, 0.24);
-        this.spray.burst(new THREE.Vector3(ev.x, this.boat.pos.y + 0.1, ev.z), 26, 5);
-        this.hud.toast('AIRBORNE', false);
-        this.audio.tone(300, 0.16, 'triangle', 0.06);
+        this.shake = Math.max(this.shake, ev.mega ? 0.36 : 0.24);
+        this.spray.burst(new THREE.Vector3(ev.x, this.boat.pos.y + 0.1, ev.z), ev.mega ? 44 : 26, ev.mega ? 7 : 5);
+        if (ev.mega) {
+          this.hud.toast('WATERFALL MEGA JUMP!', false);
+          this.audio.megaLaunch();
+        } else {
+          this.hud.toast('AIRBORNE', false);
+          this.audio.tone(300, 0.16, 'triangle', 0.06);
+        }
       } else if (ev.type === 'land') {
-        // slap into the water: heavy plume and a thump scaled by impact speed
         const power = ev.power || 0.7;
         this.shake = Math.max(this.shake, 0.3 + power * 0.35);
         this.spray.burst(new THREE.Vector3(ev.x, this.boat.pos.y + 0.15, ev.z), 40 + Math.round(power * 30), 6 + power * 3);
         this.audio.tone(95, 0.22, 'sine', 0.09 + power * 0.05);
+        if (ev.mega || (ev.airTime && ev.airTime >= 0.75)) {
+          this.audio.stuntLand();
+          if (this.mode === 'running') {
+            this.stunts++;
+            this.bumpCombo();
+            const pts = Math.round((ev.mega ? 850 : 450) * this.combo);
+            this.score += pts;
+            this.boat.refillNitro(0.18);
+            this.hud.setScore(this.score);
+            this.hud.flashScore();
+            this.hud.toast(ev.mega ? `MEGA LANDING!  +${pts}` : `STUNT AIR  +${pts}`, false);
+          }
+        }
       }
     }
     this.scrapeTimer -= dt;
+  }
+
+  bumpCombo() {
+    this.combo = Math.min(5, this.combo + 1);
+    this.comboTimer = 8.0;
+    this.hud.setCombo(this.combo);
+  }
+
+  handleGameplayEvents(events) {
+    for (const ev of events) {
+      if (ev.type === 'turbo') {
+        this.pickups++;
+        this.bumpCombo();
+        const pts = 400 * this.combo;
+        this.score += pts;
+        this.boat.triggerTurbo(1.8, 9.0);
+        this.boat.refillNitro(0.16);
+        this.shake = Math.max(this.shake, 0.22);
+        this.spray.burst(new THREE.Vector3(ev.x, ev.y + 0.3, ev.z), 28, 6);
+        this.audio.turbo();
+        this.hud.setScore(this.score);
+        this.hud.flashScore();
+        this.hud.toast(`TURBO SURGE!  +${pts}`, false);
+      } else if (ev.type === 'nitro') {
+        this.pickups++;
+        this.bumpCombo();
+        const pts = (ev.air ? 1000 : 350) * this.combo;
+        this.score += pts;
+        this.boat.refillNitro(0.42);
+        this.spray.burst(new THREE.Vector3(ev.x, ev.y, ev.z), 22, 5);
+        this.audio.pickup(ev.air);
+        this.hud.setScore(this.score);
+        this.hud.flashScore();
+        this.hud.toast(ev.air ? `AIR NITRO GRAB!  +${pts}` : `NITRO ORB  +${pts}`, false);
+      } else if (ev.type === 'shield') {
+        this.pickups++;
+        this.bumpCombo();
+        const pts = 500 * this.combo;
+        this.score += pts;
+        this.boat.activateShield(6.5);
+        this.audio.shield();
+        this.hud.setScore(this.score);
+        this.hud.flashScore();
+        this.hud.toast(`ENERGY SHIELD ACTIVE!  +${pts}`, false);
+      } else if (ev.type === 'ring') {
+        this.pickups++;
+        this.bumpCombo();
+        const pts = (ev.air ? 1200 : 600) * this.combo;
+        this.score += pts;
+        this.boat.triggerTurbo(1.6, 8.5);
+        this.boat.refillNitro(0.32);
+        this.shake = Math.max(this.shake, 0.24);
+        this.audio.turbo();
+        this.hud.setScore(this.score);
+        this.hud.flashScore();
+        this.hud.toast(ev.air ? `SKY RING BOOST!  +${pts}` : `SPEED RING!  +${pts}`, false);
+      } else if (ev.type === 'hazard') {
+        if (this.boat.consumeShield()) {
+          this.shake = Math.max(this.shake, 0.25);
+          this.spray.burst(new THREE.Vector3(ev.x, ev.y + 0.3, ev.z), 26, 6);
+          this.audio.shieldBlock();
+          this.hud.toast('SHIELD SMASHED HAZARD!', false);
+        } else {
+          this.collisions++;
+          this.combo = 1;
+          this.comboTimer = 0;
+          this.hud.setCombo(1);
+          this.boat.vel.multiplyScalar(0.58);
+          this.timeLeft = Math.max(0, this.timeLeft - 1.2);
+          this.shake = Math.max(this.shake, 0.62);
+          this.spray.burst(new THREE.Vector3(ev.x, ev.y + 0.3, ev.z), 36, 7);
+          this.audio.crash();
+          const label = ev.kind === 'log' ? 'LOG HIT' : 'BUOY HIT';
+          this.hud.toast(`${label}  −1.2s`, true);
+          this.hud.setTime(this.timeLeft);
+        }
+      }
+    }
   }
 
   checkProgress(proj) {
@@ -591,7 +721,9 @@ export class Game {
     this.finishPrevSign = null;
     this.hud.setLap(this.lap, RACE_LAPS);
     this.hud.setGates(this.gatesCleared, CHECKPOINTS * RACE_LAPS);
-    this.hud.toast(this.lap === RACE_LAPS ? `LAP ${this.lap - 1} DONE   ·   FINAL LAP` : `LAP ${this.lap - 1} DONE   ·   LAP ${this.lap}/${RACE_LAPS}`);
+    this.hud.toast(this.lap === RACE_LAPS
+      ? `FINAL LAP!  ·  MAX RAPIDS & HAZARDS`
+      : `LAP ${this.lap}/${RACE_LAPS}  ·  HAZARDS ESCALATED!`);
     if (this.lap === RACE_LAPS) this.audio.say('final_gate', 0.85);
     this.gates.forEach((g) => { g.pulse = 0; });
     this.hud.flashScore();

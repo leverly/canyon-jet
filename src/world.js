@@ -182,8 +182,13 @@ export function createWater(track) {
   const pos = [];
   const uv = [];
   const narrow = [];
+  const biomeTint = [];
   const idx = [];
   const avgHalf = track.widths.reduce((a, b) => a + b, 0) / track.widths.length / 2;
+  const W_CORAL = new THREE.Color('#ffffff');
+  const W_OASIS = new THREE.Color('#8ff5c6');
+  const W_CRYSTAL = new THREE.Color('#86d8ff');
+  const W_SUNSET = new THREE.Color('#c7f2e0');
   for (let i = 0; i <= stations; i++) {
     const s = i === stations ? 0 : i * step;
     const t = s / track.samples;
@@ -198,6 +203,11 @@ export function createWater(track) {
     uv.push(0, along / 34, 1, along / 34);
     const n = THREE.MathUtils.clamp((avgHalf - hw) / (avgHalf * 0.34), 0, 1);
     narrow.push(n, n);
+    const bw = track.biomeWeights(t);
+    const br = W_CORAL.r * bw.coral + W_OASIS.r * bw.oasis + W_CRYSTAL.r * bw.crystal + W_SUNSET.r * bw.sunset;
+    const bg = W_CORAL.g * bw.coral + W_OASIS.g * bw.oasis + W_CRYSTAL.g * bw.crystal + W_SUNSET.g * bw.sunset;
+    const bb = W_CORAL.b * bw.coral + W_OASIS.b * bw.oasis + W_CRYSTAL.b * bw.crystal + W_SUNSET.b * bw.sunset;
+    biomeTint.push(br, bg, bb, br, bg, bb);
     if (i > 0) {
       const a = (i - 1) * 2;
       idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -207,6 +217,7 @@ export function createWater(track) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setAttribute('aNarrow', new THREE.Float32BufferAttribute(narrow, 1));
+  geo.setAttribute('aBiomeTint', new THREE.Float32BufferAttribute(biomeTint, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
 
@@ -238,13 +249,16 @@ export function createWater(track) {
       uRapids: { value: 0.55 },
     },    vertexShader: /* glsl */ `
       attribute float aNarrow;
+      attribute vec3 aBiomeTint;
       varying vec2 vUv;
       varying vec3 vWorld;
       varying float vFogDepth;
       varying float vNarrow;
+      varying vec3 vBiomeTint;
       void main() {
         vUv = uv;
         vNarrow = aNarrow;
+        vBiomeTint = aBiomeTint;
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorld = wp.xyz;
         vec4 mv = viewMatrix * wp;
@@ -266,6 +280,7 @@ export function createWater(track) {
       varying vec3 vWorld;
       varying float vFogDepth;
       varying float vNarrow;
+      varying vec3 vBiomeTint;
 
       float hash(vec2 p) {
         vec2 q = fract(p * vec2(123.34, 456.21));
@@ -301,6 +316,7 @@ export function createWater(track) {
         vec3 col = uMid;
         col = mix(col, uDeep, deepMask);
         col = mix(col, uShallow, shelf * 0.58);
+        col *= mix(vec3(1.0), vBiomeTint, 0.42);
 
         // Current hatching: one hard step of light, so the surface has drawn
         // texture rather than a moving noise field.
@@ -610,6 +626,22 @@ export function createCanyonWalls(track) {
     new THREE.Color('#c07a72'), // dusty rose
   ];
 
+  const hexRows = (arr) => arr.map((h) => new THREE.Color(h));
+  const BIOME_ROWS = {
+    coral: hexRows(['#5a2f2a', '#8a4436', '#e0694f', '#ff9a73', '#f07c5c', '#ffc59a', '#e5735f', '#ffb184', '#f28a62', '#a24d3c']),
+    oasis: hexRows(['#3c3526', '#6b5a3a', '#d9a86a', '#f2d29a', '#c9a066', '#f6e0b0', '#d8b47c', '#f1d7a1', '#c39b62', '#7b6a44']),
+    crystal: hexRows(['#262d48', '#3f4a74', '#7a7fc4', '#a7b2ee', '#8a8fd6', '#c6cff7', '#9c9be0', '#b9c3f4', '#8790d2', '#4b5590']),
+    sunset: hexRows(['#4d2a1d', '#7f3f22', '#f0a23e', '#ffcf6a', '#e88d3a', '#ffe093', '#d9704a', '#ffc05e', '#ea9a46', '#8f4a28']),
+  };
+  const MOSS = new THREE.Color('#5fc46a');
+  const VEIN = new THREE.Color('#5ff1e0');
+  const _tmpA = new THREE.Color();
+  const biomeW = [];
+  for (let i = 0; i <= stations; i++) {
+    const s = i === stations ? 0 : i * step;
+    biomeW.push(track.biomeWeights(s / track.samples));
+  }
+
   for (const side of [-1, 1]) {
     const start = base;
     for (let i = 0; i <= stations; i++) {
@@ -669,6 +701,27 @@ export function createCanyonWalls(track) {
           STRATA_SETS[strataMix < 0.38 ? 1 : strataMix < 0.62 ? 2 : 0],
           0.42
         );
+        // Four themed biomes around the lap: each one repaints the strata so a
+        // single circuit passes coral sandstone, mossy oasis cliffs, cool
+        // crystal slate and golden sunset rock instead of one brown tube.
+        const bw = biomeW[i];
+        const bc = BIOME_ROWS.coral[row], bo = BIOME_ROWS.oasis[row];
+        const bx = BIOME_ROWS.crystal[row], bs = BIOME_ROWS.sunset[row];
+        const biomeCol = _tmpA.setRGB(
+          bc.r * bw.coral + bo.r * bw.oasis + bx.r * bw.crystal + bs.r * bw.sunset,
+          bc.g * bw.coral + bo.g * bw.oasis + bx.g * bw.crystal + bs.g * bw.sunset,
+          bc.b * bw.coral + bo.b * bw.oasis + bx.b * bw.crystal + bs.b * bw.sunset
+        );
+        col.lerp(biomeCol, 0.72);
+        // oasis moss caps the ledge rows; crystal slate gets veins of teal
+        if (row >= 3 && row % 2 === 1 && bw.oasis > 0.05) {
+          const moss = vn(x * 0.21 + 4.4, z * 0.21 + row * 1.7);
+          if (moss > 0.42) col.lerp(MOSS, bw.oasis * 0.75);
+        }
+        if (bw.crystal > 0.05) {
+          const vein = vn(x * 0.4 + 9.1, (y - c.y) * 0.5 + z * 0.4);
+          if (vein > 0.74) col.lerp(VEIN, bw.crystal * 0.6);
+        }
         col.multiplyScalar(0.78 + 0.34 * varN);
         col.multiplyScalar(0.82 + 0.32 * varY);
         // drifting bedding planes: the wall layers lighten and darken in soft
@@ -750,25 +803,35 @@ export function createBackdrop(track, colliders = null) {
     if (!clearOfTrack(track, pos, rad)) continue;
     if (colliders && colliders.some((c) => Math.hypot(c.x - pos.x, c.z - pos.z) < rad + c.r + 20)) continue;
 
-    const g = new THREE.ConeGeometry(rad, h, 5 + Math.floor(rng() * 3), 1);
-    g.translate(0, h / 2 - 6, 0);
-    g.rotateY(rng() * Math.PI);
-    g.scale(1, 1, 0.7 + rng() * 0.5);
-    g.translate(pos.x, f.p.y - 6, pos.z);
-    // Distant mesas: cool, hazy blue-grey — the one cold hue in the palette.
-    // Without it the far gap is another warm rock face and the canyon reads
-    // monochrome; against it the foreground terracotta and the turquoise water
-    // both pop.
-    const col = new THREE.Color(PALETTE.rockRed).lerp(new THREE.Color('#b6cddc'), 0.40 + rng() * 0.22);
-    const n = g.attributes.position.count;
-    const arr = new Float32Array(n * 3);
-    for (let k = 0; k < n; k++) {
-      arr[k * 3] = col.r;
-      arr[k * 3 + 1] = col.g;
-      arr[k * 3 + 2] = col.b;
+    // Stepped 3-tier stylized flat-top mesa (skirt, main cliff, sunlit cap)
+    const sides = 6 + Math.floor(rng() * 3);
+    const rotY = rng() * Math.PI * 2;
+    const sx = 1;
+    const sz = 0.72 + rng() * 0.48;
+    const tiers = [
+      { rTop: rad * 0.74, rBot: rad * 1.05, th: h * 0.34, y: h * 0.17, tint: 0.36 },
+      { rTop: rad * 0.54, rBot: rad * 0.72, th: h * 0.46, y: h * 0.54, tint: 0.46 },
+      { rTop: rad * 0.44, rBot: rad * 0.52, th: h * 0.22, y: h * 0.87, tint: 0.26 },
+    ];
+    const mesaHues = ['#d97b66', '#9a8cc2', '#e09e68', '#c27b8a'];
+    const baseHue = new THREE.Color(mesaHues[placed % mesaHues.length]);
+    for (const tr of tiers) {
+      const g = new THREE.CylinderGeometry(tr.rTop, tr.rBot, tr.th, sides, 1);
+      g.translate(0, tr.y - 6, 0);
+      g.rotateY(rotY);
+      g.scale(sx, 1, sz);
+      g.translate(pos.x, f.p.y - 6, pos.z);
+      const col = baseHue.clone().lerp(new THREE.Color('#9ec4e2'), tr.tint + rng() * 0.15);
+      const n = g.attributes.position.count;
+      const arr = new Float32Array(n * 3);
+      for (let k = 0; k < n; k++) {
+        arr[k * 3] = col.r;
+        arr[k * 3 + 1] = col.g;
+        arr[k * 3 + 2] = col.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+      geos.push(g);
     }
-    g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-    geos.push(g);
     placed++;
   }
   if (!geos.length) {
@@ -853,6 +916,9 @@ function mergeStaticMeshes(group, keep = []) {
   });
   for (const o of remove) o.removeFromParent();
   for (const [mat, rec] of byMat) {
+    if (rec.geos.some((g) => !g.index)) {
+      rec.geos = rec.geos.map((g) => (g.index ? g.toNonIndexed() : g));
+    }
     const merged = mergeGeometries(rec.geos, false);
     if (!merged) continue;
     const mesh = new THREE.Mesh(merged, mat);
@@ -907,11 +973,15 @@ export async function createRocks(scene, track) {
   const placements = variants.map(() => []);
   const colliders = [];
   const gateTs = track.checkpointTs(4).concat([track.finishT, track.startT]);
-  const rampTs = (track.rampDefs || []).map((r) => r.t);
+  const rampDefs = track.rampDefs || [];
 
   const nearGate = (t) => gateTs.some((g) => Math.abs(track.deltaT(g, t)) < 0.016);
-  // a boulder under the lip of a jump deck would make the landing unreadable
-  const nearRamp = (t) => rampTs.some((g) => Math.abs(track.deltaT(g, t)) < 0.035);
+  // a boulder under the lip or landing zone of a jump deck would make the landing unreadable
+  const nearRamp = (t) => rampDefs.some((r) => {
+    const dt = track.deltaT(r.t, t);
+    if (r.mega) return dt > -0.025 && dt < 0.055;
+    return Math.abs(dt) < 0.035;
+  });
 
   // channel obstacles: alternating sides. Narrow gorges force the rock to hug
   // the bank so a full-width lane always remains; wide basins may leave a
@@ -1075,6 +1145,8 @@ export async function createPlants(scene, track) {
     const mesh = new THREE.InstancedMesh(geo, mat, spec.count);
     mesh.name = `Plants_${spec.name}`;
     const dummy = new THREE.Object3D();
+    const flowerTints = ['#ffffff', '#ff82c4', '#ffd15c', '#ff8559', '#c98aff', '#7ae8ff'].map((h) => C(h));
+    const leafTints = ['#ffffff', '#d8ff9e', '#a8f0c0', '#ffe99e'].map((h) => C(h));
     let placed = 0;
     let guard = 0;
     while (placed < spec.count && guard++ < spec.count * 8) {
@@ -1104,10 +1176,13 @@ export async function createPlants(scene, track) {
       dummy.scale.setScalar(s);
       dummy.updateMatrix();
       mesh.setMatrixAt(placed, dummy.matrix);
+      const tintArr = spec.name === 'FlowerBush' ? flowerTints : leafTints;
+      mesh.setColorAt(placed, tintArr[Math.floor(rng() * tintArr.length)]);
       placed++;
     }
     mesh.count = placed;
     mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.frustumCulled = false;
     mesh.castShadow = true;
     scene.add(mesh);
@@ -1193,7 +1268,52 @@ export function createRamps(scene, track) {
   deckTex.colorSpace = THREE.SRGBColorSpace;
   deckTex.wrapS = deckTex.wrapT = THREE.RepeatWrapping;
 
+  // waterfall mega-ramp chute texture: bright aqua cascade + glowing gold chevrons
+  const megaCanvas = document.createElement('canvas');
+  megaCanvas.width = 256; megaCanvas.height = 256;
+  {
+    const ctx = megaCanvas.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, '#1aa6c8');
+    g.addColorStop(0.55, '#3fd8e8');
+    g.addColorStop(1, '#c8fbff');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+    // white foam rails along both edges
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.fillRect(0, 0, 22, 256);
+    ctx.fillRect(234, 0, 22, 256);
+    // bold glowing gold + white launch chevrons
+    for (let i = 0; i < 4; i++) {
+      const y = 24 + i * 54;
+      ctx.fillStyle = i % 2 === 0 ? '#ffd23f' : '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(28, y + 26);
+      ctx.lineTo(128, y);
+      ctx.lineTo(228, y + 26);
+      ctx.lineTo(228, y + 40);
+      ctx.lineTo(128, y + 14);
+      ctx.lineTo(28, y + 40);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  const megaDeckTex = new THREE.CanvasTexture(megaCanvas);
+  megaDeckTex.colorSpace = THREE.SRGBColorSpace;
+  megaDeckTex.wrapS = megaDeckTex.wrapT = THREE.RepeatWrapping;
+
   const deckMat = toonMaterial({ map: deckTex, side: THREE.DoubleSide, ramp: RAMP_SOFT });
+  const megaDeckMat = toonMaterial({
+    map: megaDeckTex, side: THREE.DoubleSide, ramp: RAMP_SOFT,
+    emissive: C('#1ecbe1'), emissiveIntensity: 0.22,
+  });
+  const megaFoamMat = toonMaterial({
+    color: C('#aef6ff'), emissive: C('#4ce0ff'), emissiveIntensity: 0.18,
+    side: THREE.DoubleSide, ramp: RAMP_SOFT,
+  });
+  const megaGoldMat = toonMaterial({
+    color: C('#ffd23f'), emissive: C('#ff9f1c'), emissiveIntensity: 0.28,
+  });
   const timberMat = toonMaterial({ color: C('#4a3524'), flatShading: true });
   const capMat = toonMaterial({
     color: C('#e8703a'), emissive: C('#7a2f10'), emissiveIntensity: 0.18,
@@ -1202,12 +1322,13 @@ export function createRamps(scene, track) {
   const built = [];
   ramps.forEach((r, idx) => {
     const g = new THREE.Group();
-    g.name = `Ramp_${idx}`;
+    g.name = r.mega ? `MegaRamp_${idx}` : `Ramp_${idx}`;
     g.position.copy(r.foot);
     g.rotation.y = r.yaw;
 
     // deck: a strip the boat rides, curving up to the lip
-    const segs = 14;
+    const segs = r.mega ? 18 : 14;
+    const exp = r.mega ? 1.42 : 1.35;
     const pos = [];
     const uv = [];
     const idxs = [];
@@ -1215,7 +1336,7 @@ export function createRamps(scene, track) {
     for (let i = 0; i <= segs; i++) {
       const k = i / segs;
       const z = k * r.length;
-      const y = r.rise * Math.pow(k, 1.35);
+      const y = r.rise * Math.pow(k, exp);
       pos.push(-halfW, y, z, halfW, y, z);
       uv.push(0, k, 1, k);
       if (i > 0) {
@@ -1228,22 +1349,20 @@ export function createRamps(scene, track) {
     deckGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     deckGeo.setIndex(idxs);
     deckGeo.computeVertexNormals();
-    const deck = new THREE.Mesh(deckGeo, deckMat);
+    const deck = new THREE.Mesh(deckGeo, r.mega ? megaDeckMat : deckMat);
     deck.receiveShadow = true;
     deck.castShadow = true;
     g.add(deck);
 
-    // side skirts reach down into the water so the deck reads as a built
-    // structure standing in the channel, not a flat raft floating on it
-    // side cheeks: a solid timber wedge under each edge, so from the water the
-    // structure reads as a kicker standing on the bed rather than a raft
+    // side cheeks: cascading foam curtains for waterfall mega-ramps, timber wedges for regular kickers
+    const cheekMat = r.mega ? megaFoamMat : timberMat;
     for (const side of [-1, 1]) {
       const sp = [];
       const sidx = [];
       for (let i = 0; i <= segs; i++) {
         const k = i / segs;
         const z = k * r.length;
-        const y = r.rise * Math.pow(k, 1.35);
+        const y = r.rise * Math.pow(k, exp);
         sp.push(side * halfW, y, z, side * halfW, -1.55, z);
         if (i > 0) {
           const a = (i - 1) * 2;
@@ -1254,9 +1373,10 @@ export function createRamps(scene, track) {
       sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
       sg.setIndex(sidx);
       sg.computeVertexNormals();
-      g.add(new THREE.Mesh(sg, timberMat));
+      g.add(new THREE.Mesh(sg, cheekMat));
     }
-    // timber kerb along both edges of the running surface
+    // kerb along both edges of the running surface
+    const kerbMat = r.mega ? megaGoldMat : timberMat;
     for (const side of [-1, 1]) {
       const kp = [];
       const kuv = [];
@@ -1264,8 +1384,8 @@ export function createRamps(scene, track) {
       for (let i = 0; i <= segs; i++) {
         const k = i / segs;
         const z = k * r.length;
-        const y = r.rise * Math.pow(k, 1.35);
-        kp.push(side * halfW, y + 0.10, z, side * (halfW - 0.26), y + 0.10, z);
+        const y = r.rise * Math.pow(k, exp);
+        kp.push(side * halfW, y + 0.12, z, side * (halfW - 0.28), y + 0.12, z);
         kuv.push(0, k, 1, k);
         if (i > 0) {
           const a = (i - 1) * 2;
@@ -1278,7 +1398,7 @@ export function createRamps(scene, track) {
       kg.setAttribute('uv', new THREE.Float32BufferAttribute(kuv, 2));
       kg.setIndex(kidx);
       kg.computeVertexNormals();
-      g.add(new THREE.Mesh(kg, timberMat));
+      g.add(new THREE.Mesh(kg, kerbMat));
     }
 
     // trestle: two rows of pilings down to the riverbed
@@ -1286,7 +1406,7 @@ export function createRamps(scene, track) {
     for (let i = 1; i < segs; i += 3) {
       const k = i / segs;
       const z = k * r.length;
-      const top = r.rise * Math.pow(k, 1.35);
+      const top = r.rise * Math.pow(k, exp);
       const depth = Math.max(1.4, top + 1.6);
       for (const side of [-1, 1]) {
         const pile = new THREE.Mesh(pileGeo, timberMat);
@@ -1301,16 +1421,34 @@ export function createRamps(scene, track) {
       g.add(brace);
     }
 
-    // lip markers: two orange posts and a low rail across the take-off edge
-    const postGeo = new THREE.CylinderGeometry(0.07, 0.08, 1.15, 8);
-    for (const side of [-1, 1]) {
-      const post = new THREE.Mesh(postGeo, capMat);
-      post.position.set(side * (halfW - 0.1), r.rise + 0.45, r.length - 0.1);
-      g.add(post);
+    if (r.mega) {
+      // Twin waterfall beacon towers + glowing turquoise crystal caps at the launch lip
+      const towerGeo = new THREE.CylinderGeometry(0.22, 0.34, 3.2, 8);
+      const crystalGeo = new THREE.OctahedronGeometry(0.65, 0);
+      for (const side of [-1, 1]) {
+        const tower = new THREE.Mesh(towerGeo, megaGoldMat);
+        tower.position.set(side * (halfW + 0.15), r.rise + 1.4, r.length - 0.2);
+        g.add(tower);
+        const crystal = new THREE.Mesh(crystalGeo, megaFoamMat);
+        crystal.position.set(side * (halfW + 0.15), r.rise + 3.4, r.length - 0.2);
+        g.add(crystal);
+      }
+      // Lip foam waterfall cascade sheet pouring down the back of the mega-ramp
+      const fallSheet = new THREE.Mesh(new THREE.PlaneGeometry(r.width + 0.4, r.rise + 1.2), megaFoamMat);
+      fallSheet.position.set(0, (r.rise - 1.2) * 0.5, r.length + 0.08);
+      g.add(fallSheet);
+    } else {
+      // lip markers: two orange posts and a low rail across the take-off edge
+      const postGeo = new THREE.CylinderGeometry(0.07, 0.08, 1.15, 8);
+      for (const side of [-1, 1]) {
+        const post = new THREE.Mesh(postGeo, capMat);
+        post.position.set(side * (halfW - 0.1), r.rise + 0.45, r.length - 0.1);
+        g.add(post);
+      }
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.1, 0.1, 0.1), capMat);
+      rail.position.set(0, r.rise + 0.05, r.length - 0.1);
+      g.add(rail);
     }
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.1, 0.1, 0.1), capMat);
-    rail.position.set(0, r.rise + 0.05, r.length - 0.1);
-    g.add(rail);
 
     // 23 static parts (deck, cheeks, kerbs, 5 piles, braces, posts, rail) collapse
     // into one mesh per material; the whole group is frustum-culled as a unit

@@ -24,10 +24,11 @@ export const TRACK_DEFS = [
     elev: [0, 7, 16.4, 21.1, 11.7, 2.3, -2.3, -6.2, -3.1, 3.9, 13.3, 19.5, 10.1, 1.6, -3.1, -1.6],
     ramps: [
       { t: 0.145, side: 0, width: 6.6, length: 7.4, rise: 1.85 },
+      { t: 0.265, side: 0, width: 7.8, length: 13.8, rise: 3.85, mega: true },
       { t: 0.355, side: -0.34, width: 5.4, length: 6.6, rise: 1.6 },
-      { t: 0.48, side: 0, width: 6.8, length: 7.6, rise: 2.15 },
-      { t: 0.66, side: 0.36, width: 5.2, length: 6.4, rise: 1.6 },
-      { t: 0.83, side: 0, width: 6.4, length: 7.2, rise: 2.05 },
+      { t: 0.555, side: 0, width: 8.0, length: 14.6, rise: 4.15, mega: true },
+      { t: 0.695, side: 0.34, width: 5.4, length: 6.6, rise: 1.65 },
+      { t: 0.83, side: 0, width: 6.6, length: 7.4, rise: 2.05 },
     ],
     points: [
       [172, 35, 0], [132, 144, 4], [18, 159, 8], [-101, 178, 10], [-156, 71, 6],
@@ -44,11 +45,11 @@ export const TRACK_DEFS = [
     width: { base: 12.6, amps: [2.9, 2.4, 1.8], min: 8.2, max: 18.4 },
     elev: [0, 8.6, 18.7, 24.2, 13.3, 0.8, -7, -10.1, -2.3, 5.5, 14.8, 21.8, 15.6, 3.9, -5.5, -7],
     ramps: [
-      { t: 0.09, side: 0, width: 5.8, length: 7.2, rise: 1.9 },
-      { t: 0.23, side: 0, width: 5.6, length: 7.2, rise: 1.95 },
-      { t: 0.43, side: -0.3, width: 5.0, length: 6.4, rise: 1.7 },
-      { t: 0.58, side: 0, width: 5.8, length: 7.2, rise: 2.0 },
-      { t: 0.78, side: 0.32, width: 5.0, length: 6.4, rise: 1.7 },
+      { t: 0.14, side: 0, width: 5.8, length: 7.2, rise: 1.9 },
+      { t: 0.255, side: 0, width: 7.2, length: 13.2, rise: 3.7, mega: true },
+      { t: 0.43, side: -0.28, width: 5.0, length: 6.4, rise: 1.7 },
+      { t: 0.565, side: 0, width: 7.4, length: 14.0, rise: 4.0, mega: true },
+      { t: 0.78, side: 0.3, width: 5.2, length: 6.4, rise: 1.75 },
     ],
     points: [
       [165, 33, -2], [99, 96, 3], [41, 175, 8], [-49, 138, 12], [-149, 115, 14],
@@ -66,12 +67,12 @@ export const TRACK_DEFS = [
     width: { base: 17.8, amps: [3.8, 2.3, 1.6], min: 11.8, max: 26.0 },
     elev: [0, 10.1, 21.8, 26.5, 18.7, 4.7, -6.2, -11.7, -7, 2.3, 14, 24.2, 28.1, 17.2, 2.3, -7],
     ramps: [
-      { t: 0.12, side: 0, width: 7.0, length: 8.0, rise: 2.05 },
-      { t: 0.25, side: 0, width: 6.8, length: 7.8, rise: 2.0 },
-      { t: 0.38, side: -0.36, width: 5.6, length: 6.8, rise: 1.75 },
-      { t: 0.50, side: 0, width: 7.2, length: 8.2, rise: 2.2 },
-      { t: 0.68, side: 0.34, width: 5.6, length: 6.8, rise: 1.75 },
-      { t: 0.87, side: 0, width: 6.6, length: 7.6, rise: 2.05 },
+      { t: 0.135, side: 0, width: 7.0, length: 8.0, rise: 2.05 },
+      { t: 0.26, side: 0, width: 8.4, length: 14.8, rise: 4.1, mega: true },
+      { t: 0.42, side: -0.34, width: 5.8, length: 6.8, rise: 1.75 },
+      { t: 0.56, side: 0, width: 8.6, length: 15.2, rise: 4.35, mega: true },
+      { t: 0.71, side: 0.32, width: 5.8, length: 6.8, rise: 1.8 },
+      { t: 0.855, side: 0, width: 6.8, length: 7.6, rise: 2.1 },
     ],
     points: [
       [201, 41, -3], [130, 196, 1], [-42, 208, 5], [-200, 133, 8],
@@ -88,12 +89,12 @@ export const TRACK_DEFS = [
     width: { base: 13.6, amps: [3.5, 2.8, 2.0], min: 8.4, max: 20.0 },
     elev: [0, 10.9, 24.2, 29.6, 17.2, 1.6, -10.1, -15.6, -6.2, 7, 18.7, 27.3, 21.1, 6.2, -7, -8.6],
     ramps: [
-      { t: 0.08, side: 0, width: 5.6, length: 7.2, rise: 1.95 },
-      { t: 0.22, side: 0.3, width: 5.0, length: 6.4, rise: 1.7 },
-      { t: 0.30, side: 0, width: 5.4, length: 7.0, rise: 1.95 },
-      { t: 0.47, side: 0, width: 5.6, length: 7.2, rise: 2.1 },
-      { t: 0.63, side: -0.3, width: 5.0, length: 6.4, rise: 1.7 },
-      { t: 0.80, side: 0, width: 5.4, length: 7.0, rise: 2.0 },
+      { t: 0.14, side: 0, width: 5.6, length: 7.2, rise: 1.95 },
+      { t: 0.255, side: 0, width: 7.4, length: 13.6, rise: 3.9, mega: true },
+      { t: 0.43, side: 0.28, width: 5.2, length: 6.6, rise: 1.75 },
+      { t: 0.56, side: 0, width: 7.6, length: 14.4, rise: 4.2, mega: true },
+      { t: 0.72, side: -0.28, width: 5.2, length: 6.6, rise: 1.75 },
+      { t: 0.84, side: 0, width: 5.6, length: 7.2, rise: 2.0 },
     ],
     points: [
       [188, 38, -8], [126, 123, 0], [46, 199, 9], [-61, 171, 14], [-165, 127, 11],
@@ -396,22 +397,45 @@ export class Track {
     return ts;
   }
 
+  // Smooth periodic biome blend around the loop:
+  //   0.00-0.25: coral   (Sunlit Coral Canyon)
+  //   0.25-0.50: oasis   (Emerald Oasis & Hanging Gardens)
+  //   0.50-0.75: crystal (Crystal Waterfall Gorge)
+  //   0.75-1.00: sunset  (Golden Sunset Ruins & Stone Arches)
+  biomeWeights(t) {
+    const u = this.wrapT(t);
+    const centers = [0.125, 0.375, 0.625, 0.875];
+    const raw = centers.map((c) => {
+      const d = Math.abs(this.deltaT(u, c));
+      return Math.max(0, Math.cos(Math.min(1, d / 0.22) * Math.PI * 0.5)) ** 2;
+    });
+    const sum = raw[0] + raw[1] + raw[2] + raw[3] || 1;
+    return {
+      coral: raw[0] / sum,
+      oasis: raw[1] / sum,
+      crystal: raw[2] / sum,
+      sunset: raw[3] / sum,
+    };
+  }
+
   // ---- launch ramps -------------------------------------------------------
-  // Each ramp is a floating timber jump in the channel. `t` is its foot; the
-  // deck climbs to `rise` over `length` metres and the boat leaves the lip with
-  // the slope of the deck. `side` is a lateral offset in [-1, 1] of half-width.
+  // Each ramp is either a floating timber kicker or a giant waterfall
+  // mega-ramp (`mega: true`). `t` is its foot; the deck climbs to `rise` over
+  // `length` metres and the boat leaves the lip with the slope of the deck.
   ramps() {
     if (this._ramps) return this._ramps;
     this._ramps = this.rampDefs.map((d) => {
       const f = this.frameAt(d.t);
       const lat = (d.side || 0) * f.halfWidth;
-      const width = Math.min(d.width, f.halfWidth * 1.45);
+      const width = Math.min(d.width, f.halfWidth * (d.mega ? 1.55 : 1.45));
       return {
         t: d.t,
         lateral: lat,
         width,
         length: d.length,
         rise: d.rise,
+        mega: !!d.mega,
+        boostKick: d.mega ? 1.38 : 1.0,
         foot: f.p.clone().addScaledVector(f.right, lat),
         tan: f.tan.clone(),
         right: f.right.clone(),
@@ -433,12 +457,12 @@ export class Track {
       const halfW = r.width * 0.5;
       // taper the edges so a hull clipping the side is not snapped upward
       if (lateral > halfW) continue;
-      const edge = 1 - Math.pow(lateral / halfW, 3);
+      const edge = 1 - Math.pow(lateral / halfW, r.mega ? 4 : 3);
       const k = along / r.length;
-      // the deck rises like k^1.35 and drops a little at the lip for a kicker
-      const deck = r.rise * Math.pow(k, 1.35) * edge;
-      const slope = Math.atan((r.rise * 1.35 * Math.pow(Math.max(k, 0.001), 0.35)) / r.length);
-      return { y: r.foot.y + deck, slope, grade: Math.tan(slope), k, ramp: r };
+      const exp = r.mega ? 1.42 : 1.35;
+      const deck = r.rise * Math.pow(k, exp) * edge;
+      const slope = Math.atan((r.rise * exp * Math.pow(Math.max(k, 0.001), exp - 1)) / r.length);
+      return { y: r.foot.y + deck, slope, grade: Math.tan(slope), k, ramp: r, mega: r.mega, boostKick: r.boostKick };
     }
     return null;
   }

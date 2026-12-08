@@ -20,6 +20,8 @@ import { Minimap } from './minimap.js';
 import { WeatherFX, weatherFromUrl } from './weather.js';
 import { PaintedEnv } from './painted.js';
 import { QUALITY, DPR_CAP, USE_BLOOM, USE_SMAA } from './quality.js';
+import { createEnvProps } from './env_props.js';
+import { TrackGameplay } from './gameplay.js';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -44,6 +46,8 @@ let bloom = null;
 let gradePass = null;
 let smaa = null;
 let weather = null;
+let envProps = null;
+let gameplay = null;
 const clock = new THREE.Clock();
 // Substeps are sized to the frame, never accumulated: `n` equal steps that add
 // up to exactly this frame's dt. A fixed 1/120 accumulator produced 1, 2 or 3
@@ -176,6 +180,10 @@ async function boot() {
   setProgress(88, 'planting the banks');
   const plantMeshes = await createPlants(scene, track);
 
+  setProgress(91, 'sculpting arches, waterfalls & power-ups');
+  envProps = createEnvProps(scene, track);
+  gameplay = new TrackGameplay(scene, track);
+
   const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
   const cubeCam = new THREE.CubeCamera(0.4, 1100, cubeRT);
   const startP = track.frameAt(track.startT).p;
@@ -192,7 +200,7 @@ async function boot() {
 
   game = new Game({
     scene, camera, renderer, track, boat, gates, spray, wake, audio, hud,
-    colliders: rocks.colliders, sun, rivals, minimap,
+    colliders: rocks.colliders, sun, rivals, minimap, gameplay,
   });
   game.showTitle();
 
@@ -205,6 +213,7 @@ async function boot() {
     scene, camera, renderer, sky: skyMesh, water, lighting, gates, boat, audio, bloom, gradePass, clouds, painted,
   });
   weather.apply(weatherFromUrl());
+  if (envProps) envProps.setNight(weatherFromUrl() === 'night');
   boat.gripMul = weather.gripMul;
 
   // capture environment reflections after the weather has set sky and lights
@@ -217,7 +226,7 @@ async function boot() {
   setTimeout(() => hud.hideLoading(), 260);
 
   window.__game = {
-    game, boat, scene, camera, renderer, composer, track, water, sun, sky: skyMesh, quality: QUALITY, plants: plantMeshes, weather, painted, rivals, minimap,
+    game, boat, scene, camera, renderer, composer, track, water, sun, sky: skyMesh, quality: QUALITY, plants: plantMeshes, weather, painted, rivals, minimap, envProps, gameplay,
     snapshot: () => game.snapshot(),
     recover: (kind = 'manual') => game.recoverToTrack(kind),
     aimPoint: (d) => game.aimPoint(d),
@@ -509,6 +518,7 @@ function frame() {
     if (weather) weather.update(dt);
   }
   if (clouds) clouds.rotation.y = now * 0.0018;
+  if (envProps) envProps.update(now);
   if (skyMesh && skyMesh.material.uniforms && skyMesh.material.uniforms.uTime) skyMesh.material.uniforms.uTime.value = now;
   if (window.__game && window.__game.plants) for (const pm of window.__game.plants) { if (pm.material.userData.uTime) pm.material.userData.uTime.value = now; }
   renderer.info.reset();
