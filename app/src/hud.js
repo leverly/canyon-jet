@@ -40,6 +40,10 @@ export class Hud {
       resBoard: $('res-board'),
       resNote: $('res-note'),
       mute: $('mute'),
+      comboPill: $('combo-pill'),
+      comboVal: $('combo-val'),
+      powerPill: $('power-pill'),
+      powerVal: $('power-val'),
     };
     this.displayScore = 0;
     this.targetScore = 0;
@@ -142,6 +146,32 @@ export class Hud {
 
   setLap(lap, total = 3) {
     if (this.el.lap) this.el.lap.textContent = `${lap} / ${total}`;
+  }
+
+  setCombo(mult) {
+    const pill = this.el.comboPill;
+    if (!pill) return;
+    if (mult > 1) {
+      pill.classList.remove('hidden');
+      if (this.el.comboVal) this.el.comboVal.textContent = `x${mult}`;
+    } else {
+      pill.classList.add('hidden');
+    }
+  }
+
+  setPower({ shield = 0, turbo = 0 } = {}) {
+    const pill = this.el.powerPill;
+    if (!pill) return;
+    if (shield > 0) {
+      pill.classList.remove('hidden', 'turbo');
+      if (this.el.powerVal) this.el.powerVal.textContent = `SHIELD ${shield.toFixed(1)}s`;
+    } else if (turbo > 0) {
+      pill.classList.remove('hidden');
+      pill.classList.add('turbo');
+      if (this.el.powerVal) this.el.powerVal.textContent = `TURBO ${turbo.toFixed(1)}s`;
+    } else {
+      pill.classList.add('hidden');
+    }
   }
 
   setPosition(rank, total = 6) {

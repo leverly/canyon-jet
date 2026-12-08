@@ -145,7 +145,14 @@ export class Boat {
     this.onRamp = false;
     this.rampPitch = 0;
     this.surfWasDeck = false;
+    this.surfWasMega = false;
+    this.lastJumpMega = false;
+    this.airTime = 0;
     this.climbVy = 0;
+
+    // power-up states (turbo pad / ring boost / energy shield)
+    this.turboTimer = 0;
+    this.shieldTimer = 0;
   }
 
   async load() {
@@ -225,6 +232,21 @@ export class Boat {
     this.deckLight = new THREE.PointLight(0xffc98a, 0, 9, 1.8);
     this.deckLight.position.set(0, 1.5, -0.6);
     this.pivot.add(this.deckLight);
+
+    // Translucent 3D energy shield bubble (visible while shieldTimer > 0)
+    const shieldGeo = new THREE.IcosahedronGeometry(2.65, 1);
+    const shieldMat = new THREE.MeshBasicMaterial({
+      color: 0x62f5ff,
+      transparent: true,
+      opacity: 0.24,
+      wireframe: true,
+      depthWrite: false,
+    });
+    this.shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
+    this.shieldMesh.position.set(0, 0.85, 0);
+    this.shieldMesh.visible = false;
+    this.pivot.add(this.shieldMesh);
+
     this.pivot.scale.setScalar(0.85);
     this.gripMul = 1;
     return this;
@@ -253,6 +275,9 @@ export class Boat {
     this.onRamp = false;
     this.rampPitch = 0;
     this.surfWasDeck = false;
+    this.surfWasMega = false;
+    this.lastJumpMega = false;
+    this.airTime = 0;
     this.climbVy = 0;
     this.groundT = 0;
     this.root.position.copy(this.pos);
@@ -263,6 +288,34 @@ export class Boat {
     this.recenter(t, lateral);
     this.nitro = 1;
     this.boosting = false;
+    this.turboTimer = 0;
+    this.shieldTimer = 0;
+    if (this.shieldMesh) this.shieldMesh.visible = false;
+  }
+
+  triggerTurbo(duration = 1.75, kick = 8.5) {
+    this.turboTimer = Math.max(this.turboTimer, duration);
+    const fwd = this.forward();
+    const cur = this.vel.dot(fwd);
+    const target = Math.min(this.TOP_BOOST * 1.24, Math.max(cur + kick, this.TOP * 1.25));
+    this.vel.addScaledVector(fwd, Math.max(0, target - cur));
+  }
+
+  activateShield(duration = 6.5) {
+    this.shieldTimer = Math.max(this.shieldTimer, duration);
+  }
+
+  refillNitro(amount = 0.42) {
+    this.nitro = Math.min(1, this.nitro + amount);
+  }
+
+  consumeShield() {
+    if (this.shieldTimer > 0) {
+      this.shieldTimer = 0;
+      if (this.shieldMesh) this.shieldMesh.visible = false;
+      return true;
+    }
+    return false;
   }
 
   setNight(on) {
@@ -311,13 +364,27 @@ export class Boat {
 
     const targetThrottle = active ? this.input.throttle : 0;
     this.throttleSmooth += (targetThrottle - this.throttleSmooth) * Math.min(1, dt / 0.55);
+    this.turboTimer = Math.max(0, this.turboTimer - dt);
+    this.shieldTimer = Math.max(0, this.shieldTimer - dt);
+    if (this.shieldMesh) {
+      this.shieldMesh.visible = this.shieldTimer > 0;
+      if (this.shieldMesh.visible) {
+        this.shieldMesh.rotation.y = time * 1.6;
+        this.shieldMesh.rotation.x = time * 0.9;
+        const pulse = 1 + Math.sin(time * 8) * 0.04;
+        this.shieldMesh.scale.setScalar(pulse);
+      }
+    }
+
     const wantBoost = active && this.input.boost && this.nitro > 0.02;
-    this.boosting = wantBoost;
+    this.boosting = wantBoost || this.turboTimer > 0;
 
     if (wantBoost) this.nitro = Math.max(0, this.nitro - 0.34 * dt);
     else this.nitro = Math.min(1, this.nitro + 0.085 * dt);
 
-    const baseMax = this.boosting ? this.TOP_BOOST : this.TOP;
+    const turboBonus = this.turboTimer > 0 ? 7.5 : 0;
+    const shieldBonus = this.shieldTimer > 0 ? 2.5 : 0;
+    const baseMax = (this.boosting ? this.TOP_BOOST : this.TOP) + turboBonus + shieldBonus;
     const fwd = this.forward();
     const right = this.right();
 
@@ -327,6 +394,7 @@ export class Boat {
     if (active) {
       const boostMul = this.boosting ? this.ACCEL_BOOST : this.ACCEL;
       vF += boostMul * this.throttleSmooth * dt;
+      if (this.turboTimer > 0) vF += 8.5 * dt;
       if (this.input.brake) {
         if (vF > 0.2) vF -= 20 * dt;
         else vF -= 5.5 * dt;
@@ -394,12 +462,17 @@ export class Boat {
     this.groundT = Math.max(0, (this.groundT || 0) - dt);
 
     if (this.airborne) {
+      this.airTime += dt;
       this.vy -= G * dt;
       const y = this.pos.y + this.vy * dt;
       if (y <= surfaceY) {
         this.pos.y = surfaceY;
         const impact = Math.abs(this.vy);
+        const airDuration = this.airTime;
+        const wasMega = this.lastJumpMega;
         this.vy = 0;
+        this.airTime = 0;
+        this.lastJumpMega = false;
         this.airborne = false;
         this.rampPitch = 0;
         this.groundT = 0.14;
@@ -407,6 +480,8 @@ export class Boat {
           type: 'land',
           x: this.pos.x, z: this.pos.z,
           power: Math.min(1.5, impact / 12),
+          airTime: airDuration,
+          mega: wasMega,
         });
       } else {
         this.pos.y = y;
@@ -414,53 +489,38 @@ export class Boat {
         this.rampPitch = THREE.MathUtils.lerp(this.rampPitch, -this.vy * 0.055, Math.min(1, dt * 3));
       }
     } else {
-      // In contact, vertical speed is the river's own climb rate at the hull,
-      // measured from the analytic grade rather than a per-frame height delta,
-      // so projection stair-stepping cannot fake a launch.
       const vSurf = deck
         ? Math.abs(vF) * deck.grade
         : vF * this.track.slopeAt(proj.t);
-      // Momentum carried into a crest: the hull keeps climbing for a moment
-      // after the water has already flattened, which is what throws it clear.
-      // This lags the grade on purpose (decays over ~1/6 s) so it holds the
-      // climb rate from a few frames earlier, not the zero grade at the apex.
       this.climbVy = Math.max(vSurf, (this.climbVy || 0) * Math.exp(-dt * 6));
 
-      // Two ways to leave the water:
-      //   * ramp lip — the deck ended this frame while the hull sat a deck
-      //     height above the river, and
-      //   * crest / dive — the ballistic arc the hull would follow from its
-      //     current climb rate rises clear of where the water will actually be.
-      //     That is the physical test for take-off: compare the free-fall arc
-      //     against the surface over the next fraction of a second, instead of
-      //     guessing from a grade threshold. A constant climb keeps the hull
-      //     glued (the surface out-runs the arc); a crest or the start of a
-      //     dive leaves it hanging in the air.
       const lipLaunch = deck == null && this.surfWasDeck && this.climbVy > 1.2 && Math.abs(vF) > 7;
       let crestLaunch = false;
       if (deck == null && this.climbVy > 2.6 && Math.abs(vF) > 8) {
-        // sample the surface a few metres ahead from the track profile
         const speedAhead = Math.max(8, Math.abs(vF));
         for (const aheadM of [3, 5, 8]) {
           const tA = aheadM / speedAhead;
           const yArc = this.pos.y + this.climbVy * tA - 0.5 * G * tA * tA;
           const ySurf = this.pos.y + this.track.slopeAhead(proj.t, aheadM);
-          // 0.5 m is well above the spline's own ripples, so a smooth roll
-          // stays glued while a real crest (and the lip of a dive) throws the
-          // hull clear by a visible margin.
           if (yArc - ySurf > 0.5) { crestLaunch = true; break; }
         }
       }
 
       if (this.groundT <= 0 && (lipLaunch || crestLaunch)) {
         this.airborne = true;
+        this.airTime = 0;
         this.onRamp = false;
-        this.vy = lipLaunch ? Math.max(this.climbVy, 2.4) : this.climbVy;
+        const isMega = lipLaunch && this.surfWasMega;
+        this.lastJumpMega = isMega;
+        const kick = isMega ? 1.38 : 1.0;
+        this.vy = (lipLaunch ? Math.max(this.climbVy, 2.4) : this.climbVy) * kick;
+        if (isMega) {
+          this.vy = Math.max(this.vy, 11.2);
+          this.triggerTurbo(1.15, 5.5);
+        }
         this.pos.y += this.vy * dt;
-        // only a real jump gets the AIRBORNE call-out; keeping the hull glued
-        // otherwise means a 0.1 m ripple must not toast
         if ((this.vy * this.vy) / (2 * G) > 0.6) {
-          this.events.push({ type: 'launch', x: this.pos.x, z: this.pos.z, speed: Math.abs(vF) });
+          this.events.push({ type: 'launch', x: this.pos.x, z: this.pos.z, speed: Math.abs(vF), mega: isMega });
         }
       } else {
         this.pos.y = surfaceY;
@@ -471,6 +531,7 @@ export class Boat {
           : THREE.MathUtils.lerp(this.rampPitch, 0, Math.min(1, dt * 8));
       }
       this.surfWasDeck = !!deck;
+      this.surfWasMega = !!(deck && deck.mega);
     }
     this.airY = Math.max(0, this.pos.y - waterY);
 
@@ -500,10 +561,11 @@ export class Boat {
       }
     }
 
-    // ---- swept rock collision
+    // ---- swept rock collision (flying high clears boulders cleanly!)
     for (const c of colliders) {
       const fresh = c.cooldown <= 0;
       c.cooldown = Math.max(0, c.cooldown - dt);
+      if (this.airY > 1.55) continue;
       const cx = c.x, cz = c.z;
       const ax = this.prevPos.x, az = this.prevPos.z;
       const bx = this.pos.x, bz = this.pos.z;
@@ -577,9 +639,14 @@ export class Boat {
 
       // only a real impact scores; grinding along a rock edge does not
       if (fresh && vn < -2.5) {
-        this.shake = 0.55;
         c.cooldown = 1.0;
-        this.events.push({ type: 'rock', x: cx, y: c.y || 0, z: cz, r: c.r });
+        if (this.consumeShield()) {
+          this.shake = 0.25;
+          this.events.push({ type: 'shieldBlock', x: cx, y: c.y || 0, z: cz });
+        } else {
+          this.shake = 0.55;
+          this.events.push({ type: 'rock', x: cx, y: c.y || 0, z: cz, r: c.r });
+        }
       }
     }
 

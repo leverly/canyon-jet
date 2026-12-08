@@ -1,0 +1,660 @@
+import * as THREE from 'three';
+import { mulberry32 } from './track.js';
+import { toonMaterial, RAMP_PAINT, RAMP_SOFT } from './toon.js';
+
+const C = (hex) => new THREE.Color(hex);
+
+// ------------------------------------------------------------------ textures
+function turboPadTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 128, 256);
+  const bg = ctx.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0, 'rgba(14, 196, 224, 0.25)');
+  bg.addColorStop(0.5, 'rgba(32, 238, 255, 0.72)');
+  bg.addColorStop(1, 'rgba(255, 214, 70, 0.85)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(10, 0, 108, 256);
+
+  // glowing neon borders
+  ctx.fillStyle = '#fff5b8';
+  ctx.fillRect(6, 0, 8, 256);
+  ctx.fillRect(114, 0, 8, 256);
+
+  // 4 bright forward chevrons
+  for (let i = 0; i < 4; i++) {
+    const y = 20 + i * 60;
+    ctx.fillStyle = i % 2 === 0 ? '#ffe45e' : '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(22, y + 34);
+    ctx.lineTo(64, y + 4);
+    ctx.lineTo(106, y + 34);
+    ctx.lineTo(106, y + 50);
+    ctx.lineTo(64, y + 20);
+    ctx.lineTo(22, y + 50);
+    ctx.closePath();
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+// ------------------------------------------------------------------ TrackGameplay
+export class TrackGameplay {
+  constructor(scene, track) {
+    this.scene = scene;
+    this.track = track;
+    this.root = new THREE.Group();
+    this.root.name = 'TrackGameplay';
+    scene.add(this.root);
+
+    this.rng = mulberry32(track.def.seed * 521 + 19);
+    this.lap = 1;
+
+    this.turboPads = [];
+    this.nitroOrbs = [];
+    this.shieldStars = [];
+    this.speedRings = [];
+    this.patrolBuoys = [];
+    this.logs = [];
+    this.whirlpools = [];
+
+    this._buildTurboPads();
+    this._buildNitroOrbs();
+    this._buildShieldStars();
+    this._buildSpeedRings();
+    this._buildPatrolBuoys();
+    this._buildDriftingLogs();
+    this._buildWhirlpools();
+  }
+
+  _clearOfKeyPoints(t, pad = 0.022) {
+    const gates = this.track.checkpointTs(4).concat([this.track.finishT, this.track.startT]);
+    if (gates.some((g) => Math.abs(this.track.deltaT(g, t)) < pad)) return false;
+    const ramps = this.track.rampDefs || [];
+    if (ramps.some((r) => {
+      const d = this.track.deltaT(r.t, t);
+      return r.mega ? (d > -0.02 && d < 0.048) : Math.abs(d) < 0.028;
+    })) return false;
+    return true;
+  }
+
+  _hazardClear(t) {
+    const gates = this.track.checkpointTs(4).concat([this.track.finishT, this.track.startT]);
+    if (gates.some((g) => Math.abs(this.track.deltaT(g, t)) < 0.022)) return false;
+    const ramps = this.track.rampDefs || [];
+    if (ramps.some((r) => {
+      const d = this.track.deltaT(r.t, t);
+      return r.mega ? (d > -0.055 && d < 0.06) : (d > -0.045 && d < 0.035);
+    })) return false;
+    return true;
+  }
+
+  _hazardT(t) {
+    for (const offset of [0, 0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.08, -0.08]) {
+      const candidate = this.track.wrapT(t + offset);
+      if (this._hazardClear(candidate)) return candidate;
+    }
+    return t;
+  }
+
+  // ---- 1. Turbo Boost Pads (水上涡轮加速带)
+  _buildTurboPads() {
+    const tex = turboPadTexture();
+    this.turboTex = tex;
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const geo = new THREE.PlaneGeometry(3.6, 8.6);
+    geo.rotateX(-Math.PI / 2);
+
+    const spots = [
+      { t: 0.072, side: 0 },
+      { t: 0.215, side: -0.22 },
+      { t: 0.315, side: 0.24 },
+      { t: 0.455, side: 0 },
+      { t: 0.525, side: 0 }, // lead-in before Crystal Waterfall Mega-Ramp!
+      { t: 0.655, side: -0.25 },
+      { t: 0.755, side: 0.2 },
+      { t: 0.925, side: 0 },
+    ];
+    for (const sp of spots) {
+      const f = this.track.frameAt(sp.t);
+      const lat = sp.side * f.halfWidth;
+      const p = f.p.clone().addScaledVector(f.right, lat);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(p.x, p.y + 0.1, p.z);
+      mesh.rotation.y = Math.atan2(f.tan.x, f.tan.z);
+      mesh.renderOrder = 2;
+      this.root.add(mesh);
+      this.turboPads.push({
+        pos: p,
+        tan: f.tan.clone(),
+        right: f.right.clone(),
+        mesh,
+        cooldown: 0,
+      });
+    }
+  }
+
+  // ---- 2. Nitro Energy Orbs (水面 + 瀑布大跳板空中能量球)
+  _buildNitroOrbs() {
+    const coreGeo = new THREE.OctahedronGeometry(0.75, 0);
+    const ringGeo = new THREE.TorusGeometry(1.15, 0.11, 6, 18);
+    const coreMat = toonMaterial({
+      color: C('#3ef4ff'),
+      emissive: C('#00c2ff'),
+      emissiveIntensity: 0.65,
+      flatShading: true,
+      ramp: RAMP_PAINT,
+    });
+    const ringMat = toonMaterial({
+      color: C('#ffe45e'),
+      emissive: C('#ffae00'),
+      emissiveIntensity: 0.55,
+      ramp: RAMP_PAINT,
+    });
+
+    const addOrb = (pos, air = false) => {
+      const g = new THREE.Group();
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      g.add(core, ring);
+      g.position.copy(pos);
+      this.root.add(g);
+      this.nitroOrbs.push({
+        pos: pos.clone(),
+        baseY: pos.y,
+        air,
+        group: g,
+        core,
+        ring,
+        respawn: 0,
+        phase: this.rng() * Math.PI * 2,
+      });
+    };
+
+    // 8 water-level nitro orbs along racing & risk-reward lines
+    const waterSpots = [
+      { t: 0.115, side: 0.25 },
+      { t: 0.185, side: -0.28 },
+      { t: 0.34, side: 0.22 },
+      { t: 0.415, side: -0.25 },
+      { t: 0.505, side: 0.22 },
+      { t: 0.62, side: -0.24 },
+      { t: 0.74, side: 0.28 },
+      { t: 0.875, side: -0.22 },
+    ];
+    for (const sp of waterSpots) {
+      const f = this.track.frameAt(sp.t);
+      const p = f.p.clone().addScaledVector(f.right, sp.side * f.halfWidth);
+      p.y += 1.35;
+      addOrb(p, false);
+    }
+
+    // 4 mid-air nitro orbs suspended right along the Waterfall Mega-Ramp jump arcs!
+    const megaRamps = this.track.ramps().filter((r) => r.mega);
+    for (const mr of megaRamps) {
+      for (const distAhead of [4.5, 11.5]) {
+        const p = mr.foot.clone().addScaledVector(mr.tan, mr.length + distAhead);
+        p.y = mr.foot.y + mr.rise + (distAhead < 6 ? 1.5 : 2.35);
+        addOrb(p, true);
+      }
+    }
+  }
+
+  // ---- 3. Energy Shield Star Pickups (能量护盾星标)
+  _buildShieldStars() {
+    const coreGeo = new THREE.IcosahedronGeometry(0.85, 0);
+    const haloGeo = new THREE.TorusGeometry(1.3, 0.13, 6, 20);
+    const coreMat = toonMaterial({
+      color: C('#ffd23f'),
+      emissive: C('#ff9f1c'),
+      emissiveIntensity: 0.7,
+      flatShading: true,
+      ramp: RAMP_PAINT,
+    });
+    const haloMat = toonMaterial({
+      color: C('#7bf1a8'),
+      emissive: C('#2ec4b6'),
+      emissiveIntensity: 0.6,
+      ramp: RAMP_PAINT,
+    });
+
+    const spots = [
+      { t: 0.165, side: -0.34 },
+      { t: 0.445, side: 0.34 },
+      { t: 0.68, side: -0.34 },
+      { t: 0.845, side: 0.34 },
+    ];
+    for (const sp of spots) {
+      const f = this.track.frameAt(sp.t);
+      const p = f.p.clone().addScaledVector(f.right, sp.side * f.halfWidth);
+      p.y += 1.5;
+      const g = new THREE.Group();
+      const core = new THREE.Mesh(coreGeo, coreMat);
+      const halo1 = new THREE.Mesh(haloGeo, haloMat);
+      const halo2 = new THREE.Mesh(haloGeo, haloMat);
+      halo2.rotation.x = Math.PI / 2;
+      g.add(core, halo1, halo2);
+      g.position.copy(p);
+      this.root.add(g);
+      this.shieldStars.push({
+        pos: p.clone(),
+        baseY: p.y,
+        group: g,
+        respawn: 0,
+        phase: this.rng() * Math.PI * 2,
+      });
+    }
+  }
+
+  // ---- 4. Speed Rings (水面与空中加速光环)
+  _buildSpeedRings() {
+    const ringGeo = new THREE.TorusGeometry(3.1, 0.24, 8, 24);
+    const mat = toonMaterial({
+      color: C('#ffcf40'),
+      emissive: C('#ff8800'),
+      emissiveIntensity: 0.65,
+      ramp: RAMP_PAINT,
+    });
+    const innerMat = toonMaterial({
+      color: C('#56f0ff'),
+      emissive: C('#00c8ff'),
+      emissiveIntensity: 0.75,
+      ramp: RAMP_PAINT,
+    });
+    const innerGeo = new THREE.TorusGeometry(2.65, 0.1, 6, 24);
+
+    const addRing = (pos, yaw, air = false) => {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(ringGeo, mat));
+      g.add(new THREE.Mesh(innerGeo, innerMat));
+      g.position.copy(pos);
+      g.rotation.y = yaw;
+      this.root.add(g);
+      this.speedRings.push({
+        pos: pos.clone(),
+        group: g,
+        air,
+        cooldown: 0,
+        pulse: 0,
+      });
+    };
+
+    // Place a giant glowing Speed Ring mid-air right past each Waterfall Mega-Ramp lip!
+    for (const mr of this.track.ramps().filter((r) => r.mega)) {
+      const p = mr.foot.clone().addScaledVector(mr.tan, mr.length + 7.8);
+      p.y = mr.foot.y + mr.rise + 2.4;
+      addRing(p, mr.yaw, true);
+    }
+
+    // Plus 4 water-skimming Speed Rings at scenic straights
+    const waterRings = [
+      { t: 0.195, side: 0 },
+      { t: 0.48, side: 0.18 },
+      { t: 0.775, side: 0 },
+      { t: 0.945, side: -0.15 },
+    ];
+    for (const wr of waterRings) {
+      const f = this.track.frameAt(wr.t);
+      const p = f.p.clone().addScaledVector(f.right, wr.side * f.halfWidth);
+      p.y += 2.6;
+      addRing(p, Math.atan2(f.tan.x, f.tan.z), false);
+    }
+  }
+
+  // ---- 5. Escalating Patrol Hazard Buoys (动态巡航警示浮雷)
+  _buildPatrolBuoys() {
+    const bodyGeo = new THREE.SphereGeometry(0.95, 10, 8);
+    const bandGeo = new THREE.CylinderGeometry(1.02, 1.02, 0.38, 10);
+    const spikeGeo = new THREE.ConeGeometry(0.22, 0.55, 5);
+    const redMat = toonMaterial({
+      color: C('#ff4757'),
+      emissive: C('#a81020'),
+      emissiveIntensity: 0.25,
+      flatShading: true,
+      ramp: RAMP_PAINT,
+    });
+    const yellowMat = toonMaterial({
+      color: C('#ffd32a'),
+      emissive: C('#b8860b'),
+      emissiveIntensity: 0.22,
+      flatShading: true,
+      ramp: RAMP_PAINT,
+    });
+
+    const candidateTs = [0.12, 0.22, 0.34, 0.41, 0.51, 0.65, 0.74, 0.87];
+    candidateTs.forEach((rawT, idx) => {
+      const t = this._hazardT(rawT);
+      const f = this.track.frameAt(t);
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(bodyGeo, redMat));
+      g.add(new THREE.Mesh(bandGeo, yellowMat));
+      for (let s = 0; s < 4; s++) {
+        const a = (s / 4) * Math.PI * 2;
+        const sp = new THREE.Mesh(spikeGeo, yellowMat);
+        sp.position.set(Math.cos(a) * 0.92, 0.35, Math.sin(a) * 0.92);
+        sp.rotation.z = -Math.cos(a) * 0.8;
+        sp.rotation.x = Math.sin(a) * 0.8;
+        g.add(sp);
+      }
+      g.position.copy(f.p);
+      this.root.add(g);
+
+      const minLap = idx < 5 ? 1 : (idx < 7 ? 2 : 3);
+      this.patrolBuoys.push({
+        t,
+        center: f.p.clone(),
+        right: f.right.clone(),
+        halfWidth: f.halfWidth,
+        group: g,
+        pos: f.p.clone(),
+        radius: 1.05,
+        phase: idx * 1.47,
+        speed: 0.95 + (idx % 3) * 0.28,
+        minLap,
+        cooldown: 0,
+      });
+    });
+  }
+
+  // ---- 6. Drifting Canyon Logs (漂流巨木障碍 — 可绕行或飞跃)
+  _buildDriftingLogs() {
+    const barkMat = toonMaterial({ color: C('#7a4b2a'), flatShading: true, ramp: RAMP_SOFT });
+    const cutMat = toonMaterial({ color: C('#d8a972'), flatShading: true, ramp: RAMP_SOFT });
+    const mossMat = toonMaterial({ color: C('#52b75c'), flatShading: true, ramp: RAMP_SOFT });
+
+    const spots = [
+      { t: 0.175, side: 0.28, minLap: 1 },
+      { t: 0.385, side: -0.25, minLap: 1 },
+      { t: 0.49, side: 0.25, minLap: 1 },
+      { t: 0.715, side: -0.28, minLap: 1 },
+      { t: 0.815, side: 0.24, minLap: 2 },
+      { t: 0.93, side: -0.26, minLap: 3 },
+    ];
+    for (let i = 0; i < spots.length; i++) {
+      const sp = spots[i];
+      const t = this._hazardT(sp.t);
+      const f = this.track.frameAt(t);
+      const len = Math.min(4.6, f.halfWidth * 0.52);
+      const g = new THREE.Group();
+
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, len, 7), barkMat);
+      trunk.rotation.z = Math.PI / 2;
+      g.add(trunk);
+
+      const endCap = new THREE.CylinderGeometry(0.44, 0.44, 0.08, 7);
+      endCap.rotateZ(Math.PI / 2);
+      const c1 = new THREE.Mesh(endCap, cutMat);
+      c1.position.x = len * 0.5;
+      const c2 = new THREE.Mesh(endCap, cutMat);
+      c2.position.x = -len * 0.5;
+      g.add(c1, c2);
+
+      // little green moss tuft on top so it reads as an animated river log
+      const tuft = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 0), mossMat);
+      tuft.position.set(len * 0.15, 0.45, 0);
+      g.add(tuft);
+
+      const lat = sp.side * f.halfWidth;
+      const p = f.p.clone().addScaledVector(f.right, lat);
+      g.position.set(p.x, p.y + 0.12, p.z);
+      g.rotation.y = Math.atan2(f.tan.x, f.tan.z) + (i % 2 ? 0.22 : -0.22);
+      this.root.add(g);
+
+      this.logs.push({
+        t,
+        basePos: p.clone(),
+        pos: p.clone(),
+        right: f.right.clone(),
+        halfLen: len * 0.5,
+        radius: 0.85,
+        group: g,
+        phase: i * 1.9,
+        minLap: sp.minLap,
+        cooldown: 0,
+      });
+    }
+  }
+
+  // ---- 7. Swirling Whirlpools (漩涡激流区)
+  _buildWhirlpools() {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vec2 d = (vUv - 0.5) * 2.0;
+          float r = length(d);
+          if (r > 1.0) discard;
+          float ang = atan(d.y, d.x);
+          float swirl = sin(ang * 4.0 + r * 14.0 - uTime * 5.2) * 0.5 + 0.5;
+          float band = step(0.46, swirl);
+          float edge = smoothstep(1.0, 0.55, r);
+          float eye = smoothstep(0.24, 0.0, r);
+          vec3 col = mix(vec3(0.08, 0.42, 0.56), vec3(0.90, 0.99, 1.0), band * 0.82);
+          col = mix(col, vec3(0.03, 0.16, 0.28), eye);
+          float alpha = edge * (0.42 + band * 0.46 + eye * 0.3);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `,
+    });
+    this.whirlpoolMat = mat;
+
+    const spots = [
+      { t: 0.295, side: -0.28 },
+      { t: 0.52, side: 0.3 },
+      { t: 0.675, side: 0.26 },
+      { t: 0.855, side: -0.28 },
+    ];
+    const geo = new THREE.PlaneGeometry(8.2, 8.2);
+    geo.rotateX(-Math.PI / 2);
+
+    for (const sp of spots) {
+      const t = this._hazardT(sp.t);
+      const f = this.track.frameAt(t);
+      const p = f.p.clone().addScaledVector(f.right, sp.side * f.halfWidth);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(p.x, p.y + 0.08, p.z);
+      mesh.renderOrder = 2;
+      this.root.add(mesh);
+      this.whirlpools.push({
+        t,
+        pos: p,
+        radius: 4.1,
+        mesh,
+      });
+    }
+  }
+
+  reset() {
+    this.lap = 1;
+    for (const p of this.turboPads) p.cooldown = 0;
+    for (const o of this.nitroOrbs) {
+      o.respawn = 0;
+      o.group.visible = true;
+    }
+    for (const s of this.shieldStars) {
+      s.respawn = 0;
+      s.group.visible = true;
+    }
+    for (const r of this.speedRings) {
+      r.cooldown = 0;
+      r.pulse = 0;
+      r.group.scale.setScalar(1);
+    }
+    for (const b of this.patrolBuoys) b.cooldown = 0;
+    for (const l of this.logs) l.cooldown = 0;
+  }
+
+  setLap(lap) {
+    this.lap = Math.max(1, lap);
+  }
+
+  // Returns an array of gameplay events triggered this step
+  update(dt, time, boat, active) {
+    const events = [];
+    const lap = this.lap;
+
+    // Scroll turbo pad chevrons & whirlpools
+    if (this.turboTex) this.turboTex.offset.y = -(time * 1.85) % 1;
+    if (this.whirlpoolMat) this.whirlpoolMat.uniforms.uTime.value = time;
+
+    // 1. Animate & check Turbo Pads
+    for (const pad of this.turboPads) {
+      pad.cooldown = Math.max(0, pad.cooldown - dt);
+      if (!active || pad.cooldown > 0 || boat.airborne) continue;
+      const dx = boat.pos.x - pad.pos.x;
+      const dz = boat.pos.z - pad.pos.z;
+      const along = dx * pad.tan.x + dz * pad.tan.z;
+      const lat = dx * pad.right.x + dz * pad.right.z;
+      if (Math.abs(along) < 4.5 && Math.abs(lat) < 2.3) {
+        pad.cooldown = 1.6;
+        events.push({ type: 'turbo', x: pad.pos.x, y: pad.pos.y, z: pad.pos.z });
+      }
+    }
+
+    // 2. Animate & check Nitro Orbs (water + mid-air)
+    for (const orb of this.nitroOrbs) {
+      if (orb.respawn > 0) {
+        orb.respawn = Math.max(0, orb.respawn - dt);
+        if (orb.respawn === 0) orb.group.visible = true;
+        continue;
+      }
+      orb.group.position.y = orb.baseY + Math.sin(time * 2.8 + orb.phase) * 0.28;
+      orb.core.rotation.y = time * 2.4 + orb.phase;
+      orb.ring.rotation.x = time * 1.9 + orb.phase;
+      orb.ring.rotation.y = time * 1.4;
+      if (!active) continue;
+      const d = boat.pos.distanceTo(orb.group.position);
+      if (d < (orb.air ? 3.5 : 2.65)) {
+        orb.respawn = 8.0;
+        orb.group.visible = false;
+        events.push({
+          type: 'nitro',
+          air: orb.air || boat.airY > 1.2,
+          x: orb.group.position.x,
+          y: orb.group.position.y,
+          z: orb.group.position.z,
+        });
+      }
+    }
+
+    // 3. Animate & check Shield Star Pickups
+    for (const st of this.shieldStars) {
+      if (st.respawn > 0) {
+        st.respawn = Math.max(0, st.respawn - dt);
+        if (st.respawn === 0) st.group.visible = true;
+        continue;
+      }
+      st.group.position.y = st.baseY + Math.sin(time * 2.4 + st.phase) * 0.3;
+      st.group.rotation.y = time * 2.0 + st.phase;
+      if (!active) continue;
+      if (boat.pos.distanceTo(st.group.position) < 2.85) {
+        st.respawn = 12.0;
+        st.group.visible = false;
+        events.push({ type: 'shield', x: st.group.position.x, y: st.group.position.y, z: st.group.position.z });
+      }
+    }
+
+    // 4. Animate & check Speed Rings
+    for (const r of this.speedRings) {
+      r.cooldown = Math.max(0, r.cooldown - dt);
+      if (r.pulse > 0) {
+        r.pulse = Math.max(0, r.pulse - dt * 2.2);
+        r.group.scale.setScalar(1 + r.pulse * 0.35);
+      }
+      r.group.rotation.z = Math.sin(time * 1.5) * 0.08;
+      if (!active || r.cooldown > 0) continue;
+      if (boat.pos.distanceTo(r.pos) < 3.7) {
+        r.cooldown = 2.4;
+        r.pulse = 1;
+        events.push({ type: 'ring', air: r.air || boat.airY > 1.2, x: r.pos.x, y: r.pos.y, z: r.pos.z });
+      }
+    }
+
+    // 5. Escalating Patrol Hazard Buoys (speed & count scale with lap 1 -> 2 -> 3)
+    const patrolMul = lap === 1 ? 1.0 : lap === 2 ? 1.45 : 1.9;
+    const sweepScale = lap === 1 ? 0.48 : lap === 2 ? 0.58 : 0.66;
+    for (const b of this.patrolBuoys) {
+      const enabled = lap >= b.minLap;
+      b.group.visible = enabled;
+      if (!enabled) continue;
+      b.cooldown = Math.max(0, b.cooldown - dt);
+      const lat = Math.sin(time * b.speed * patrolMul + b.phase) * (b.halfWidth * sweepScale);
+      b.pos.copy(b.center).addScaledVector(b.right, lat);
+      b.pos.y = b.center.y + 0.15 + Math.sin(time * 3.6 + b.phase) * 0.14;
+      b.group.position.copy(b.pos);
+      b.group.rotation.y = time * 2.2 * patrolMul + b.phase;
+
+      if (!active || b.cooldown > 0 || boat.airY > 1.35) continue;
+      const distXZ = Math.hypot(boat.pos.x - b.pos.x, boat.pos.z - b.pos.z);
+      if (distXZ < b.radius + boat.RADIUS) {
+        b.cooldown = 1.4;
+        events.push({ type: 'hazard', kind: 'buoy', x: b.pos.x, y: b.pos.y, z: b.pos.z });
+      }
+    }
+
+    // 6. Drifting Canyon Logs (jumpable if airY > 0.95)
+    const logDriftMul = lap === 1 ? 1.0 : lap === 2 ? 1.35 : 1.75;
+    for (const l of this.logs) {
+      const enabled = lap >= l.minLap;
+      l.group.visible = enabled;
+      if (!enabled) continue;
+      l.cooldown = Math.max(0, l.cooldown - dt);
+      const sway = Math.sin(time * 0.85 * logDriftMul + l.phase) * 1.45;
+      l.pos.copy(l.basePos).addScaledVector(l.right, sway);
+      l.pos.y = l.basePos.y + 0.12 + Math.sin(time * 2.4 + l.phase) * 0.08;
+      l.group.position.copy(l.pos);
+      l.group.rotation.z = Math.sin(time * 1.8 + l.phase) * 0.06;
+
+      if (!active || l.cooldown > 0 || boat.airY > 0.95) continue;
+      const distXZ = Math.hypot(boat.pos.x - l.pos.x, boat.pos.z - l.pos.z);
+      if (distXZ < l.halfLen * 0.85 + boat.RADIUS * 0.65) {
+        l.cooldown = 1.3;
+        events.push({ type: 'hazard', kind: 'log', x: l.pos.x, y: l.pos.y, z: l.pos.z });
+      }
+    }
+
+    // 7. Swirling Whirlpools (pulls boat inward & slows unless boosting)
+    const pullMul = lap === 1 ? 1.0 : lap === 2 ? 1.3 : 1.6;
+    for (const wp of this.whirlpools) {
+      if (!active || boat.airborne) continue;
+      const dx = wp.pos.x - boat.pos.x;
+      const dz = wp.pos.z - boat.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < wp.radius && dist > 0.25) {
+        const k = 1 - dist / wp.radius;
+        const resisting = boat.boosting || boat.turboTimer > 0 || boat.shieldTimer > 0;
+        const strength = (resisting ? 2.2 : 9.5) * k * pullMul;
+        boat.vel.x += (dx / dist) * strength * dt;
+        boat.vel.z += (dz / dist) * strength * dt;
+        if (!resisting) {
+          boat.vel.multiplyScalar(Math.exp(-1.15 * k * dt));
+        }
+        events.push({ type: 'whirlpool', intensity: k });
+      }
+    }
+
+    return events;
+  }
+}
