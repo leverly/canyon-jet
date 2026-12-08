@@ -146,6 +146,7 @@ export class Boat {
     this.rampPitch = 0;
     this.surfWasDeck = false;
     this.surfWasMega = false;
+    this.surfDeckK = 0;
     this.lastJumpMega = false;
     this.airTime = 0;
     this.climbVy = 0;
@@ -276,6 +277,7 @@ export class Boat {
     this.rampPitch = 0;
     this.surfWasDeck = false;
     this.surfWasMega = false;
+    this.surfDeckK = 0;
     this.lastJumpMega = false;
     this.airTime = 0;
     this.climbVy = 0;
@@ -510,7 +512,7 @@ export class Boat {
         this.airborne = true;
         this.airTime = 0;
         this.onRamp = false;
-        const isMega = lipLaunch && this.surfWasMega;
+        const isMega = lipLaunch && this.surfWasMega && this.surfDeckK > 0.85;
         this.lastJumpMega = isMega;
         const kick = isMega ? 1.38 : 1.0;
         this.vy = (lipLaunch ? Math.max(this.climbVy, 2.4) : this.climbVy) * kick;
@@ -532,6 +534,7 @@ export class Boat {
       }
       this.surfWasDeck = !!deck;
       this.surfWasMega = !!(deck && deck.mega);
+      this.surfDeckK = deck ? deck.k : 0;
     }
     this.airY = Math.max(0, this.pos.y - waterY);
 
