@@ -22,6 +22,7 @@ import { PaintedEnv } from './painted.js';
 import { QUALITY, DPR_CAP, USE_BLOOM, USE_SMAA } from './quality.js';
 import { createEnvProps } from './env_props.js';
 import { TrackGameplay } from './gameplay.js';
+import { CelPass, isCelTrack, applyCelLook, CEL_PRESET } from './cel.js';
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -48,6 +49,8 @@ let smaa = null;
 let weather = null;
 let envProps = null;
 let gameplay = null;
+let celPass = null;
+let celLook = false;
 const clock = new THREE.Clock();
 // Substeps are sized to the frame, never accumulated: `n` equal steps that add
 // up to exactly this frame's dt. A fixed 1/120 accumulator produced 1, 2 or 3
@@ -111,6 +114,29 @@ function buildComposer() {
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(DPR);
   composer.setSize(window.innerWidth, window.innerHeight);
+  if (celLook) {
+    // The cel pass ink-traces the scene depth buffer, so the composer's colour
+    // targets need a real depth texture. Only attached on this circuit: the
+    // four painted circuits keep the chain they shipped with, byte for byte.
+    for (const rt of [composer.renderTarget1, composer.renderTarget2]) {
+      rt.depthTexture = new THREE.DepthTexture(rt.width, rt.height);
+      rt.depthTexture.format = THREE.DepthFormat;
+      rt.depthTexture.type = THREE.UnsignedIntType;
+    }
+    // Cel circuit runs its own chain: no bloom, and the cel pass replaces the
+    // whole grade + output tail (it tone maps and encodes itself). A second
+    // grade pass here would double the vignette and block the ink.
+    composer.addPass(new RenderPass(scene, camera));
+    celPass = new CelPass(window.innerWidth * DPR, window.innerHeight * DPR);
+    composer.addPass(celPass);
+    gradePass = null;
+    bloom = null;
+    if (USE_SMAA) {
+      smaa = new SMAAPass(window.innerWidth * DPR, window.innerHeight * DPR);
+      composer.addPass(smaa);
+    }
+    return;
+  }
   composer.addPass(new RenderPass(scene, camera));
 
   if (USE_BLOOM) {
@@ -138,8 +164,12 @@ async function boot() {
   setProgress(6, 'reading the river');
   const trackDef = trackDefFromUrl();
   const track = new Track(trackDef);
+  celLook = isCelTrack(trackDef);
   document.querySelector('.load-title').textContent = track.name;
-  document.querySelector('.load-sub').textContent = '正在搭建环形峡谷赛道…';
+  document.querySelector('.load-sub').textContent = celLook
+    ? '正在铺设赛璐珞墨线赛道…'
+    : '正在搭建环形峡谷赛道…';
+  if (celLook) document.body.classList.add('cel-mode');
 
   setProgress(13, 'sky, light and haze');
   const sky = createSky(scene);
@@ -203,6 +233,16 @@ async function boot() {
     colliders: rocks.colliders, sun, rivals, minimap, gameplay,
   });
   game.showTitle();
+  if (celLook) {
+    // The title card is written for the sandstone build ("four seasons of
+    // canyon"). Say what this circuit actually is instead of selling the
+    // player a different track.
+    document.querySelector('.title-card h1').innerHTML = 'INKWELL<br/><span>RUSH</span>';
+    document.querySelector('.title-card .lede').innerHTML =
+      '赛璐珞动画风环道 —— <b>墨线勾边、平涂硬色阶、网点阴影</b>与高速集中线，'
+      + '穿越冷调蓝峡与奶油色岩台，冲刺双段瀑布大跳板；<b>六船三圈</b>，逐圈升级的动态急流障碍。';
+    document.querySelector('.title-card .eyebrow').textContent = 'CEL-SHADED CIRCUIT · 6-BOAT GRID · 3 LAPS';
+  }
 
   buildComposer();
 
@@ -212,9 +252,22 @@ async function boot() {
   weather = new WeatherFX({
     scene, camera, renderer, sky: skyMesh, water, lighting, gates, boat, audio, bloom, gradePass, clouds, painted,
   });
-  weather.apply(weatherFromUrl());
-  if (envProps) envProps.setNight(weatherFromUrl() === 'night');
+  weather.apply(celLook ? 'day' : weatherFromUrl());
+  if (envProps) envProps.setNight(!celLook && weatherFromUrl() === 'night');
   boat.gripMul = weather.gripMul;
+  if (celLook) {
+    // The cel circuit owns its palette outright: the pass tone-maps and snaps
+    // what this rig lights, so it must not inherit the painted day preset.
+    applyCelLook({ sky: skyMesh, lighting, water, scene, bloom, clouds });
+    celPass.uniforms.uExposure.value = CEL_PRESET.light.exposure;
+    // Weather presets are a painted-build feature; on this circuit they would
+    // silently do nothing, so say so instead of leaving dead buttons.
+    document.querySelectorAll('[data-w]').forEach((b) => {
+      b.disabled = true;
+      b.classList.toggle('active', b.dataset.w === 'day');
+      b.title = '赛璐珞赛道固定为白天';
+    });
+  }
 
   // capture environment reflections after the weather has set sky and lights
   water.mesh.visible = false;
@@ -227,6 +280,8 @@ async function boot() {
 
   window.__game = {
     game, boat, scene, camera, renderer, composer, track, water, sun, sky: skyMesh, quality: QUALITY, plants: plantMeshes, weather, painted, rivals, minimap, envProps, gameplay,
+    cel: celLook,
+    celPass,
     snapshot: () => game.snapshot(),
     recover: (kind = 'manual') => game.recoverToTrack(kind),
     aimPoint: (d) => game.aimPoint(d),
@@ -521,10 +576,24 @@ function frame() {
   if (envProps) envProps.update(now);
   if (skyMesh && skyMesh.material.uniforms && skyMesh.material.uniforms.uTime) skyMesh.material.uniforms.uTime.value = now;
   if (window.__game && window.__game.plants) for (const pm of window.__game.plants) { if (pm.material.userData.uTime) pm.material.userData.uTime.value = now; }
+  if (celPass) {
+    // Concentrated speed lines and the halftone flicker both live in the pass.
+    // Speed lines key off the hull's speed as a share of its top speed, and
+    // only really draw once the boat is moving hard, so the title shot and a
+    // boat idling on the line stay clean.
+    celPass.uniforms.uTime.value = now;
+    const b = game && game.boat;
+    const speed = b ? THREE.MathUtils.clamp((b.normSpeed - 0.42) / 0.5, 0, 1) * (b.boosting ? 1.25 : 1) : 0;
+    celPass.uniforms.uSpeed.value = THREE.MathUtils.clamp(speed, 0, 1.15);
+  }
   renderer.info.reset();
   const titleLike = game && (game.mode === 'title');
-  if (keyart) keyart.style.display = titleLike ? 'block' : 'none';
-  if (keyartBadge) keyartBadge.style.display = titleLike ? 'block' : 'none';
+  // The reference photograph is the painted build's key art. On the cel
+  // circuit it would sit a photo under a hand-drawn world, so the title card
+  // shows the cel render itself instead.
+  const showKeyart = titleLike && !celLook;
+  if (keyart) keyart.style.display = showKeyart ? 'block' : 'none';
+  if (keyartBadge) keyartBadge.style.display = showKeyart ? 'block' : 'none';
   if (composer) composer.render();
   else renderer.render(scene, camera);
 }
