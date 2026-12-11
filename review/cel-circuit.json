@@ -1,0 +1,172 @@
+{
+  "inkwell": {
+    "info": {
+      "id": "inkwell",
+      "name": "INKWELL RUSH",
+      "cel": true,
+      "length": 1069,
+      "raceTime": 174,
+      "gates": 4,
+      "colliders": 16,
+      "passes": [
+        "RenderPass",
+        "CelPass"
+      ],
+      "hasDepth": true
+    },
+    "final": {
+      "mode": "finished",
+      "lap": 3,
+      "gates": 12,
+      "score": 348409,
+      "timeLeft": 92.7,
+      "lapTimes": [
+        35.9,
+        34.3,
+        35.2
+      ],
+      "collisions": 12,
+      "bankHits": 0,
+      "finishReason": "finish",
+      "jumps": 18,
+      "trackId": "inkwell"
+    }
+  },
+  "redstone": {
+    "info": {
+      "id": "redstone",
+      "name": "REDSTONE LOOP",
+      "cel": false,
+      "length": 1193,
+      "raceTime": 162,
+      "gates": 4,
+      "colliders": 16,
+      "passes": [
+        "RenderPass",
+        "ShaderPass",
+        "OutputPass"
+      ],
+      "hasDepth": false
+    },
+    "final": {
+      "mode": "finished",
+      "lap": 3,
+      "gates": 12,
+      "score": 269509,
+      "timeLeft": 60.6,
+      "lapTimes": [
+        42,
+        41.1,
+        41.1
+      ],
+      "collisions": 13,
+      "bankHits": 0,
+      "finishReason": "finish",
+      "jumps": 12,
+      "trackId": "redstone"
+    }
+  },
+  "granite": {
+    "info": {
+      "id": "granite",
+      "name": "GRANITE NARROWS",
+      "cel": false,
+      "length": 1088,
+      "raceTime": 150,
+      "gates": 4,
+      "colliders": 16,
+      "passes": [
+        "RenderPass",
+        "ShaderPass",
+        "OutputPass"
+      ],
+      "hasDepth": false
+    },
+    "final": {
+      "mode": "finished",
+      "lap": 3,
+      "gates": 12,
+      "score": 353667,
+      "timeLeft": 75.6,
+      "lapTimes": [
+        36.6,
+        35.5,
+        34.7
+      ],
+      "collisions": 5,
+      "bankHits": 0,
+      "finishReason": "finish",
+      "jumps": 21,
+      "trackId": "granite"
+    }
+  },
+  "ember": {
+    "info": {
+      "id": "ember",
+      "name": "EMBER BASIN",
+      "cel": false,
+      "length": 1379,
+      "raceTime": 198,
+      "gates": 4,
+      "colliders": 16,
+      "passes": [
+        "RenderPass",
+        "ShaderPass",
+        "OutputPass"
+      ],
+      "hasDepth": false
+    },
+    "final": {
+      "mode": "finished",
+      "lap": 3,
+      "gates": 12,
+      "score": 308058,
+      "timeLeft": 80.8,
+      "lapTimes": [
+        48.8,
+        47.5,
+        48.4
+      ],
+      "collisions": 9,
+      "bankHits": 0,
+      "finishReason": "finish",
+      "jumps": 15,
+      "trackId": "ember"
+    }
+  },
+  "serpent": {
+    "info": {
+      "id": "serpent",
+      "name": "SERPENT COIL",
+      "cel": false,
+      "length": 1216,
+      "raceTime": 186,
+      "gates": 4,
+      "colliders": 16,
+      "passes": [
+        "RenderPass",
+        "ShaderPass",
+        "OutputPass"
+      ],
+      "hasDepth": false
+    },
+    "final": {
+      "mode": "finished",
+      "lap": 3,
+      "gates": 12,
+      "score": 340634,
+      "timeLeft": 91.3,
+      "lapTimes": [
+        41.9,
+        40.5,
+        39.8
+      ],
+      "collisions": 9,
+      "bankHits": 0,
+      "finishReason": "finish",
+      "jumps": 17,
+      "trackId": "serpent"
+    }
+  },
+  "errors": []
+}

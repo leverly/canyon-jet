@@ -428,13 +428,18 @@ const ROCK_NOISE_GLSL = /* glsl */ `
 
 function rockMaterial(extra = {}) {
   const smooth = extra.smooth === true;
+  const cel = extra.cel === true;
   const opts = { ...extra };
   delete opts.smooth;
+  delete opts.cel;
   // Cel-shaded rock: hard lit/shade steps instead of a smooth PBR falloff. The
   // vertex colours already carry the strata; the toon ramp turns each slab into
   // two or three flat tones, which is the cartoon look. No env map is sampled
   // by MeshToonMaterial, so the sky can never glare off the cliff.
-  if (!USE_ROCK_DETAIL) {
+  // The cel circuit skips the grime/bump shader below entirely: its paint is
+  // meant to be flat plane colours that the post pass snaps and inks, and a
+  // noise field under the posteriser just makes muddy patches of one tone.
+  if (!USE_ROCK_DETAIL || cel) {
     return toonMaterial({
       vertexColors: true, ramp: RAMP_ROCK, flatShading: !smooth, ...opts,
     });
@@ -636,6 +641,16 @@ export function createCanyonWalls(track) {
   const MOSS = new THREE.Color('#5fc46a');
   const VEIN = new THREE.Color('#5ff1e0');
   const _tmpA = new THREE.Color();
+  // INKWELL RUSH paints its own cliff instead of borrowing the sandstone
+  // strata: ink-blue shadow, cream sun face, coral and lime accents at the same
+  // layer rows. The cel post pass then snaps these into flat panels and inks
+  // their edges, so the wall reads as an animation background.
+  const CEL_ROW_COLORS = [
+    '#24406e', '#3b5f96', '#a9c3dc', '#fff2d8', '#ffd3a8', '#ffe8c6',
+    '#ffab9a', '#ffd8c2', '#aacbe3', '#33507c',
+  ].map((h) => new THREE.Color(h));
+  const CEL_ACCENTS = ['#2f7fe0', '#ff6b5a', '#7fe0a8', '#ffd166'].map((h) => new THREE.Color(h));
+  const isCel = track.def.style === 'cel';
   const biomeW = [];
   for (let i = 0; i <= stations; i++) {
     const s = i === stations ? 0 : i * step;
@@ -688,7 +703,7 @@ export function createCanyonWalls(track) {
         // varies it so a single layer is not one flat strip. No large sine
         // banding in world height: that was what turned the wall into smeared
         // wood grain.
-        const baseCol = new THREE.Color(rowColors[row]);
+        const baseCol = new THREE.Color(isCel ? CEL_ROW_COLORS[row] : rowColors[row]);
         // per-quad tone variation sampled in world space, so neighbouring
         // quads differ instead of forming one long strip along the channel
         const varN = vn(x * 0.33 + side * 3.7, z * 0.33 + row * 2.9);
@@ -697,7 +712,27 @@ export function createCanyonWalls(track) {
         const varY = vn((y - c.y) * 0.55 + side * 7.3, s * 0.31 + row * 3.1);
         // this station's strata family, blended smoothly around the loop
         const strataMix = vn(Math.cos(Math.PI * 2 * t) * 1.25 + 11.3, Math.sin(Math.PI * 2 * t) * 1.25 + 4.1);
-        const col = baseCol.clone().lerp(
+        const col = baseCol.clone();
+        if (isCel) {
+          // Flat cel cliff: four broad colour zones round the loop, one accent
+          // per zone. No grime, no bedding sine — the post pass draws the
+          // panels and their ink, and this layer only has to supply clean,
+          // saturated plane colours to snap.
+          const zone = Math.floor(THREE.MathUtils.clamp(
+            (vn(Math.cos(Math.PI * 2 * t) * 0.9 + 5.2, Math.sin(Math.PI * 2 * t) * 0.9 + 1.7) - 0.06) * 2.4, 0, 3.999
+          ));
+          col.lerp(CEL_ACCENTS[zone], 0.16);
+          // a flat two-tone break down the wall: lower rows a touch cooler so
+          // the waterline plate separates from the sunlit face above it
+          col.multiplyScalar(row < 2 ? 0.86 : 1.0);
+          // hard step per station so adjacent panels differ (the pass will
+          // posterise further, but a visible station-to-station step is what
+          // makes the facets read as drawn planes)
+          col.multiplyScalar(varN > 0.56 ? 1.07 : varN < 0.3 ? 0.93 : 1.0);
+          colors.push(col.r, col.g, col.b);
+          continue;
+        }
+        col.lerp(
           STRATA_SETS[strataMix < 0.38 ? 1 : strataMix < 0.62 ? 2 : 0],
           0.42
         );
@@ -761,10 +796,12 @@ export function createCanyonWalls(track) {
   // Smooth shading on the walls: flat per-triangle normals turned every
   // 3 m quad into a visible shard up close. The surface detail comes from the
   // rock shader (runnels, seams, normal relief), not from the facet count.
-  const mat = rockMaterial({ side: THREE.DoubleSide, smooth: true });
+  // The cel circuit is the exception — its planes ARE the look, so it keeps
+  // hard flat facets and skips the grime shader entirely.
+  const mat = rockMaterial({ side: THREE.DoubleSide, smooth: !isCel, cel: isCel });
   // Per-quad tones: the wall's colour is snapped into flat painted bands so
   // the smooth surface still reads as cartoon strata rather than cloth.
-  const wallGeo = posterizeFacets(geo, 6);
+  const wallGeo = posterizeFacets(geo, isCel ? 4 : 6);
   const mesh = new THREE.Mesh(wallGeo, mat);
   mesh.name = 'CanyonWalls';
   mesh.castShadow = true;
@@ -964,7 +1001,9 @@ export async function createRocks(scene, track) {
 
   const mat = toonMaterial({
     vertexColors: true,
-    color: C('#d99a72'),
+    // the cel circuit tints its boulders to the same cool/cream cliff family so
+    // the flat pass does not leave warm sandstone pebbles on a cel bank
+    color: C(track.def.style === 'cel' ? '#e9f2ff' : '#d99a72'),
     flatShading: true,
     ramp: RAMP_ROCK,
   });

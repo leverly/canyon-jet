@@ -1,0 +1,24 @@
+{
+  "method": "one browser, one page, sequential loads at q=high 1280x720 (DPR 1); static start-line chase frame, 4 s steady-state rAF count each",
+  "device": "Apple M3 Pro / Chrome headless, ANGLE Metal",
+  "redstone": {
+    "fps": 50.7,
+    "avg_ms": 19.71,
+    "draw_calls": 214,
+    "triangles": 394434,
+    "chain": "RenderPass -> UnrealBloom -> Grade -> OutputPass -> SMAA"
+  },
+  "inkwell": {
+    "fps": 59.5,
+    "avg_ms": 16.82,
+    "draw_calls": 217,
+    "triangles": 391324,
+    "chain": "RenderPass -> CelPass -> SMAA",
+    "note": "CelPass does its own ACES tone map + sRGB encode, so bloom and the grade/output tail are skipped; net cost is below the painted chain."
+  },
+  "moving_frame_reading": {
+    "fps": ">=57.8",
+    "note": "tests/cel-capture.cjs measured 57.8 fps over 174 rAF while driving at speed (the moving frame draws fewer calls than the start-line pack)."
+  },
+  "swiftshader_note": "Software raster (SwiftShader) readings are not representative; all numbers above are GPU-backed."
+}

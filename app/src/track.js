@@ -80,6 +80,34 @@ export const TRACK_DEFS = [
     ],
   },
   {
+    // The one circuit with its own render path: `style: 'cel'` swaps in the
+    // ink-line / flat-paint look described in cel.js. The other four keep the
+    // painted-sandstone build, so this circuit can be as stylised as it likes
+    // without repainting the reference-matched scenes.
+    id: 'inkwell',
+    name: 'INKWELL RUSH',
+    tag: '赛璐珞墨线赛道 —— 平涂色块、网点阴影与高速集中线',
+    difficulty: 'CINEMATIC',
+    style: 'cel',
+    lapSeconds: 58,
+    seed: 71,
+    width: { base: 14.0, amps: [3.0, 2.2, 1.7], min: 9.0, max: 19.6 },
+    elev: [0, 8, 17.5, 22.5, 12.5, 1.5, -6.5, -9.5, -3.5, 6, 15, 20.5, 11.5, 2.5, -4.5, -3],
+    ramps: [
+      { t: 0.14, side: 0, width: 6.2, length: 7.6, rise: 1.95 },
+      { t: 0.26, side: 0, width: 8.0, length: 14.2, rise: 3.9, mega: true },
+      { t: 0.415, side: -0.32, width: 5.4, length: 6.6, rise: 1.7 },
+      { t: 0.56, side: 0, width: 8.2, length: 14.8, rise: 4.2, mega: true },
+      { t: 0.735, side: 0.32, width: 5.4, length: 6.6, rise: 1.75 },
+      { t: 0.86, side: 0, width: 6.2, length: 7.4, rise: 2.0 },
+    ],
+    points: [
+      [190, 36, 0], [128, 128, 4], [26, 156, 8], [-78, 128, 10], [-152, 62, 6],
+      [-166, -40, 0], [-98, -124, -4], [-4, -168, -6], [92, -140, -2], [166, -74, 2],
+      [198, -6, 3],
+    ],
+  },
+  {
     id: 'serpent',
     name: 'SERPENT COIL',
     tag: '高差最大、连续弯最多 —— 只有老手能在三圈里不撞',

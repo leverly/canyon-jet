@@ -1,6 +1,27 @@
 STATUS: COMPLETE — playable, verified, documented.
 
 Delivered
+- Fifth circuit, INKWELL RUSH, with its own cel render path (this revision): the four painted
+  circuits are untouched — byte-for-byte the same pass chain (RenderPass -> UnrealBloom -> grade
+  -> OutputPass -> SMAA), no depth texture, no cel palette — and only the new circuit declares
+  `style: 'cel'` in track.js. On it, a CelPass after RenderPass does: ACES tone map + sRGB encode
+  (the composer target is linear, so three.js would never apply either), luminance posterise to
+  four bands, a 45-degree screen-space halftone in the shadows, ink contours traced from a Sobel
+  over the scene depth buffer plus 3px/9px/16px luminance taps, and radial speed lines that fade
+  in with hull speed. Verified 59.5 fps at 1280x720 high vs 50.7 fps on redstone in the same
+  headless session (review/cel-perf.json), because the cel chain skips bloom and the grade tail.
+- The cel cliff is its own palette (ink blue / cream / coral / lime rows, four accent zones round
+  the loop) and skips the grime/bump rock shader: a noise field under a posteriser only makes
+  muddy single-tone patches. Flat facets are the look there, so that circuit keeps flatShading.
+- Ink failures fixed on the way: spray droplets and foam specks were getting their own black
+  rings (the river looked stippled). The ink now requires an edge to persist at 16 px and leaves
+  bright low-contrast spray as empty paper, which is what ink animation does anyway.
+- Title card on the cel circuit is paper-and-ink rather than the teal photo glass, and the
+  reference key art is not shown behind it (a photo under a hand-drawn world). Weather buttons
+  are disabled there and say why: the cel palette does not take the night/rain presets.
+- Five circuits no longer fit the two-up picker at 720p, so the card is wider with a three-column
+  grid and a tightened short-viewport rhythm; the start button and best-score line stay above
+  the fold (measured: scrollHeight == clientHeight on both a painted and the cel circuit).
 - Hull bounce fixed at the source (this revision): the hull's constant up-down judder was not
   wave animation or camera lag, it was `Track.project()` searching the wrong place. The local
   window loop used `best` (the running winner) as its own centre, so every found point shifted
