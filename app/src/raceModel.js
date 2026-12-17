@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toonMaterial, RAMP_PAINT } from './toon.js';
 
-const ink = '#122039', white = '#fff9e7', orange = '#ce592d', amber = '#ffba18';
-const teal = '#00d3c7', blue = '#136692', ice = '#90faff', steel = '#9ab6c9';
+const ink = '#122039', white = '#dfd5b9', orange = '#ce592d', amber = '#ffba18';
+const teal = '#00c2b8', blue = '#136692', ice = '#90faff', steel = '#718597';
+const navy = '#1d3654', cream = '#cbbd98', tangerine = '#d75d23';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const up = V(0, 1, 0);
 
@@ -60,9 +61,8 @@ export class RacingMesh {
     ring(0.96, 1.03, 0.79, '#061120');
     if (detailed) {
       ring(0.19, 0.42, 1.1, steel);
-      ring(1.02, 1.05, 0.57, ice);
-      ring(1.04, 1.07, 0.45, blue);
-      ring(1.06, 1.16, 0.25, ink, 0.13);
+      ring(1.02, 1.06, 0.53, '#285062');
+      ring(1.05, 1.16, 0.29, navy, 0.15);
     }
   }
 
@@ -82,55 +82,74 @@ export class RacingMesh {
 // Offsets are in the rotated GLB frame, before BoatPivot's uniform scale.
 // The gunwale follows the existing loft, not a second, wider collision hull.
 function bodywork(b) {
-  // z, half beam, sheer height
-  const stations = [[-2.7, 1, .78], [-2.05, 1.08, .79], [-1.25, 1.14, .8], [-.35, 1.16, .81],
-    [.55, 1.14, .82], [1.35, 1.05, .83], [2, .88, .84], [2.5, .62, .84], [2.85, .3, .82], [3.05, .05, .8]];
+  // z, half beam, sheer, optional engine lid height. The last two aft
+  // sections carry the rub rail around the corners of the transom.
+  const stations = [
+    [-3.02, .83, .795, .937], [-2.91, .94, .79, .966], [-2.7, 1, .78, 1.012],
+    [-2.05, 1.08, .79, 1.012], [-1.76, 1.105, .794, 1.012], [-1.25, 1.14, .8, .861],
+    [-.35, 1.16, .81], [.55, 1.14, .82], [1.35, 1.05, .83], [2, .88, .84],
+    [2.5, .62, .84], [2.85, .3, .82], [3.068, .05, .8],
+  ];
+  const belt = [tangerine, '#e17432', orange, cream, navy, ink];
+  const chine = v => V(v.x * .72, .237, v.z);
   for (const s of [-1, 1]) {
-    let prev;
-    for (const [z, w, y] of stations) {
-      const p = (inset, dy) => V(s * Math.max(.01, w - inset), y + dy, z);
-      const row = [p(.27, .015), p(.225, .082), p(.10, .095), p(-.018, .032),
-        p(-.03, -.025), p(-.015, -.095), p(.037, -.232), p(.058, -.271)];
-      const colors = [ink, orange, white, orange, ink, white, ink];
-      if (prev) colors.forEach((c, i) => b.quad(prev[i], prev[i + 1], row[i + 1], row[i], c));
-      prev = row;
-    }
-  }
-
-  // Raised engine cowling, chamfered shoulders and a split centre stripe.
-  const hood = [[-1.58, .85, .87], [-1.92, .95, 1.08], [-2.65, .96, 1.04], [-3.08, .81, .83]];
-  // The first five vertices share a straight edge (paint stripes). Fanning
-  // across those subdivisions creates zero normals and NaNs in the HDR buffer.
-  const cap = row => {
-    for (let i = 4; i < row.length - 1; i++) b.tri(row[0], row[i], row[i + 1], ink);
-  };
-  for (const s of [-1, 1]) {
-    let prev;
-    for (const [z, w, y] of hood) {
+    let prev, hood;
+    for (const [z, w, y, lid] of stations) {
       const p = (x, h) => V(s * x, h, z);
-      const row = [p(0, y), p(.034, y), p(.206, y), p(.236, y), p(w - .18, y),
-        p(w - .054, y - .07), p(w, y - .18), p(w, .51), p(w - .14, .27), p(0, .23)];
-      const colors = [orange, white, ink, orange, white, orange, orange, ink, ink];
-      if (prev) colors.forEach((c, i) => b.quad(prev[i], prev[i + 1], row[i + 1], row[i], c));
-      else cap(row);
+      const k = Math.min(1, w / .34);
+      const row = [p(w - .255 * k, y + .084), p(w - .075 * k, y + .094),
+        p(w + .012, y + .046), p(w + .021, y - .065), p(w + .028, y - .109),
+        p(w + .018, y - .205), p(w - (z < -2.7 ? .074 : .194 * k), y - .276)];
+      if (lid) {
+        const top = [p(0, lid), p(w - .412, lid), row[0]];
+        if (!hood) {
+          // Crosswise paint breaks share actual vertices with the side rail.
+          const brow = [...top, row[1], row[2], row[3]];
+          const mid = p(0, row[3].y);
+          for (let i = 0; i < 5; i++) b.tri(mid, brow[i], brow[i + 1], i < 3 ? tangerine : orange);
+          for (let i = 3; i < 6; i++) {
+            b.quad(p(0, row[i].y), row[i], row[i + 1], p(0, row[i + 1].y), belt[i]);
+          }
+          b.quad(p(0, row[6].y), row[6], chine(row[6]), p(0, .237), '#101c2b');
+        } else {
+          b.quad(hood[0], hood[1], top[1], top[0], tangerine);
+          b.quad(hood[1], hood[2], top[2], top[1], '#b6461d');
+        }
+        hood = top;
+      } else {
+        const foot = v => V(v.x, v.y - .102, v.z);
+        b.quad(prev[0], row[0], foot(row[0]), foot(prev[0]), navy);
+        if (hood) {
+          for (let i = 0; i < 2; i++) b.quad(hood[i], hood[i + 1], foot(hood[i + 1]), foot(hood[i]), ink);
+          hood = null;
+        }
+      }
+      if (prev) {
+        belt.forEach((c, i) => b.quad(prev[i], prev[i + 1], row[i + 1], row[i], c));
+        // Only the short overhang needs an underside; the GLB starts at -2.7.
+        if (z <= -2.7) {
+          const a = prev[6], d = row[6];
+          b.quad(a, chine(a), chine(d), d, ink);
+          b.quad(chine(a), V(0, .237, a.z), V(0, .237, d.z), chine(d), ink);
+        }
+      }
       prev = row;
     }
-    cap(prev);
-    for (let i = 0; i < 4; i++) {
-      const z = -2.08 - i * .139;
-      const y = 1.08 + (z + 1.92) * .055;
-      b.box(s * .50, y + .01, z, .35, .036, .091, ink, -.055);
-      b.box(s * .50, y + .035, z + .025, .344, .025, .05, '#3a5066', -.20);
+    const nose = V(0, .76, prev[0].z + .038);
+    belt.forEach((c, i) => b.tri(nose, prev[i], prev[i + 1], c));
+    // Dark inset louvres sit on the level portion of the lid. No white
+    // longitudinal stripes cutting across the orange rear shoulder.
+    b.box(s * .295, 1.014, -2.236, .464, .035, .7, ink);
+    for (let i = 0; i < 3; i++) {
+      b.box(s * .295, 1.047, -2.443 + i * .205, .396, .054, .112, navy, -.16);
     }
-    b.box(s * .44, .706, -3.092, .51, .115, .058, white);
-    b.box(s * .44, .706, -3.127, .45, .072, .027, '#fc3920');
-    b.jet(s * .41, .406, -3.07, .225, white, true);
-    // Full-width upholstered bucket backs meet the GLB's original piping.
-    b.box(s * .31, 1.235, -.844, .47, .41, .115, ink, -.17);
-    b.box(s * .31, 1.31, -.905, .32, .146, .045, amber, -.17);
-    b.box(s * .31, 1.31, -.933, .202, .043, .021, white, -.17);
+    b.jet(s * .388, .436, -3.012, .198, '#526578', true);
+    // Low wraparound bolsters leave the moving life jackets exposed.
+    b.box(s * .335, 1.027, -.835, .51, .174, .145, navy, -.16);
+    for (const side of [-1, 1]) {
+      b.oval(s * .335 + side * .226, 1.032, -.656, .068, .122, .212, ink);
+    }
   }
-  b.box(0, .71, -3.12, .2, .089, .037, ice);
 }
 
 function helmet(driver) {
@@ -139,14 +158,17 @@ function helmet(driver) {
   const skin = driver ? '#c37549' : '#ffba83';
   h.oval(0, -.063, .092, .222, .202, .205, skin, 16, 10);
   h.oval(0, .02, -.018, .275, .278, .279, color, 24, 16);
-  // A continuous white racing stripe wraps over the crown and down the back.
+  // Follow the crown in both directions so the stripe's centre cannot
+  // disappear into the shell between two vertices at grazing angles.
   const stripe = (x, a) => {
-    const r = .284 * Math.sqrt(1 - (x / .275) ** 2);
+    const r = .288 * Math.sqrt(1 - (x / .275) ** 2);
     return V(x, .02 + r * Math.cos(a), -.018 + r * Math.sin(a));
   };
-  for (let i = 0; i < 18; i++) {
-    const a = -3.72 + i * .286, b = a + .286;
-    h.quad(stripe(-.064, a), stripe(.064, a), stripe(.064, b), stripe(-.064, b), white);
+  for (let i = 0; i < 20; i++) {
+    const a = -3.72 + i * .255, b = a + .255;
+    for (const x of [-.052, .052]) {
+      h.quad(stripe(0, a), stripe(x, a), stripe(x, b), stripe(0, b), white);
+    }
   }
   // Recessed goggle band and contrasting buckle are readable from chase view.
   h.oval(0, -.015, -.02, .288, .121, .299, ink, 24, 8);
@@ -187,16 +209,33 @@ function helmet(driver) {
 
 function vest(driver, fixed) {
   const b = new RacingMesh();
-  const color = driver ? amber : '#ed9f39';
+  const color = driver ? '#ffbf16' : '#ffb21a';
   const seat = driver ? .335 : -.335;
-  b.oval(0, .222, 0, .214, .28, .157, ink);
-  b.oval(0, .31, 0, .246, .23, .19, color, 14, 8);
-  b.oval(0, .219, 0, .242, .06, .185, ink);
-  b.box(0, .22, .191, .079, .059, .021, steel);
+  b.oval(0, .114, 0, .201, .177, .147, ink);
+  // Each cross section runs from the centre back around to the chest.
+  // The webbing is part of the jacket surface, not a decal on top of it.
+  const pads = [
+    [.066, .195, .158, ink], [.105, .217, .181, '#e08611'],
+    [.194, .238, .207, color], [.255, .245, .211, ink],
+    [.425, .266, .213, color], [.486, .229, .19, '#ffce35'], [.512, .161, .13, color],
+  ];
+  b.box(0, .224, .21, .084, .067, .025, steel);
   for (const s of [-1, 1]) {
-    b.tube(V(s * .137, .392, -.141), V(s * .137, .388, .142), .068, color);
-    b.box(s * .135, .388, .185, .078, .057, .027, white);
-    b.box(s * .135, .388, -.185, .078, .057, .027, white);
+    let prev;
+    for (const [y, w, d, paint] of pads) {
+      const p = (x, z) => V(s * x * w, y, z * d);
+      const row = [p(0, -1), p(.43, -1), p(.61, -1), p(.8, -.91), p(1, -.54),
+        p(1, .49), p(.74, .9), p(.18, 1), p(0, 1)];
+      for (let i = 0; i < row.length - 1; i++) {
+        if (prev) {
+          const strap = i === 1 && y <= .486;
+          b.quad(prev[i], prev[i + 1], row[i + 1], row[i], strap || i === 7 ? ink : paint);
+        }
+        if (!prev || y === pads.at(-1)[0]) b.tri(p(0, 0), row[i], row[i + 1], paint);
+      }
+      prev = row;
+    }
+    b.box(s * .133, .356, -.216, .064, .047, .021, cream);
     // Hands stay planted on the wheel or grab bar as the torso leans.
     const elbow = V(seat + s * .232, 1.164, -.244);
     const hand = V(driver ? .28 + s * .18 : -.374 + s * .144, driver ? 1.225 : 1.158, driver ? .066 : .004);

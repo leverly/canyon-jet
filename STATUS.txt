@@ -8,7 +8,12 @@ The user's original still remains in references/; it is not a race background.
 Fixed layout probes: node tests/canyon-look.cjs current (serve app on 8123).
 Use tests/canyon-look.json with the reference-to-game similarity script and
 each probe's JSON projected hull box. Four-view mean art-direction composite:
-37.3 before, 61.2 after. Not a pixel match or an independent art verdict.
+Redstone high: 37.3 original build, 61.2 previous, 65.5 current.
+Granite medium: 60.4 previous, 63.4 current. Not pixel matching or independent review.
+Use TRACK=granite Q=medium node tests/canyon-look.cjs granite-current for a
+second track. Compare fixed crops with python3 tests/canyon-detail.py current
+granite-current (pass both run labels on the same line). Rebuild the two local
+material masks with python3 production/paint_detail.py (Pillow + NumPy).
 The ramp probe follows the river at fixed speed, not a ballistic jump.
 Real gameplay has traffic, jumps, pickups, gates and changing cloud cover.
 

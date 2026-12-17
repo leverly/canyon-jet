@@ -61,6 +61,7 @@ export class Game {
     this.lookSmooth = new THREE.Vector3();
     this.chaseAnchor = new THREE.Vector3();
     this.chaseTravel = new THREE.Vector3();
+    this.transom = new THREE.Vector3();
     this.cameraInited = false;
     // C cycles these. Keep the name short: the toast only shows for a moment.
     this.camModes = [
@@ -933,20 +934,23 @@ export class Game {
       // A low rear three-quarter view, just off the wake. Keep the boat left
       // of centre to give the bow and the next bend room on screen.
       dist = 6.55 + norm * 0.35 + boost * 0.22;
-      height = 1.70 - dist * this.boat.pitchSmooth * 0.85;
+      height = 1.72 - dist * this.boat.pitchSmooth * 0.85;
       lateral = -1.90 - this.boat.steerSmooth * 0.46;
       lookAhead = 1.55;
-      lookY = 0.42 + lookAhead * this.boat.pitchSmooth;
-      // Clear the full width of the plank mesh, including its square sides.
+      lookY = 0.59 + lookAhead * this.boat.pitchSmooth;
+      // Lift smoothly at the jump, and move away from the ramp on a side pass.
       // Start lifting before the foot and settle only once the eye is past it.
       for (const r of this.track.ramps()) {
         const dx = this.boat.pos.x - r.foot.x, dz = this.boat.pos.z - r.foot.z;
         const along = dx * r.tan.x + dz * r.tan.z;
         if (along < -12 || along > r.length + 18) continue;
-        const across = Math.abs(dx * r.right.x + dz * r.right.z);
+        const side = dx * r.right.x + dz * r.right.z;
+        const across = Math.abs(side);
         const near = 1 - THREE.MathUtils.smoothstep(across - r.width / 2, 1.5, 5);
         const over = THREE.MathUtils.smoothstep(along, -12, r.length - 2)
           * (1 - THREE.MathUtils.smoothstep(along, r.length + 7, r.length + 18));
+        const skim = THREE.MathUtils.smoothstep(across / r.width, 0.24, 0.48);
+        if (side * lateral < 0) lateral *= 1 - near * over * skim;
         const lift = near * over * Math.max(0, r.foot.y + r.rise + 1.4 - baseY - height);
         height += lift;
         lookY += lift * 0.14;
@@ -1058,22 +1062,7 @@ export class Game {
       const look = this.boat.pos.clone().addScaledVector(fwd, p.lookAhead);
       look.y = baseY + p.lookY;
       const a = 1 - Math.exp(-dt * 12);
-      if (mode === 'chase') {
-      // Dampen orbit, not travel. World-space lag used to add as much as
-      // ten metres of camera distance at speed and shrink the boat away.
-      const travel = this.chaseTravel.subVectors(this.boat.pos, this.chaseAnchor);
-      this.camera.position.add(travel);
-      this.lookSmooth.add(travel);
-      this.chaseAnchor.copy(this.boat.pos);
-    }
-    this.camera.position.lerp(desired, a);
-    if (mode === 'chase') {
-      const lane = this.track.project(this.camera.position, this.boat.trackHint, 28);
-      const limit = Math.max(2.2, lane.halfWidth - 1.05);
-      const over = lane.lateral - THREE.MathUtils.clamp(lane.lateral, -limit, limit);
-      this.camera.position.addScaledVector(lane.right, -over);
-      this.camera.position.y = Math.max(this.camera.position.y, lane.height + 0.9);
-    }
+      this.camera.position.lerp(desired, a);
       this.lookSmooth.lerp(look, a);
       this.camera.lookAt(this.lookSmooth);
       this.camera.fov += (58 - this.camera.fov) * Math.min(1, dt * 6);
@@ -1122,6 +1111,21 @@ export class Game {
       + norm * (firstPerson ? 6 : rigid ? 5 : mode === 'wide' ? 7 : 4) + (surge ? (mode === 'chase' ? 2.5 : 4) : 0);
     this.camera.fov += (fovTarget - this.camera.fov) * Math.min(1, dt * 3.2);
     this.camera.updateProjectionMatrix();
+
+    // Pitch up at a jump can put the transom below the screen. Bound the
+    // camera-space angle to both aft corners without moving the eye or FOV.
+    if (mode === 'chase') {
+      this.boat.pivot.updateWorldMatrix(true, false);
+      this.camera.updateMatrixWorld();
+      const safe = THREE.MathUtils.degToRad(this.camera.fov * 0.42);
+      let down = 0;
+      for (let side = -1; side <= 1; side += 2) {
+        const p = this.transom.set(side * 0.91, 0, -3.08)
+          .applyMatrix4(this.boat.pivot.matrixWorld).applyMatrix4(this.camera.matrixWorldInverse);
+        down = Math.max(down, Math.atan2(-p.y, -p.z) - safe);
+      }
+      if (down > 0) this.camera.rotateX(-Math.min(down, 0.23));
+    }
 
     this.shake = Math.max(0, this.shake - dt * 1.7);
     if (this.reduceMotion) return;

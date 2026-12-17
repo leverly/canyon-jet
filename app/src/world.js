@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mulberry32 } from './track.js';
+import { mulberry32, rampHeight } from './track.js';
+import { createShore } from './shore.js';
 import { USE_SHADOWS, USE_ROCK_DETAIL } from './quality.js';
 import { toonMaterial, RAMP_ROCK, RAMP_SOFT } from './toon.js';
 
@@ -92,7 +93,7 @@ export function createSky(scene) {
       void main() {
         vec3 d = normalize(vDir);
         float h = clamp(d.y, 0.0, 1.0);
-        float skyFade = 0.84 * smoothstep(0.02, 0.43, h);
+        float skyFade = 0.76 * smoothstep(0.035, 0.395, h);
         vec3 col = mix(uHorizon, uZenith, mix(skyFade, pow(h, 0.62), uNight));
 
         float sun = max(dot(d, normalize(uSunDir)), 0.0);
@@ -220,7 +221,7 @@ function rippleTexture() {
   return tex;
 }
 
-export function createWater(track) {
+export function createWater(track, whitewater) {
   const isCel = track.def.style === 'cel';
   const channel = [];
   const banks = shorelines.get(track);
@@ -312,6 +313,7 @@ export function createWater(track) {
       uBoat: { value: new THREE.Vector2(0, 0) },
       uBoatDir: { value: new THREE.Vector2(0, 1) },
       uWake: { value: 0 },
+      uBrush: { value: whitewater ?? flatWater },
       uFogColor: { value: C('#a9d3e8') },
       uEnv: { value: null },
       uWaterTex: { value: flatWater },
@@ -382,7 +384,7 @@ export function createWater(track) {
       uniform vec3 uFogColor, uReflectTint;
       uniform float uFogNear, uFogFar;
       uniform samplerCube uEnv;
-      uniform sampler2D uWaterTex, uFoamTex;
+      uniform sampler2D uWaterTex, uFoamTex, uBrush;
       uniform float uPaintMix;
       uniform vec3 uPaintTint;
       varying vec2 vUv;
@@ -516,36 +518,58 @@ export function createWater(track) {
 
         // Reflected cliff shade crosses the current in broad, cool strokes.
         float shade = 1.0 - smoothstep(0.28, 0.68, rollers.b + 0.21 * (swell.b - 0.5));
-        col *= mix(vec3(1.0), vec3(0.25, 0.38, 0.44), day * shade * detail);
+        col *= mix(vec3(1.0), vec3(0.38, 0.52, 0.58), day * shade * detail);
 
         // A single perturbed lookup into the startup capture, veiled with the
         // current weather's horizon. No additional camera or reflection pass.
         float grazing = 1.0 - clamp(dot(N, V), 0.0, 1.0);
-        float fresnel = 0.018 + 0.23 * pow(grazing, 3.0);
+        float fresnel = 0.014 + 0.19 * pow(grazing, 3.0);
         vec3 R = reflect(-V, N);
         vec3 reflected = textureCube(uEnv, R).rgb * uReflectTint;
         reflected = mix(min(reflected, vec3(1.1)), uFogColor, 0.18);
-        float sky = smoothstep(0.18, 0.56, R.y + (pool - 0.5) * 0.34);
+        float sky = smoothstep(0.23, 0.65, R.y + (pool - 0.5) * 0.34);
         reflected = mix(reflected, uFogColor * vec3(0.74, 0.98, 1.12), sky * day * 0.55);
         col = mix(col, reflected, fresnel * (1.0 - 0.48 * shelter));
         float alignment = clamp(dot(R, uSunDir), 0.0, 1.0);
         float shine = 0.16 * pow(alignment, 11.0) + 0.62 * pow(alignment, 48.0);
         col += uSunLight * shine * (0.12 + 0.88 * lit) * (1.0 - shelter);
 
-        // A continuous pale seam breaks off into mint shoals and isolated
-        // white combs. Let broad riffles cross even the wider reaches.
+        // Swatches are anchored to river metres. Derivatives select a coarse
+        // mip on the horizon, so sharp broken crests do not turn to sparkles.
+        vec2 reachUV = vec2(lateral * 0.18, vUv.y * 3.0 - uTime * 0.086);
+        // Bias only the fast, world-locked detail. Boat-local foam is coherent
+        // from frame to frame and can keep its fine strokes.
+        vec3 riverPaint = texture2D(uBrush, reachUV + (rollers.rg - 0.5) * 0.15, 1.45 * uWake).rgb;
+        float chop = (riverPaint.b - 0.5) * detail * 0.75;
         float riffle = noise(vWorld.xz * 0.28 + (swell.rg - 0.5) * 0.16);
-        float boil = clamp(rapid + shoal * 0.78 + smoothstep(0.53, 0.86, riffle) * 0.73, 0.0, 1.0);
-        float lace = bankDist + (0.5 - froth) * 1.65 + (0.5 - riffle) * 1.48;
-        float bank = 1.0 - smoothstep(0.08, 1.06, lace);
-        float broken = froth * 0.64 + rollers.b * 0.36;
-        float aa = min(0.14, fwidth(broken) * 0.7);
-        float threads = smoothstep(0.57 - aa, 0.75 + aa, broken + 0.15 * boil);
-        float crests = smoothstep(0.64, 0.86, rollers.b + (froth - 0.5) * 0.39);
-        float foam = max(bank * (0.67 + 0.32 * froth),
-                         max(threads, crests) * min(1.0, 0.16 + 1.12 * boil) * (0.48 + 0.52 * detail));
-        foam *= 0.64 + 0.36 * exposure;
-        col = mix(col, uShallow, boil * (0.08 + 0.22 * threads));
+        float boil = clamp(rapid + shoal * 0.75 + smoothstep(0.52, 0.84, riffle) * 0.82, 0.0, 1.0);
+        float broken = dot(riverPaint, vec3(0.58, 0.31, 0.11));
+        // Reserve cool dark pockets between sky reflections, even on sunny reaches.
+        float cut = smoothstep(0.29, 0.76, riverPaint.g + chop * 0.60 + (tone - 0.5) * 0.36);
+        col = mix(col, deep * vec3(0.78, 0.97, 0.82), cut * detail * 0.48);
+        col *= 1.0 + 0.66 * chop;
+        // Intersect the reflected ray with the banks at this station. A ray
+        // that hits a low ledge picks up umber and olive instead of blue sky.
+        // This tracks turns without rendering the entire valley twice.
+        float raySide = dot(mix(R.xz, -V.xz, 0.65), right);
+        float bankRun = vUv.x - sign(raySide) * (lateral - vBankOffset);
+        float hitY = max(0.0, mix(R.y, V.y, 0.65)) * max(0.0, bankRun) / max(0.055, abs(raySide));
+        float occlusion = (1.0 - smoothstep(1.5, 8.0, hitY)) * smoothstep(0.03, 0.48, abs(raySide));
+        float fringe = 1.0 - smoothstep(0.15, 0.54, bankDist / vUv.x + chop * 0.32);
+        float shoreShade = max(occlusion * 0.80, fringe * 0.86) * detail;
+        float kelp = smoothstep(0.29, 0.62, riverPaint.g + 0.18 * (tone - 0.5));
+        vec3 reflectedBank = mix(vec3(0.098, 0.034, 0.025), vec3(0.031, 0.045, 0.036), kelp);
+        reflectedBank *= 0.54 + 0.91 * riverPaint.r + 0.52 * chop;
+        col = mix(col, reflectedBank, day * shoreShade);
+        float skyStroke = smoothstep(0.68, 0.84, riverPaint.r + 0.32 * chop);
+        col = mix(col, uShallow * 1.1, skyStroke * detail * 0.68);
+        float lace = bankDist + (0.5 - broken) * 2.35 + (0.5 - riffle) * 1.32;
+        float bank = 1.0 - smoothstep(0.12, 1.16, lace);
+        float comb = broken + (swell.b - 0.5) * 0.23 + (froth - 0.5) * 0.21;
+        float threads = smoothstep(0.68, 0.83, comb + 0.10 * boil);
+        float foam = max(bank * (0.52 + 0.55 * broken), threads * (0.28 + 0.72 * boil));
+        foam *= (0.63 + 0.37 * exposure) * (0.56 + 0.44 * detail);
+        col = mix(col, uShallow, boil * (0.06 + 0.24 * threads));
         #endif
 
         // Positive behind is aft. Keep the two shoulders and jet wash off the bow.
@@ -562,23 +586,27 @@ export function createWater(track) {
           wake *= smoothstep(0.21, 0.78, noise(toFrag * 2.4 + uBoatDir * uTime * 6.0));
           foam = clamp(foam + wake, 0.0, 0.85);
         #else
-          // Paint in boat space. The strokes travel aft at a controlled rate
-          // instead of the full speed of the scenery passing under the hull.
+          // The two broken lips diverge, then dissolve. The broad jet behind
+          // them carries blue holes and small detached islands of white foam.
           float aft = max(0.0, behind);
-          float spread = 0.94 + aft * 0.37;
-          vec2 washUV = vec2(acrossHull, behind - uTime * 1.85);
-          vec4 wash = texture2D(uRipples, washUV * vec2(0.103, 0.084));
-          float brush = wash.a * 0.68 + wash.b * 0.32;
-          float roll = side - spread + (wash.b - 0.5) * 0.45;
-          float width = 0.35 + min(aft, 4.0) * 0.095;
-          float shoulder = 1.0 - smoothstep(0.15, 1.12, abs(roll) / width + (0.5 - brush) * 1.3);
-          float lip = 1.0 - smoothstep(0.03, 0.29, abs(roll - width * 1.28));
-          shoulder = max(shoulder, lip * smoothstep(0.31, 0.67, wash.a));
-          shoulder *= smoothstep(-1.15, 0.55, behind) * (1.0 - smoothstep(3.4, 7.5, aft));
-          float jet = 1.0 - smoothstep(0.20, 0.83 + aft * 0.06, side + (0.5 - brush) * 1.05);
-          jet *= smoothstep(1.68, 2.38, behind) * (1.0 - smoothstep(3.0, 9.5, aft));
-          float wake = max(shoulder, jet * (0.38 + 0.62 * smoothstep(0.32, 0.60, brush)));
-          foam = max(foam, wake * smoothstep(0.01, 0.75, uWake));
+          vec2 wakeUV = vec2(acrossHull, behind - uTime * 0.78);
+          vec3 wash = texture2D(uBrush, wakeUV * vec2(0.39, 0.25)).rgb;
+          vec3 flecks = texture2D(uBrush, wakeUV * vec2(0.75, 0.55)
+                               + (wash.rg - 0.5) * 0.095 + vec2(0.0, uTime * 0.14)).rgb;
+          float brush = (wash.r - 0.5) * 0.70 + (flecks.b - 0.5) * 0.44;
+          float curl = (wash.g - 0.5) * 0.62 + brush * 0.34;
+          float roll = side - 0.94 - aft * 0.37 + curl;
+          float width = 0.32 + min(aft, 3.4) * 0.087;
+          float rim = 1.0 - smoothstep(0.02, 0.18, abs(roll - width * 1.2));
+          float shoulder = 1.0 - smoothstep(0.16, 1.26, abs(roll) / width - brush);
+          shoulder = max(shoulder, rim * smoothstep(0.27, 0.59, wash.r));
+          shoulder *= smoothstep(-1.15, 0.50, behind) * (1.0 - smoothstep(1.55, 4.45, aft));
+          float jet = 1.0 - smoothstep(0.31, 0.89 + aft * 0.055, side + curl);
+          jet *= smoothstep(1.72, 2.34, behind) * (1.0 - smoothstep(4.0, 10.0, aft));
+          float trail = max(shoulder, jet) * smoothstep(0.01, 0.82, uWake);
+          float whitewash = smoothstep(0.12, 0.81, trail * 0.73 + brush * 1.20 + 0.32 * (wash.g - 0.5));
+          foam = max(foam, whitewash * smoothstep(0.0, 0.24, trail));
+          col *= 1.0 - 0.36 * trail * (1.0 - whitewash);
         #endif
         if (uPaintMix > 0.0) {
           float foamTex = texture2D(uFoamTex, vWorld.xz * 0.045 + vec2(-uTime * 0.01, uTime * 0.02)).a;
@@ -588,7 +616,8 @@ export function createWater(track) {
           // Reserve warm paper white for the thickest caps after tone mapping.
           foam *= 0.54 + 0.46 * smoothstep(0.42, 0.90, foam);
           float white = smoothstep(0.36, 0.95, foam);
-          vec3 milk = uFoam * mix(0.74, 1.64, day) * mix(0.64, 1.0, white);
+          vec3 milk = uFoam * mix(0.66, 1.82, day) * mix(0.48, 1.0, white);
+          milk *= clamp(1.0 + chop * 0.56 + brush * trail, 0.48, 1.30);
           col = mix(col, milk, foam * (0.54 + white * 0.46));
         #else
         col = mix(col, uFoam, foam);
@@ -629,7 +658,7 @@ export function createWater(track) {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
       uniforms: {
         uSurface: { value: surface }, uBoat: u.uBoat, uBoatDir: u.uBoatDir,
-        uTime: u.uTime, uWake: u.uWake, uFoam: u.uFoam, uFoamTex: u.uFoamTex,
+        uTime: u.uTime, uWake: u.uWake, uFoam: u.uFoam, uBrush: u.uBrush,
         uRipples: u.uRipples, uReflectTint: u.uReflectTint,
       },
       vertexShader: /* glsl */ `
@@ -645,11 +674,11 @@ export function createWater(track) {
           float t = aft * 2.7 - uTime * 3.4 + side * 1.8;
           float curl = 0.12 * sin(t) + 0.08 * sin(t * 2.3 + side);
           float spread = 0.94 + max(0.0, aft) * 0.37;
-          float span = 0.64 + max(0.0, aft) * 0.085;
+          float span = 0.64 + max(0.0, aft) * 0.055;
           float edge = (x - 0.6) / 0.4;
           float reach = min(1.0, x / 0.6) * (spread + curl) + max(edge, 0.0) * span;
           float drive = smoothstep(0.01, 0.76, uWake);
-          vLift = smoothstep(-1.25, 0.65, aft) * (1.0 - smoothstep(1.6, 4.75, aft)) * drive;
+          vLift = smoothstep(-1.25, 0.65, aft) * (1.0 - smoothstep(1.2, 3.95, aft)) * drive;
           float cap = 1.0 - smoothstep(0.0, 0.92, abs(edge));
           float lift = vLift * (0.51 + curl) * cap;
           vec2 delta = vec2(uBoatDir.y, -uBoatDir.x) * (reach * side) - aft * uBoatDir;
@@ -660,21 +689,19 @@ export function createWater(track) {
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform sampler2D uRipples, uFoamTex;
+        uniform sampler2D uRipples, uBrush;
         uniform vec3 uFoam, uReflectTint;
         uniform float uTime;
         varying vec2 vStroke;
         varying float vLift;
         void main() {
-          vec2 flow = vStroke - vec2(0.0, uTime * 1.26);
+          vec2 flow = vStroke - vec2(0.0, uTime * 0.85);
           vec4 grain = texture2D(uRipples, flow * vec2(0.15, 0.085));
-          // Use the dense corner of the foam crop without tiling its edges.
-          vec2 brushUV = vec2(0.29 + 0.23 * vStroke.x, 0.19 + 0.08 * sin(vStroke.y));
-          float paint = texture2D(uFoamTex, brushUV + (grain.rg - 0.5) * 0.12).a;
-          float bristle = grain.a * 0.45 + grain.b * 0.28 + paint * 0.27;
-          float edge = abs(vStroke.x + (grain.b - 0.5) * 0.24);
-          float cap = 1.0 - smoothstep(0.12, 0.67, edge + (0.48 - bristle) * 0.78);
-          float alpha = cap * smoothstep(0.0, 0.69, vLift);
+          vec3 paint = texture2D(uBrush, flow * vec2(0.48, 0.34) + (grain.rg - 0.5) * 0.18).rgb;
+          float bristle = dot(paint, vec3(0.47, 0.27, 0.26));
+          float edge = abs(vStroke.x + (grain.b - 0.5) * 0.26 + (paint.g - 0.5) * 0.37);
+          float cap = 1.0 - smoothstep(0.02, 0.74, edge + (0.49 - bristle) * 1.7);
+          float alpha = cap * smoothstep(0.0, 0.70, vLift) * smoothstep(0.19, 0.44, paint.r);
           float day = smoothstep(0.24, 0.78, uReflectTint.g);
           vec3 ink = mix(vec3(0.36, 0.61, 0.65), vec3(1.0), cap);
           gl_FragColor = vec4(uFoam * ink * mix(0.65, 1.83, day) * (0.68 + bristle * 0.65), alpha);
@@ -728,24 +755,29 @@ const ROCK_NOISE_GLSL = /* glsl */ `
                mix(mix(rhash(i + vec3(0,0,1)), rhash(i + vec3(1,0,1)), f.x),
                    mix(rhash(i + vec3(0,1,1)), rhash(i + vec3(1,1,1)), f.x), f.y), f.z);
   }
-  // 2D sampling of a 3D field, used only where a flat lookup is enough
-  float rnoise2(vec2 p) { return rnoise(vec3(p, 0.0)); }
+
 `;
 
-function rockMaterial(isCel) {
+function rockMaterial(isCel, stoneMap) {
   const mat = toonMaterial({
     vertexColors: true, ramp: RAMP_ROCK, side: THREE.DoubleSide, flatShading: isCel,
   });
-  if (!USE_ROCK_DETAIL || isCel) return mat;
+  if (!stoneMap || isCel) return mat;
 
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uStone = { value: stoneMap };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aAboveRiver;\nvarying vec3 vRockPos;\nvarying float vAboveRiver;')
+      .replace('#include <common>', `#include <common>
+        attribute float aAboveRiver;
+        varying vec3 vRockPos;
+        varying float vAboveRiver;
+        varying vec2 vStoneUV;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vRockPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
-        vAboveRiver = aAboveRiver;`);
+        vAboveRiver = aAboveRiver;
+        vStoneUV = uv;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + ROCK_NOISE_GLSL + '\nvarying float vAboveRiver;')
+      .replace('#include <common>', '#include <common>\n' + ROCK_NOISE_GLSL + '\nuniform sampler2D uStone; varying vec2 vStoneUV; varying float vAboveRiver;')
       // Keep the fill on the lee side, but light the relief continuously rather
       // than snapping each tiny variation in normal to one of three toon bands.
       .replace('#include <gradientmap_pars_fragment>', `
@@ -755,23 +787,24 @@ function rockMaterial(isCel) {
       .replace('#include <color_fragment>', `#include <color_fragment>
         float closeUp = 1.0 - smoothstep(8.0, 84.0, distance(vRockPos, cameraPosition));
         float patchTone = rnoise(vRockPos * vec3(0.095, 0.15, 0.095));
-        float grain = rnoise(vRockPos * 1.7);
-        float runnel = rnoise(vRockPos * vec3(0.70, 0.072, 0.70));
-        float streak = rnoise(vRockPos * vec3(2.4, 0.16, 2.4));
-        float seamPhase = vRockPos.y * 2.4 + rnoise2(vRockPos.xz * 0.07) * 6.0;
-        float bed = sin(seamPhase + grain * 0.5) + 0.45 * sin(seamPhase * 2.5 + runnel);
-        float ledge = smoothstep(0.52, 0.74, bed);
-        float crack = 1.0 - smoothstep(0.008, 0.038, abs(runnel + grain * 0.045 - 0.45));
-        float split = crack * smoothstep(0.32, 0.65, streak);
-        // Stronger near silhouette, softer colour on the far wall.
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.56, 0.48, 0.58), closeUp);
-        diffuseColor.rgb *= 1.0 + closeUp * (0.40 * ledge - 0.38 * split);
-        diffuseColor.rgb *= mix(vec3(0.57, 0.43, 0.44), vec3(1.06, 0.91, 0.84),
-                                smoothstep(0.28, 0.65, patchTone + 0.17 * (runnel - 0.5)));
-        float seam = pow(max(0.0, sin(seamPhase)), 14.0) * smoothstep(0.25, 0.78, patchTone);
-        float stain = smoothstep(0.53, 0.82, 0.65 * runnel + 0.35 * streak);
-        diffuseColor.rgb *= (0.87 + 0.13 * patchTone) * (1.0 - 0.17 * stain);
-        diffuseColor.rgb *= 1.0 - (0.30 * seam + 0.11 * grain) * closeUp;
+        // The bedding wraps once around the whole valley. Y is geological
+        // elevation, not local river height: cuts run through sloping banks.
+        vec2 uvStone = vStoneUV + vec2(0.035, 0.048) * (patchTone - 0.5);
+        vec3 bed = texture2D(uStone, uvStone).rgb - 0.5;
+        vec3 chips = texture2D(uStone, uvStone * vec2(-3.0, 2.6) + vec2(0.37, 0.81), 0.36).rgb - 0.5;
+        float runnel = rnoise(vRockPos * vec3(0.51, 0.055, 0.51));
+        float grain = 0.5 + chips.b;
+        float seam = max(0.0, -bed.r);
+        float stain = smoothstep(0.52, 0.84, runnel + chips.g * 0.43);
+        float split = mix(0.0, bed.r + chips.r * 0.42, closeUp);
+        float stroke = closeUp * (bed.b * 0.60 + chips.b * 0.34);
+        float face = smoothstep(0.29, 0.68, patchTone + (runnel - 0.5) * 0.4 + bed.g * 0.75);
+        vec3 pigment = mix(vec3(0.47, 0.39, 0.51), vec3(1.09, 1.06, 1.04), face);
+        pigment *= mix(vec3(1.0), vec3(0.54, 0.48, 0.56), closeUp);
+        diffuseColor.rgb *= pigment * clamp(0.95 + 1.65 * split + stroke + bed.g * 1.1, 0.18, 1.96);
+        // Warm mineral edge on the sunward lip, reflected violet in its cut.
+        diffuseColor.rgb += vec3(0.33, 0.17, 0.079) * max(0.0, split) * (0.36 + face);
+        diffuseColor.rgb += vec3(0.011, 0.012, 0.025) * (1.0 - face) * (0.36 + seam);
 
         // Height is relative to this station's water, even on the steep climbs.
         // Irregular capillary streaks reach above a cool, dark wet toe.
@@ -784,7 +817,7 @@ function rockMaterial(isCel) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         // Resolve the relief in view space, matching Three's lighting normal.
         // Screen derivatives reuse the colour samples, with no extra noise taps.
-        float relief = 0.085 * runnel - 0.026 * seam - 0.033 * grain;
+        float relief = 0.070 * runnel + 0.012 * split + 0.042 * bed.g + 0.005 * grain;
         vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
         vec3 rx = cross(sy, normal), ry = cross(normal, sx);
         float det = dot(sx, rx);
@@ -796,7 +829,7 @@ function rockMaterial(isCel) {
         outgoingLight += reflectedLight.indirectDiffuse * vec3(0.15, 0.51, 0.72) * wet * grazing;
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'rock-wet-v5';
+  mat.customProgramCacheKey = () => 'bedded-sandstone';
   return mat;
 }
 
@@ -865,15 +898,20 @@ export function wallProfile(t, side, rowIndex, narrowK = 1, cel = false) {
   const tower = THREE.MathUtils.smoothstep(Math.sin(8 * a + side * 2.3) + 0.6 * Math.sin(15 * a - side), 0.28, 1.45);
   const rise = 0.235 + tower * 0.20 + 0.038 * Math.cos(3 * a);
   const shelf = Math.max(0, rowIndex - 2);
-  const off = row.off * (0.5 + jitter * 0.5) + shelf * 0.92;
+  // Alternate overhangs and recessed benches; natural light catches the
+  // upper faces and leaves a connected, dark stripe underneath each lip.
+  const bench = (rowIndex === 3 || rowIndex === 5 || rowIndex === 7) ? 0.95 : 0;
+  const off = row.off * (0.55 + jitter * 0.45) + shelf * 0.73 + bench;
   return { off, y: rowIndex < 2 ? y : 0.9 + y * rise };
 }
 
-export function createCanyonWalls(track) {
+export function createCanyonWalls(track, stoneMap) {
   const positions = [];
   const colors = [];
   const indices = [];
   const aboveRiver = [];
+  const rockUV = [];
+  const repeats = Math.round(track.totalArc / 14);
   let base = 0;
   // Facet size: ~3 m quads. 2 m quads turned the gorge into a scatter of
   // small triangles up close; 3 m slabs read as stone.
@@ -948,7 +986,7 @@ export function createCanyonWalls(track) {
         const yGuess = c.y + p.y;
         const facetW = (vn(yGuess * 0.20 + side * 29.7, s * 0.26 + side * 13.1) - 0.5);
         const facetW2 = (vn(yGuess * 0.55 + side * 5.9, s * 0.55 + side * 41.3) - 0.5);
-        const lat = hw + p.off + ledge * 0.55 + along
+        const lat = hw + p.off + ledge * 0.55 + along * (isCel ? 1 : 0.74)
                   + facet * (0.55 + row * 0.08)
                   + facet2 * (0.30 + row * 0.16)
                   + facet3 * 0.10 + facetW * 0.75 + facetW2 * 0.22;
@@ -965,7 +1003,11 @@ export function createCanyonWalls(track) {
         }
         prevLat = lat;
         prevHeight = height;
-        if (!isCel && USE_ROCK_DETAIL) aboveRiver.push(height);
+        if (!isCel && stoneMap) {
+          aboveRiver.push(height);
+          const u = i === stations ? repeats : track.arc[s] * repeats / track.totalArc;
+          rockUV.push(u + side * 0.21, (y + p.off * 0.16 - c.y * 0.32) / 9.5);
+        }
 
         // Layer colour: the row decides the base tone, then the station noise
         // varies it so a single layer is not one flat strip. No large sine
@@ -1050,7 +1092,10 @@ export function createCanyonWalls(track) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  if (aboveRiver.length) geo.setAttribute('aAboveRiver', new THREE.Float32BufferAttribute(aboveRiver, 1));
+  if (aboveRiver.length) {
+    geo.setAttribute('aAboveRiver', new THREE.Float32BufferAttribute(aboveRiver, 1));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(rockUV, 2));
+  }
   geo.setIndex(indices);
   geo.computeVertexNormals();
   // Smooth shading on the walls: flat per-triangle normals turned every
@@ -1058,11 +1103,12 @@ export function createCanyonWalls(track) {
   // rock shader (runnels, seams, normal relief), not from the facet count.
   // The cel circuit is the exception — its planes ARE the look, so it keeps
   // hard flat facets and skips the grime shader entirely.
-  const mat = rockMaterial(isCel);
+  const mat = rockMaterial(isCel, stoneMap);
   // Preserve the waterline gradients and shared normals on ordinary cliffs.
   const wallGeo = isCel ? posterizeFacets(geo, 4) : geo;
   const mesh = new THREE.Mesh(wallGeo, mat);
   mesh.name = 'CanyonWalls';
+  if (!isCel) mesh.add(createShore(track, banks));
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
@@ -1647,7 +1693,7 @@ export function createRamps(scene, track) {
   megaDeckTex.colorSpace = THREE.SRGBColorSpace;
   megaDeckTex.wrapS = megaDeckTex.wrapT = THREE.RepeatWrapping;
 
-  const deckMat = toonMaterial({ map: deckTex, side: THREE.DoubleSide, ramp: RAMP_SOFT });
+  const deckMat = toonMaterial({ map: deckTex, color: C('#c8b4ac'), side: THREE.DoubleSide, ramp: RAMP_SOFT });
   const megaDeckMat = toonMaterial({
     map: megaDeckTex, side: THREE.DoubleSide, ramp: RAMP_SOFT,
     emissive: C('#1ecbe1'), emissiveIntensity: 0.22,
@@ -1659,9 +1705,9 @@ export function createRamps(scene, track) {
   const megaGoldMat = toonMaterial({
     color: C('#ffd23f'), emissive: C('#ff9f1c'), emissiveIntensity: 0.28,
   });
-  const timberMat = toonMaterial({ color: C('#4a3524'), flatShading: true });
+  const timberMat = toonMaterial({ color: C('#4a3524'), flatShading: true, side: THREE.DoubleSide });
   const capMat = toonMaterial({
-    color: C('#e8703a'), emissive: C('#7a2f10'), emissiveIntensity: 0.18,
+    color: C('#e8703a'), emissive: C('#7a2f10'), emissiveIntensity: 0.18, side: THREE.DoubleSide,
   });
 
   const built = [];
@@ -1671,55 +1717,31 @@ export function createRamps(scene, track) {
     g.position.copy(r.foot);
     g.rotation.y = r.yaw;
 
-    // deck: a strip the boat rides, curving up to the lip
+    // Match the actual riding surface across the beam. Flat, vertical cheeks
+    // used to cut through the stern on a glancing approach.
     const segs = r.mega ? 18 : 14;
-    const exp = r.mega ? 1.42 : 1.35;
-    const pos = [];
-    const uv = [];
-    const idxs = [];
     const halfW = r.width * 0.5;
-    for (let i = 0; i <= segs; i++) {
-      const k = i / segs;
-      const z = k * r.length;
-      const y = r.rise * Math.pow(k, exp);
-      pos.push(-halfW, y, z, halfW, y, z);
-      uv.push(0, k, 1, k);
-      if (i > 0) {
-        const a = (i - 1) * 2;
-        idxs.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    const columns = 20;
+    function crossSection(rows, material, place) {
+      const geo = new THREE.PlaneGeometry(r.width, 1, columns, rows);
+      const { position, uv } = geo.attributes;
+      for (let i = 0; i < position.count; i++) {
+        const x = (uv.getX(i) - 0.5) * r.width;
+        const k = uv.getY(i);
+        const [y, z] = place(x, k);
+        position.setXYZ(i, x, y, z);
       }
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, material);
+      mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      g.add(mesh);
     }
-    const deckGeo = new THREE.BufferGeometry();
-    deckGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    deckGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    deckGeo.setIndex(idxs);
-    deckGeo.computeVertexNormals();
-    const deck = new THREE.Mesh(deckGeo, r.mega ? megaDeckMat : deckMat);
-    deck.receiveShadow = true;
-    deck.castShadow = true;
-    g.add(deck);
+    crossSection(segs, r.mega ? megaDeckMat : deckMat,
+      (x, k) => [rampHeight(r, k, x), k * r.length]);
+    crossSection(1, r.mega ? megaFoamMat : timberMat,
+      (x, k) => [k ? rampHeight(r, 1, x) : -1.55, r.length]);
 
-    // side cheeks: cascading foam curtains for waterfall mega-ramps, timber wedges for regular kickers
-    const cheekMat = r.mega ? megaFoamMat : timberMat;
-    for (const side of [-1, 1]) {
-      const sp = [];
-      const sidx = [];
-      for (let i = 0; i <= segs; i++) {
-        const k = i / segs;
-        const z = k * r.length;
-        const y = r.rise * Math.pow(k, exp);
-        sp.push(side * halfW, y, z, side * halfW, -1.55, z);
-        if (i > 0) {
-          const a = (i - 1) * 2;
-          sidx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
-        }
-      }
-      const sg = new THREE.BufferGeometry();
-      sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
-      sg.setIndex(sidx);
-      sg.computeVertexNormals();
-      g.add(new THREE.Mesh(sg, cheekMat));
-    }
     // kerb along both edges of the running surface
     const kerbMat = r.mega ? megaGoldMat : timberMat;
     for (const side of [-1, 1]) {
@@ -1729,8 +1751,8 @@ export function createRamps(scene, track) {
       for (let i = 0; i <= segs; i++) {
         const k = i / segs;
         const z = k * r.length;
-        const y = r.rise * Math.pow(k, exp);
-        kp.push(side * halfW, y + 0.12, z, side * (halfW - 0.28), y + 0.12, z);
+        const inner = halfW * 0.9;
+        kp.push(side * halfW, 0.06, z, side * inner, rampHeight(r, k, inner) + 0.06, z);
         kuv.push(0, k, 1, k);
         if (i > 0) {
           const a = (i - 1) * 2;
@@ -1751,54 +1773,50 @@ export function createRamps(scene, track) {
     for (let i = 1; i < segs; i += 3) {
       const k = i / segs;
       const z = k * r.length;
-      const top = r.rise * Math.pow(k, exp);
+      const support = halfW * 0.74;
+      const top = rampHeight(r, k, support);
       const depth = Math.max(1.4, top + 1.6);
       for (const side of [-1, 1]) {
         const pile = new THREE.Mesh(pileGeo, timberMat);
-        pile.position.set(side * (halfW - 0.22), top - depth * 0.5, z);
+        pile.position.set(side * support, top - depth * 0.5, z);
         pile.scale.set(1, depth, 1);
         pile.castShadow = false;
         g.add(pile);
       }
       // cross brace
-      const brace = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.1, 0.12, 0.12), timberMat);
+      const brace = new THREE.Mesh(new THREE.BoxGeometry(support * 2, 0.12, 0.12), timberMat);
       brace.position.set(0, top - 0.55, z);
       g.add(brace);
     }
 
     if (r.mega) {
       // Twin waterfall beacon towers + glowing turquoise crystal caps at the launch lip
-      const towerGeo = new THREE.CylinderGeometry(0.22, 0.34, 3.2, 8);
+      const towerGeo = new THREE.CylinderGeometry(0.22, 0.34, 3.2 + r.rise, 8);
       const crystalGeo = new THREE.OctahedronGeometry(0.65, 0);
       for (const side of [-1, 1]) {
         const tower = new THREE.Mesh(towerGeo, megaGoldMat);
-        tower.position.set(side * (halfW + 0.15), r.rise + 1.4, r.length - 0.2);
+        tower.position.set(side * (halfW + 0.15), r.rise * 0.5 + 1.4, r.length - 0.2);
         g.add(tower);
         const crystal = new THREE.Mesh(crystalGeo, megaFoamMat);
         crystal.position.set(side * (halfW + 0.15), r.rise + 3.4, r.length - 0.2);
         g.add(crystal);
       }
-      // Lip foam waterfall cascade sheet pouring down the back of the mega-ramp
-      const fallSheet = new THREE.Mesh(new THREE.PlaneGeometry(r.width + 0.4, r.rise + 1.2), megaFoamMat);
-      fallSheet.position.set(0, (r.rise - 1.2) * 0.5, r.length + 0.08);
-      g.add(fallSheet);
     } else {
       // lip markers: two orange posts and a low rail across the take-off edge
       const postGeo = new THREE.CylinderGeometry(0.07, 0.08, 1.15, 8);
       for (const side of [-1, 1]) {
         const post = new THREE.Mesh(postGeo, capMat);
-        post.position.set(side * (halfW - 0.1), r.rise + 0.45, r.length - 0.1);
+        post.position.set(side * (halfW - 0.1), rampHeight(r, 1, halfW - 0.1) + 0.45, r.length - 0.1);
         g.add(post);
       }
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 - 0.1, 0.1, 0.1), capMat);
-      rail.position.set(0, r.rise + 0.05, r.length - 0.1);
-      g.add(rail);
+      crossSection(1, capMat, (x, k) => {
+        const z = r.length - 0.16 + k * 0.14;
+        return [rampHeight(r, z / r.length, x) + 0.027, z];
+      });
     }
 
-    // 23 static parts (deck, cheeks, kerbs, 5 piles, braces, posts, rail) collapse
-    // into one mesh per material; the whole group is frustum-culled as a unit
+    // Batch the deck, kerbs and supports by material.
     mergeStaticMeshes(g);
-    g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; } });
     group.add(g);
     built.push({ def: r, group: g });
   });

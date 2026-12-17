@@ -515,15 +515,20 @@ export class Track {
       const halfW = r.width * 0.5;
       // taper the edges so a hull clipping the side is not snapped upward
       if (lateral > halfW) continue;
-      const edge = 1 - Math.pow(lateral / halfW, r.mega ? 4 : 3);
       const k = along / r.length;
       const exp = r.mega ? 1.42 : 1.35;
-      const deck = r.rise * Math.pow(k, exp) * edge;
+      const deck = rampHeight(r, k, lateral);
       const slope = Math.atan((r.rise * exp * Math.pow(Math.max(k, 0.001), exp - 1)) / r.length);
       return { y: r.foot.y + deck, slope, grade: Math.tan(slope), k, ramp: r, mega: r.mega, boostKick: r.boostKick };
     }
     return null;
   }
+}
+
+// Local height used by both collision queries and the visible curved deck.
+export function rampHeight(r, k, lateral) {
+  const edge = 1 - Math.pow(Math.abs(lateral) / (r.width * 0.5), r.mega ? 4 : 3);
+  return r.rise * Math.pow(k, r.mega ? 1.42 : 1.35) * edge;
 }
 
 export function mulberry32(seed) {

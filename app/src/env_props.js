@@ -122,8 +122,8 @@ function buildWaterfalls(track, rng) {
     depthWrite: false,
     uniforms: {
       uTime: { value: 0 },
-      uTop: { value: C('#60e5f2') },
-      uMid: { value: C('#2cb5d6') },
+      uTop: { value: C(track.def.style === 'cel' ? '#60e5f2' : '#90bab7') },
+      uMid: { value: C(track.def.style === 'cel' ? '#2cb5d6' : '#476f77') },
       uFoam: { value: C('#f7fdff') },
     },
     vertexShader: /* glsl */ `
@@ -156,12 +156,14 @@ function buildWaterfalls(track, rng) {
         float foam = smoothstep(0.56, 0.72, streak1 * 0.65 + streak2 * 0.45);
         // frothy crest at top and splash mist at bottom
         float topFoam = smoothstep(0.84, 0.98, uv.y);
-        float botFoam = smoothstep(0.24, 0.0, uv.y);
-        float edgeFade = smoothstep(0.0, 0.14, uv.x) * smoothstep(1.0, 0.86, uv.x);
+        float botFoam = 1.0 - smoothstep(0.0, 0.24, uv.y);
+        float edgeFade = smoothstep(0.0, 0.14, uv.x) * (1.0 - smoothstep(0.86, 1.0, uv.x));
+        float ribbons = noise(vec2(uv.x * 18.0 + 1.6 * uv.y, uv.y * 1.3));
+        edgeFade *= smoothstep(0.24, 0.55, ribbons + botFoam * 0.46);
 
         vec3 col = mix(uMid, uTop, smoothstep(0.25, 0.85, uv.y));
         float fMask = clamp(foam * 0.85 + topFoam * 0.9 + botFoam * 0.95, 0.0, 1.0);
-        col = mix(col, uFoam, step(0.45, fMask) * 0.88 + fMask * 0.12);
+        col = mix(col, uFoam, smoothstep(0.26, 0.93, fMask) * 0.78 + fMask * 0.17);
 
         float alpha = edgeFade * (0.76 + fMask * 0.22);
         if (alpha < 0.05) discard;
@@ -189,8 +191,8 @@ function buildWaterfalls(track, rng) {
         vec2 d = vUv - 0.5;
         float r = length(d) * 2.0;
         float wave = sin(r * 16.0 - uTime * 5.2) * 0.5 + 0.5;
-        float ring = smoothstep(0.98, 0.35, r) * (0.45 + 0.55 * step(0.45, wave));
-        float core = smoothstep(0.48, 0.1, r);
+        float ring = (1.0 - smoothstep(0.35, 0.98, r)) * (0.45 + 0.55 * smoothstep(0.21, 0.79, wave));
+        float core = 1.0 - smoothstep(0.1, 0.48, r);
         float a = clamp(ring * 0.65 + core * 0.55, 0.0, 0.92);
         if (a < 0.04) discard;
         gl_FragColor = vec4(0.92, 0.99, 1.0, a);
@@ -228,7 +230,7 @@ function buildWaterfalls(track, rng) {
     const pos = [];
     const uv = [];
     const idx = [];
-    const hw = sp.w * 0.5;
+    const hw = sp.w * (cel ? 0.5 : 0.32);
     for (let i = 0; i <= segsY; i++) {
       const k = i / segsY; // 0 = bottom, 1 = top
       const y = -0.3 + k * drop;
@@ -257,7 +259,7 @@ function buildWaterfalls(track, rng) {
     group.add(mesh);
 
     // Foaming plunge pool splash ring at waterline
-    const splash = new THREE.Mesh(new THREE.PlaneGeometry(sp.w * 1.6, sp.w * 1.25), ringMat);
+    const splash = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.8, hw * 2.25), ringMat);
     splash.rotation.x = -Math.PI / 2;
     splash.position.copy(basePos).addScaledVector(inward, 1.5);
     splash.position.y = f.p.y + 0.07;

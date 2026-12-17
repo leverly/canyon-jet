@@ -54,6 +54,30 @@ const out = 'out/cmp';
       assert.ok(grid.start <= height);
       if (width >= 1280) assert.equal(grid.overflow, 0);
     }
+    // Compare real deck triangles with the surface that launches the boat.
+    const deckError = await p.evaluate(async () => {
+      const { Raycaster, Vector3 } = await import('three');
+      const { track, scene, painted } = window.__game;
+      for (const key of ['sandstone', 'whitewater']) {
+        if (!painted.textures[key]?.image?.width) throw new Error(`Missing material map: ${key}`);
+      }
+      const ramps = scene.getObjectByName('Ramps');
+      const down = new Vector3(0, -1, 0);
+      let max = 0;
+      for (const [i, r] of track.ramps().entries()) {
+        const deck = ramps.children[i].children.find(mesh => mesh.material.map);
+        for (const fraction of [-0.8, -0.4, 0, 0.4, 0.8]) {
+          const pos = r.foot.clone().addScaledVector(r.tan, r.length * 0.5)
+            .addScaledVector(r.right, fraction * r.width * 0.5);
+          pos.y += 10;
+          const hit = new Raycaster(pos, down).intersectObject(deck)[0];
+          max = Math.max(max, Math.abs(hit.point.y - track.rampSurface(pos, r).y));
+        }
+      }
+      return max;
+    });
+    console.log('Maximum deck error (m)', deckError);
+    assert.ok(deckError < 0.001);
     await p.keyboard.press('Enter');
     const result = await p.evaluate(() => {
       const g = window.__game;

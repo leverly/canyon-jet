@@ -19,7 +19,7 @@
       "status": "accepted",
       "runtime_path": "app/assets/boat.glb",
       "provenance": "production/blender/build_boat.py (v2); v1 preserved as build_boat_v1.py",
-      "notes": "6.1m luxury sport jetboat model scaled to 5.2m at runtime: orange gelcoat with clearcoat, white sheer stripe, navy boot stripe, chrome rub rail, teak cockpit sole and swim platform, cream leather seats with navy piping and stitch dashes, carbon console with twin emissive displays, chrome wheel/throttle/compass, bow rails, grab rails, cleats, cup holders, LED strips, nav lights, jet nozzle, boarding ladder, two sunglassed riders in mustard vests. The reference-mismatching chrome sport arch was removed for silhouette match (arch version preserved as build_boat_with_arch.py). 228 objects / 28 materials, merged by material at runtime."
+      "notes": "Original GLB chassis and helm. Runtime batch replaces leisure fittings with the orange transom, dark chines and twin jets from app/src/raceModel.js."
     },
     {
       "id": "crew",
@@ -28,9 +28,9 @@
         "ref-001"
       ],
       "status": "accepted",
-      "runtime_path": "app/assets/boat.glb",
-      "provenance": "production/blender/build_boat.py",
-      "notes": "Two seated riders with wetsuits, mustard vests, hair and sunglasses; rigid meshes baked into boat.glb."
+      "runtime_path": "app/src/raceModel.js",
+      "provenance": "Original procedural geometry using the seating positions from boat.glb",
+      "notes": "Two animated crew in gold lifejackets with distinct helmets. The driver is hidden at the helm eye; hands remain visible."
     },
     {
       "id": "rock-kit",
@@ -62,7 +62,7 @@
       ],
       "status": "accepted",
       "runtime_path": "app/src/world.js",
-      "notes": "8-row lofted cliffs along the track, vertex-colour strata, procedural bump/cracks via onBeforeCompile."
+      "notes": "10-row lofted wall, warm mineral strata, relief and reflected light along the river-relative wet line."
     },
     {
       "id": "water-shader",
@@ -72,7 +72,7 @@
       ],
       "status": "accepted",
       "runtime_path": "app/src/world.js",
-      "notes": "Linear HDR shader: depth gradient, sun sparkle, bank foam, wake mask, CubeCamera reflection with Fresnel. Not hardware ray tracing."
+      "notes": "Normal layers, folded crest sheets, broken foam and bank-coloured reflections. A single cubemap is supplemented by an approximate reflected ray at each river station."
     },
     {
       "id": "sky-shader",
@@ -146,16 +146,6 @@
       "notes": "The supplied still used as the title key art and in a full-screen reference viewer. 100% pixel-identical by definition; it is a static showcase, not the playable 3D scene."
     },
     {
-      "id": "painted-sky",
-      "kind": "texture",
-      "references": [
-        "ref-001"
-      ],
-      "status": "accepted",
-      "runtime_path": "app/assets/painted/sky_day.jpg",
-      "notes": "Mirror-tiled sky/cloud crop on a day-only cylinder behind the 3D canyon; night/rain use the procedural sky."
-    },
-    {
       "id": "painted-water",
       "kind": "texture",
       "references": [
@@ -163,7 +153,7 @@
       ],
       "status": "accepted",
       "runtime_path": "app/assets/painted/water_day.jpg",
-      "notes": "Mirror-seamless water crop blended into the water shader (uPaintMix 0.26 day, 0.14 rain, 0.08 night)."
+      "notes": "Original water crop for the optional ?paint=1 comparison."
     },
     {
       "id": "painted-foam",
@@ -173,17 +163,7 @@
       ],
       "status": "accepted",
       "runtime_path": "app/assets/painted/foam.png",
-      "notes": "White-water crop with alpha, blended into the wake foam."
-    },
-    {
-      "id": "painted-foreground",
-      "kind": "texture",
-      "references": [
-        "ref-001"
-      ],
-      "status": "accepted",
-      "runtime_path": "app/assets/painted/foreground_left.png",
-      "notes": "Left/right painted bank crops anchored to the camera as subtle corner framing (opacity 0.34)."
+      "notes": "Original foam crop for the optional ?paint=1 comparison."
     },
     {
       "id": "painted-matte",
@@ -194,6 +174,38 @@
       "status": "accepted",
       "runtime_path": "app/assets/painted/matte_day.jpg",
       "notes": "Reference background with the boat/HUD areas filled and feathered; used only by the photo comparison mode with the 3D boat + live HUD over it."
+    },
+    {
+      "id": "sandstone-mask",
+      "kind": "texture",
+      "references": [
+        "ref-001"
+      ],
+      "status": "accepted",
+      "runtime_path": "app/assets/painted/sandstone.png",
+      "provenance": "production/paint_detail.py: overlapping luminance residuals from ref-001 and deterministic procedural fields",
+      "notes": "Bedding, angular fissures and detail strokes. The course arc length and rock elevation determine the UVs."
+    },
+    {
+      "id": "whitewater-mask",
+      "kind": "texture",
+      "references": [
+        "ref-001"
+      ],
+      "status": "accepted",
+      "runtime_path": "app/assets/painted/whitewater.png",
+      "provenance": "production/paint_detail.py: overlapping luminance residuals from ref-001 and deterministic procedural fields",
+      "notes": "Independent linear masks for breakup, eddies and foam detail. No baked boat, interface or landscape."
+    },
+    {
+      "id": "sandstone-shore",
+      "kind": "procedural-mesh",
+      "references": [
+        "ref-001"
+      ],
+      "status": "accepted",
+      "runtime_path": "app/src/shore.js",
+      "notes": "Original shelf, scrub, fern and wildflower geometry batched by river reach. No extra collision bodies."
     }
   ]
 }

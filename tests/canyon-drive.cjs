@@ -2,7 +2,7 @@
 const puppeteer = require('puppeteer-core');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const out = 'out/cmp';
+const out = process.env.OUT || 'out/cmp';
 const pause = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
   fs.mkdirSync(out, {recursive:true});
@@ -15,7 +15,8 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
     p.on('pageerror', e => errors.push(e.message));
     p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await p.setViewport({width:1150,height:648});
-    await p.goto(`${process.env.BASE || 'http://127.0.0.1:8123/'}?track=redstone&q=high`,{waitUntil:'networkidle0'});
+    const query = new URLSearchParams({track: process.env.TRACK || 'redstone', q: process.env.Q || 'high'});
+    await p.goto(`${process.env.BASE || 'http://127.0.0.1:8123/'}?${query}`,{waitUntil:'networkidle0'});
     await p.waitForFunction(()=>window.__boot?.ready);
     await p.keyboard.press('Enter');
     await p.keyboard.down('KeyW');

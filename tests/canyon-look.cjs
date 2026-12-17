@@ -21,7 +21,7 @@ fs.mkdirSync(out, {recursive:true});
       let seed=49;
       Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     });
-    await p.goto(`${process.env.BASE || 'http://127.0.0.1:8123/'}?track=redstone&q=${process.env.Q || 'high'}`,{waitUntil:'networkidle0'});
+    await p.goto(`${process.env.BASE || 'http://127.0.0.1:8123/'}?track=${process.env.TRACK || 'redstone'}&q=${process.env.Q || 'high'}`,{waitUntil:'networkidle0'});
     await p.waitForFunction(()=>window.__boot?.ready);
     await p.evaluate(()=>{window.fixed=true;});
     for (const [id,t] of Object.entries({bend:0.085, gorge:0.36, falls:0.62, return:0.87})) {

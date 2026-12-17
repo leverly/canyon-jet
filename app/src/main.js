@@ -195,11 +195,11 @@ async function boot() {
   painted.build();
 
   setProgress(26, 'carving the canyon');
-  scene.add(createCanyonWalls(track));
+  scene.add(createCanyonWalls(track, painted.textures.sandstone));
   scene.add(createBackdrop(track));
 
   setProgress(40, 'filling the channel');
-  water = createWater(track);
+  water = createWater(track, painted.textures.whitewater);
   scene.add(water.mesh);
   createStartGate(scene, track);
 

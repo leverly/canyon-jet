@@ -11,20 +11,20 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // reflected the sky's sun disc and blew out the whole deck, worst on the hull.
 // Flat cel colours with a warm rim read as a painted model instead.
 const PAINT = {
-  GelcoatOrange: '#de622c',
-  Navy: '#2a4f88',
-  NavyDeep: '#1a3150',
-  Chrome: '#cfdbe8',
-  ChromeDark: '#8496a8',
+  GelcoatOrange: '#ca5425',
+  Navy: '#213e64',
+  NavyDeep: '#16283e',
+  Chrome: '#8899a3',
+  ChromeDark: '#526477',
   Teak0: '#c08a52',
   Teak1: '#cb9660',
   Teak2: '#d5a26b',
   Teak3: '#ab7745',
-  LeatherCream: '#f6e6c8',
-  LeatherCreamShade: '#e8cfa8',
+  LeatherCream: '#c9b993',
+  LeatherCreamShade: '#b29a78',
   Carbon: '#333a44',
-  GlassTint: '#a9dcf0',
-  ScreenCyan: '#58ddff',
+  GlassTint: '#709aaf',
+  ScreenCyan: '#339cba',
   ScreenWarm: '#ffc478',
   LedWarm: '#ffb468',
   LedBlue: '#74d2ff',
@@ -57,8 +57,8 @@ function upgradeMaterial(src) {
   const toon = (opts = {}) => named(toonMaterial({ color, ramp: RAMP_PAINT, gain: BOAT_GAIN, ...opts }));
 
   if (/chrome/i.test(name)) {
-    // no mirrors on a toy: a pale metal that still catches a sun band
-    return toon({ rim: { strength: 0.16 } });
+    // Satin metal: thin wheel and windscreen edges should not flare white.
+    return toon();
   }
   if (/screen|navred|navgreen|navwhite|led/i.test(name)) {
     const m = toon({ emissive: color.clone(), emissiveIntensity: 1.1 });
@@ -70,8 +70,7 @@ function upgradeMaterial(src) {
   if (/teak|leather|carbon|navydeep/i.test(name)) {
     return toon({ flatShading: true });
   }
-  // gelcoat, gloss white, navy: faceted low-poly hull with a warm cel rim
-  return toon({ flatShading: true, rim: { strength: 0.10 } });
+  return toon({ flatShading: true, rim: { strength: 0.035 } });
 }
 
 
@@ -160,6 +159,9 @@ export class Boat {
       // Remove all 33 rider nodes before batching (the watch and straps share
       // cockpit materials). Race trim replaces the leisure stern and old rails.
       if (/^(Rider_|Sunpad|SwimTeak|Ladder_|Jet_|Stern_|Boat_(Strake|BootNavy|SheerWhite|RubRail))/.test(o.name)) return;
+      // The new belt and low buckets replace these parts, including the
+      // original floating piping and stitches above the seat backs.
+      if (/^(BowRail|GrabRail|GrabPost|Cleat|CupHolder|CupHole|BowPad|Seat_\w+_(Back|PipeBack|Stitch))/.test(o.name)) return;
       const mat = o.material;
       const key = mat.uuid;
       if (!byMat.has(key)) byMat.set(key, { mat, geos: [] });
