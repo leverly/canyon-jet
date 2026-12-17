@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toonMaterial, RAMP_PAINT } from './toon.js';
+import { installRaceKit } from './raceModel.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -10,33 +11,25 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // reflected the sky's sun disc and blew out the whole deck, worst on the hull.
 // Flat cel colours with a warm rim read as a painted model instead.
 const PAINT = {
-  GelcoatOrange: '#f2682e',
-  GelcoatOrangeDeep: '#d2451c',
-  GlossWhite: '#fdf7e8',
-  Navy: '#2a4f88',
-  NavyDeep: '#1a3150',
-  Chrome: '#cfdbe8',
-  ChromeDark: '#8496a8',
+  GelcoatOrange: '#ca5425',
+  Navy: '#213e64',
+  NavyDeep: '#16283e',
+  Chrome: '#8899a3',
+  ChromeDark: '#526477',
   Teak0: '#c08a52',
   Teak1: '#cb9660',
   Teak2: '#d5a26b',
   Teak3: '#ab7745',
-  LeatherCream: '#f6e6c8',
-  LeatherCreamShade: '#e8cfa8',
+  LeatherCream: '#c9b993',
+  LeatherCreamShade: '#b29a78',
   Carbon: '#333a44',
-  GlassTint: '#a9dcf0',
-  ScreenCyan: '#58ddff',
+  GlassTint: '#709aaf',
+  ScreenCyan: '#339cba',
   ScreenWarm: '#ffc478',
   LedWarm: '#ffb468',
   LedBlue: '#74d2ff',
   NavRed: '#ff3b2f',
   NavGreen: '#45ff88',
-  WetsuitNavy: '#1a2b45',
-  VestYellow: '#ffcf3d',
-  CrewSkin: '#f0b489',
-  HairBrown: '#553019',
-  HairBlonde: '#f0c977',
-  Sunglasses: '#20242c',
 };
 
 function boatColor(name, src) {
@@ -64,8 +57,8 @@ function upgradeMaterial(src) {
   const toon = (opts = {}) => named(toonMaterial({ color, ramp: RAMP_PAINT, gain: BOAT_GAIN, ...opts }));
 
   if (/chrome/i.test(name)) {
-    // no mirrors on a toy: a pale metal that still catches a sun band
-    return toon({ rim: { strength: 0.16 } });
+    // Satin metal: thin wheel and windscreen edges should not flare white.
+    return toon();
   }
   if (/screen|navred|navgreen|navwhite|led/i.test(name)) {
     const m = toon({ emissive: color.clone(), emissiveIntensity: 1.1 });
@@ -74,14 +67,10 @@ function upgradeMaterial(src) {
   if (/glass/i.test(name)) {
     return toon({ transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
   }
-  if (/teak|leather|hair|carbon|sunglasses/i.test(name)) {
+  if (/teak|leather|carbon|navydeep/i.test(name)) {
     return toon({ flatShading: true });
   }
-  if (/wetsuit|vest|crewskin|navydeep/i.test(name)) {
-    return toon({ flatShading: true });
-  }
-  // gelcoat, gloss white, navy: faceted low-poly hull with a warm cel rim
-  return toon({ flatShading: true, rim: { strength: 0.10 } });
+  return toon({ flatShading: true, rim: { strength: 0.035 } });
 }
 
 
@@ -116,6 +105,8 @@ export class Boat {
     this.throttleSmooth = 0;
     this.nitro = 1;
     this.boosting = false;
+    this.boostLift = 0;
+    this.recharging = false;
     this.time = 0;
     this.normSpeed = 0;
     this.bankRoll = 0;
@@ -165,6 +156,12 @@ export class Boat {
     const byMat = new Map();
     src.traverse((o) => {
       if (!o.isMesh) return;
+      // Remove all 33 rider nodes before batching (the watch and straps share
+      // cockpit materials). Race trim replaces the leisure stern and old rails.
+      if (/^(Rider_|Sunpad|SwimTeak|Ladder_|Jet_|Stern_|Boat_(Strake|BootNavy|SheerWhite|RubRail))/.test(o.name)) return;
+      // The new belt and low buckets replace these parts, including the
+      // original floating piping and stitches above the seat backs.
+      if (/^(BowRail|GrabRail|GrabPost|Cleat|CupHolder|CupHole|BowPad|Seat_\w+_(Back|PipeBack|Stitch))/.test(o.name)) return;
       const mat = o.material;
       const key = mat.uuid;
       if (!byMat.has(key)) byMat.set(key, { mat, geos: [] });
@@ -192,11 +189,8 @@ export class Boat {
       this.materials.push(upgraded);
     });
 
-    // No inverted-hull ink shell: the authored hull is a thin 96-triangle shell
-    // with open ends, so a back-face silhouette expands into a solid black
-    // blob (and an offset of the full boat poked through the boot stripe as a
-    // ragged black band). The cel bands plus the dark boot stripe carry the
-    // cartoon read on their own.
+    this.raceKit = installRaceKit(this.pivot);
+    this.raceKit.setFirstPerson(this.firstPerson);
 
     // blob contact shadow under the hull
     const c = document.createElement('canvas');
@@ -253,6 +247,11 @@ export class Boat {
     return this;
   }
 
+  setFirstPerson(on) {
+    this.firstPerson = !!on;
+    this.raceKit?.setFirstPerson(this.firstPerson);
+  }
+
   // Put the hull back on the racing line. Keeps race state (nitro, boost,
   // collision cooldowns) so the R recovery cannot be farmed for a free refill.
   recenter(t = this.track.startT, lateral = 0) {
@@ -282,6 +281,7 @@ export class Boat {
     this.airTime = 0;
     this.climbVy = 0;
     this.groundT = 0;
+    this.raceKit?.reset();
     this.root.position.copy(this.pos);
     this.root.rotation.set(0, this.heading, 0);
   }
@@ -290,6 +290,8 @@ export class Boat {
     this.recenter(t, lateral);
     this.nitro = 1;
     this.boosting = false;
+    this.boostLift = 0;
+    this.recharging = false;
     this.turboTimer = 0;
     this.shieldTimer = 0;
     if (this.shieldMesh) this.shieldMesh.visible = false;
@@ -378,8 +380,13 @@ export class Boat {
       }
     }
 
-    const wantBoost = active && this.input.boost && this.nitro > 0.02;
+    // Holding boost at empty used to pulse on every fifth physics step.
+    // Accumulate a usable charge before re-engaging; pads work independently.
+    if (this.nitro <= 0.02) this.recharging = true;
+    else if (this.nitro >= 0.20 || !this.input.boost) this.recharging = false;
+    const wantBoost = active && this.input.boost && !this.recharging;
     this.boosting = wantBoost || this.turboTimer > 0;
+    this.boostLift = THREE.MathUtils.damp(this.boostLift, this.boosting ? 1 : 0, 10, dt);
 
     if (wantBoost) this.nitro = Math.max(0, this.nitro - 0.34 * dt);
     else this.nitro = Math.min(1, this.nitro + 0.085 * dt);
@@ -478,6 +485,7 @@ export class Boat {
         this.airborne = false;
         this.rampPitch = 0;
         this.groundT = 0.14;
+        this.raceKit?.land(impact / 12);
         this.events.push({
           type: 'land',
           x: this.pos.x, z: this.pos.z,
@@ -655,7 +663,7 @@ export class Boat {
 
     this.normSpeed = THREE.MathUtils.clamp(Math.abs(vF) / this.TOP, 0, 1.4);
     const bob = Math.sin(time * 2.1) * 0.025 + Math.sin(time * 3.7) * 0.012;
-    const lift = this.normSpeed * 0.06 + (this.boosting ? 0.03 : 0);
+    const lift = this.normSpeed * 0.06 + this.boostLift * 0.03;
     this.pitchSmooth = THREE.MathUtils.lerp(
       this.pitchSmooth || 0,
       Math.atan(proj.tangent ? this.track.slopeAt(proj.t) : 0) * dir,
@@ -670,8 +678,9 @@ export class Boat {
     );
     this.pivot.rotation.z = this.bankRoll;
     const deckPitch = this.onRamp || this.airborne ? this.rampPitch : 0;
-    this.pivot.rotation.x = -0.02 - Math.min(1, this.normSpeed) * 0.075 - (this.boosting ? 0.035 : 0) - this.pitchSmooth * 0.9 + deckPitch;
+    this.pivot.rotation.x = -0.02 - Math.min(1, this.normSpeed) * 0.075 - this.boostLift * 0.035 - this.pitchSmooth * 0.9 + deckPitch;
     this.shake = Math.max(0, this.shake - dt * 1.8);
+    this.raceKit?.update(dt, this);
 
     return {
       proj,

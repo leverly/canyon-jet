@@ -18,38 +18,39 @@
 <body>
 <canvas id="c"></canvas>
 <div class="grade"></div>
-<div id="flash"></div>
-<img id="keyart" src="./assets/reference-photo.jpg" alt="Reference key art" />
-<div class="keyart-badge" id="keyart-badge">REFERENCE KEY ART · 1150×648</div>
 
 <div id="hud" class="hud hidden">
   <div class="hud-left">
-    <div class="sun-badge" aria-hidden="true">
-      <svg viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r="46" fill="#0e3b3f" fill-opacity="0.88" stroke="#8fe0d0" stroke-width="2.2"/>
-        <circle cx="50" cy="50" r="38" fill="none" stroke="#8fe0d0" stroke-opacity="0.35" stroke-width="1"/>
-        <circle cx="50" cy="34" r="11" fill="#f3e3b4"/>
-        <g stroke="#f3e3b4" stroke-width="2.6" stroke-linecap="round">
-          <line x1="50" y1="14" x2="50" y2="19"/>
-          <line x1="29" y1="21" x2="33" y2="25"/>
-          <line x1="71" y1="21" x2="67" y2="25"/>
-          <line x1="24" y1="40" x2="29" y2="40"/>
-          <line x1="76" y1="40" x2="71" y2="40"/>
-        </g>
-        <g fill="none" stroke="#f3e3b4" stroke-width="2.8" stroke-linecap="round">
-          <path d="M28 55 q6 -5 12 0 t12 0 t12 0 t8 0"/>
-          <path d="M28 65 q6 -5 12 0 t12 0 t12 0 t8 0" stroke-opacity="0.75"/>
-          <path d="M32 75 q6 -5 12 0 t12 0 t8 0" stroke-opacity="0.5"/>
-        </g>
-      </svg>
+    <svg class="sun-badge" viewBox="0 0 108 108" aria-hidden="true">
+      <defs>
+        <radialGradient id="badge-sea">
+          <stop stop-color="#376373"/><stop offset=".8" stop-color="#193a45"/><stop offset="1" stop-color="#0d2029"/>
+        </radialGradient>
+        <linearGradient id="badge-sun" x2="0" y2="1">
+          <stop stop-color="#ffef87"/><stop offset="1" stop-color="#efbc4a"/>
+        </linearGradient>
+      </defs>
+      <circle cx="54" cy="54" r="52.5" fill="url(#badge-sea)" stroke="#90b5c2" stroke-width="2"/>
+      <g fill="none" stroke="#ffe67c" stroke-width="3" stroke-linecap="round">
+        <path d="M54 24v7 M38 28l4 6 M70 28l-4 6 M27 39l6 3 M81 39l-6 3 M23 52h7 M85 52h-7"/>
+      </g>
+      <path d="M35 59a20 20 0 1 1 38 4Q60 67 51 61Q43 57 35 59" fill="url(#badge-sun)"/>
+      <g fill="none" stroke="#f6fbf9" stroke-width="4" stroke-linecap="round">
+        <path d="M18 63Q25 65 32 61T52 61T72 61T90 63"/>
+        <path d="M21 71Q26 73 33 69T53 69T73 69T87 71" opacity=".88"/>
+        <path d="M26 79Q29 80 35 77T54 77T73 77T82 77" opacity=".76"/>
+      </g>
+    </svg>
+    <div class="timer-pill"><span id="timer" aria-label="剩余时间">2:00</span></div>
+    <div class="race-strip">
+      <span class="label">LAP</span><span id="lap">1 / 3</span>
+      <span class="label">POS</span><span class="pos-pill" id="pos"><b>6</b><i>/6</i></span>
     </div>
-    <div class="timer-pill"><span class="label">TIME</span><span id="timer">2:00</span></div>
-    <div class="lap-pill"><span class="label">LAP</span><span id="lap">1 / 3</span></div>
-    <div class="pos-pill" id="pos"><b>6</b><i>/6</i></div>
     <div class="score-chip">
       <span class="label">SCORE</span>
       <span id="score">0</span>
-      <div id="pips" class="pips"></div>
+      <div class="gate-line"><span>GATE</span><span id="gate-count"></span></div>
+      <div id="pips" class="pips" aria-hidden="true"></div>
     </div>
     <div id="combo-pill" class="combo-pill hidden"><span class="label">COMBO</span><span id="combo-val">x2</span></div>
     <div id="power-pill" class="power-pill hidden"><span id="power-val">SHIELD</span></div>
@@ -60,35 +61,44 @@
       <span class="label">SPEED</span>
       <span id="speed">0</span>
       <span class="unit">KM/H</span>
+    </div>
+    <div class="boost-meter">
       <svg class="boost-arc" viewBox="0 0 64 64" aria-hidden="true">
         <circle cx="32" cy="32" r="26" class="arc-track"/>
         <circle id="boost-arc" cx="32" cy="32" r="26" class="arc-fill"/>
+        <path d="M35 13 20 35h10l-2 16 16-24H34z" fill="currentColor"/>
       </svg>
-      <span class="boost-label">BOOST</span>
+      BOOST
     </div>
-    <button id="mute" class="mute" type="button" aria-label="Toggle sound">SOUND ON</button>
+    <button id="mute" class="mute" type="button" aria-label="切换声音 (M)">SOUND ON</button>
   </div>
 
-  <div class="minimap-panel" id="minimap-panel">
-    <div class="minimap-head">
-      <span class="label">TRACK MAP</span>
-      <span id="minimap-rank"><b>6</b><span>/6</span></span>
+  <details class="minimap-panel" id="minimap-panel" name="hud-tools">
+    <summary>赛况 <span id="minimap-gap">LEADER</span></summary>
+    <div class="hud-popover">
+      <div class="minimap-head">
+        <span class="label">TRACK MAP</span>
+        <span id="minimap-rank"><b>6</b><span>/6</span></span>
+      </div>
+      <div class="minimap-disc">
+        <canvas id="minimap" width="236" height="236"></canvas>
+      </div>
+      <ol id="board" class="board"></ol>
     </div>
-    <div class="minimap-disc">
-      <canvas id="minimap" width="236" height="236"></canvas>
-    </div>
-    <div class="minimap-foot">
-      <span id="minimap-gap">LEADER</span>
-      <span class="mm-live"><i></i>LIVE</span>
-    </div>
-    <ol id="board" class="board"></ol>
-  </div>
+  </details>
 
-  <div class="hint">
-    <b>W</b> 油门 <b>S</b> 刹车 <b>A</b>/<b>D</b> 转向 <b>SHIFT</b> 氮气
-    <span class="sep">·</span> <b>P</b> 暂停 <b>R</b> 重置到赛道中央 <b>T</b> 重开 <b>C</b> 切视角 <b>M</b> 静音
+  <details class="hint" name="hud-tools">
+    <summary><b>C</b> 切视角 <b>R</b> 回正 <span>键位</span></summary>
+    <div class="hud-popover">
+      <b>W / ↑</b>油门 <b>S / ↓</b>刹车 <b>A D / ← →</b>转向
+      <b>Shift / Space</b>氮气 <b>C</b>切换视角 <b>R</b>重置到赛道中央
+      <b>T</b>重新开始 <b>P / Esc</b>暂停 <b>M</b>静音
+    </div>
+  </details>
+  <div class="race-messages">
+    <div id="line-cue" class="line-cue hidden" role="status"></div>
+    <div id="toast" class="toast"></div>
   </div>
-  <div id="toast" class="toast"></div>
   <div id="countdown" class="countdown hidden">3</div>
 </div>
 
@@ -103,9 +113,9 @@
 
 <div id="title" class="overlay hidden">
   <div class="title-card">
-    <div class="eyebrow">6-BOAT GRID · 3-LAP CIRCUIT</div>
+    <div class="eyebrow">峡谷喷射艇联赛　 /　 6 BOATS　 3 LAPS</div>
     <h1>SANDSTONE<br/><span>RAPIDS</span></h1>
-    <p class="lede">四季彩峡 3D 动画风环道，<b>六船三圈</b>竞速 —— 穿越珊瑚峡、翡翠绿洲、水晶瀑布与黄金石拱门，冲刺<b>瀑布大跳板</b>抢空中加速环、涡轮带与护盾，挑战逐圈升级的动态急流障碍！</p>
+    <p class="lede">每圈依次穿过 <b>4 道检查门</b>。连续压中一组加速带，<b>补氮气、加 1,200 分</b>。</p>
     <div class="track-grid" id="track-grid"></div>
     <div class="controls-grid compact">
       <div><b>W / ↑</b><span>油门</span></div>
@@ -170,6 +180,7 @@
       <div><span class="k">LAPS</span><span id="res-laps" class="v">0 / 3</span></div>
       <div><span class="k">BEST LAP</span><span id="res-lapbest" class="v">—</span></div>
       <div><span class="k">CHECKPOINTS</span><span id="res-gates" class="v">0 / 12</span></div>
+      <div><span class="k">连线成功 · FLOW LINES</span><span id="res-lines" class="v">0</span></div>
       <div><span class="k">BEST SCORE</span><span id="res-best" class="v">0</span></div>
     </div>
     <div id="res-note" class="res-note"></div>

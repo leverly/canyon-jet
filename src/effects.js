@@ -39,7 +39,7 @@ export class Spray {
         void main() {
           vec2 d = gl_PointCoord - vec2(0.5);
           float r = length(d);
-          float a = smoothstep(0.5, 0.1, r) * vAlpha * 0.62;
+          float a = (1.0 - smoothstep(0.1, 0.5, r)) * vAlpha * 0.62;
           if (a < 0.01) discard;
           gl_FragColor = vec4(uColor, a);
         }
@@ -87,6 +87,7 @@ export class Spray {
 
   update(dt) {
     const { pos, vel, life, maxLife, floor } = this;
+    const drag = Math.exp(-1.81 * dt);
     for (let i = 0; i < this.count; i++) {
       if (life[i] <= 0) {
         this.geo.attributes.aLife.array[i] = 0;
@@ -94,8 +95,8 @@ export class Spray {
       }
       life[i] -= dt / maxLife[i];
       vel[i * 3 + 1] -= 9.2 * dt;
-      vel[i * 3] *= 0.985;
-      vel[i * 3 + 2] *= 0.985;
+      vel[i * 3] *= drag;
+      vel[i * 3 + 2] *= drag;
       pos[i * 3] += vel[i * 3] * dt;
       pos[i * 3 + 1] += vel[i * 3 + 1] * dt;
       pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
@@ -113,29 +114,29 @@ export class Spray {
 }
 
 // ---------------------------------------------------------------- wake ribbon
-// The ribbon reads as a wide flat sheet at this camera angle; the water shader's
-// stern foam plus the spray particles already carry the wake, so the ribbon is
-// opt-in for close-up shots (?wake=1).
+// A short history of actual stern positions keeps the outer crests curved
+// after steering. A break in the strip leaves open water under a jump.
 export class Wake {
   constructor(scene, maxPoints = 46) {
-    this.enabled = new URLSearchParams(location.search).get('wake') === '1';
+    this.enabled = new URLSearchParams(location.search).get('wake') !== '0';
     this.max = maxPoints;
     this.pts = [];
     this.geo = new THREE.BufferGeometry();
-    this.posArr = new Float32Array(maxPoints * 2 * 3);
-    this.alphaArr = new Float32Array(maxPoints * 2);
-    this.geo.setAttribute('position', new THREE.BufferAttribute(this.posArr, 3).setUsage(THREE.DynamicDrawUsage));
-    this.geo.setAttribute('aAlpha', new THREE.BufferAttribute(this.alphaArr, 1).setUsage(THREE.DynamicDrawUsage));
-    const idx = [];
-    for (let i = 0; i < maxPoints - 1; i++) {
-      const a = i * 2;
-      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-    this.geo.setIndex(idx);
+    const attribute = (name, size) => {
+      const attr = new THREE.BufferAttribute(new Float32Array(maxPoints * 2 * size), size);
+      this.geo.setAttribute(name, attr.setUsage(THREE.DynamicDrawUsage));
+      return attr;
+    };
+    this.pos = attribute('position', 3);
+    this.fade = attribute('aAlpha', 1);
+    this.uv = attribute('uv', 2);
+    this.indices = new THREE.BufferAttribute(new Uint16Array((maxPoints - 1) * 6), 1);
+    this.geo.setIndex(this.indices.setUsage(THREE.DynamicDrawUsage));
     const mat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { uColor: { value: new THREE.Color('#f6fbf8') } },
+      side: THREE.DoubleSide,
+      forceSinglePass: true,
       vertexShader: /* glsl */ `
         attribute float aAlpha;
         varying float vAlpha;
@@ -147,82 +148,82 @@ export class Wake {
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform vec3 uColor;
         varying float vAlpha;
         varying vec2 vUv;
         void main() {
-          float edge = smoothstep(0.0, 0.6, vUv.x) * smoothstep(1.0, 0.4, vUv.x);
-          float a = vAlpha * edge * 0.62;
-          if (a < 0.004) discard;
-          gl_FragColor = vec4(uColor, a);
+          float x = abs(vUv.x);
+          // Long strokes stay attached to the sampled path, not the latest
+          // steering angle. Leave two dark cuts between the wash and its lips.
+          float t = vUv.y + vUv.x * 1.7;
+          float roll = sin(t * 1.55) * sin(t * 0.74 + x * 9.0);
+          float comb = sin(t * 2.15 + x * 23.0 + roll * 2.0);
+          float crest = abs(x - 0.71 + 0.09 * roll);
+          float lip = 1.0 - smoothstep(0.04, 0.28, crest + 0.055 * comb);
+          float wash = 1.0 - smoothstep(0.07, 0.46, x + 0.085 * roll);
+          float foam = max(lip, wash * 0.76) * (0.77 + 0.15 * roll + 0.08 * comb);
+          gl_FragColor = vec4(0.92, 1.0, 0.97, vAlpha * foam);
         }
       `,
     });
-    // uv for the strip
-    const uv = new Float32Array(maxPoints * 2 * 2);
-    for (let i = 0; i < maxPoints; i++) {
-      const v = i / (maxPoints - 1);
-      uv[i * 4] = 0; uv[i * 4 + 1] = v;
-      uv[i * 4 + 2] = 1; uv[i * 4 + 3] = v;
-    }
-    this.geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     this.mesh = new THREE.Mesh(this.geo, mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 1;
     scene.add(this.mesh);
-    this.timer = 0;
+    this.reset();
   }
 
   reset() {
     this.pts.length = 0;
     this.geo.setDrawRange(0, 0);
+    this.detach();
   }
 
-  push(pos, right, intensity, dt) {
+  detach() {
+    this.newStrip = true;
+    this.timer = 0;
+  }
+
+  push(p, right, intensity, dt) {
     if (!this.enabled) return;
     this.timer += dt;
-    if (this.timer < 0.055 && this.pts.length > 0) return;
+    if (!this.newStrip && this.timer < 0.035) return;
     this.timer = 0;
-    const width = 0.62 + Math.min(14, this.pts.length) * 0.022;
-    const p = pos.clone();
-    this.pts.unshift({ p, right: right.clone(), width, life: 1 });
+    const prev = this.pts[0];
+    const distance = prev && !this.newStrip ? prev.distance + p.distanceTo(prev.p) : 0;
+    this.pts.unshift({ p, right, intensity, distance, life: 1, start: this.newStrip });
+    this.newStrip = false;
     if (this.pts.length > this.max) this.pts.pop();
-    this.rebuild(intensity);
-  }
-
-  rebuild(intensity) {
-    const n = this.pts.length;
-    if (n < 2) {
-      this.geo.setDrawRange(0, 0);
-      return;
-    }
-    for (let i = 0; i < n; i++) {
-      const it = this.pts[i];
-      const age = i / (n - 1);
-      const alpha = Math.pow(1 - age, 2.2) * 0.24 * intensity;
-      const r = it.right.clone().multiplyScalar(it.width * (1 + age * 1.0));
-      this.posArr[i * 6] = it.p.x - r.x;
-      this.posArr[i * 6 + 1] = it.p.y + 0.035;
-      this.posArr[i * 6 + 2] = it.p.z - r.z;
-      this.posArr[i * 6 + 3] = it.p.x + r.x;
-      this.posArr[i * 6 + 4] = it.p.y + 0.035;
-      this.posArr[i * 6 + 5] = it.p.z + r.z;
-      this.alphaArr[i * 2] = alpha;
-      this.alphaArr[i * 2 + 1] = alpha;
-    }
-    this.geo.setDrawRange(0, (n - 1) * 6);
-    this.geo.attributes.position.needsUpdate = true;
-    this.geo.attributes.aAlpha.needsUpdate = true;
   }
 
   update(dt) {
-    if (!this.enabled) return;
-    // age points so the ribbon fades even when stationary
-    for (const it of this.pts) it.life -= dt * 0.5;
-    this.rebuild(this.lastIntensity ?? 0.6);
-  }
-
-  setIntensity(v) {
-    this.lastIntensity = v;
+    if (!this.pts.length) return;
+    let count = 0;
+    for (let i = 0; i < this.pts.length; i++) {
+      const it = this.pts[i];
+      it.life -= dt / 1.55;
+      if (it.life <= 0) {
+        this.pts.length = i;
+        break;
+      }
+      // Match the widening shoulders at the transom, then let the wash
+      // diffuse. Fade in behind the live surface to hide the sample cadence.
+      const age = 1 - it.life;
+      const width = 1.15 + it.intensity * (1.32 + 5.5 * (1 - Math.exp(-3 * age)));
+      const opacity = THREE.MathUtils.smoothstep(age, 0, 0.13) * it.life * it.intensity * 0.50;
+      const a = 2 * i;
+      for (let j = 0; j < 2; j++) {
+        const side = 2 * j - 1;
+        this.pos.setXYZ(a + j, it.p.x + side * width * it.right.x, it.p.y + 0.065, it.p.z + side * width * it.right.z);
+        this.uv.setXY(a + j, side, it.distance);
+        this.fade.setX(a + j, opacity);
+      }
+      if (i && !this.pts[i - 1].start) {
+        this.indices.setXYZ(count, a - 2, a - 1, a);
+        this.indices.setXYZ(count + 3, a - 1, a + 1, a);
+        count += 6;
+      }
+    }
+    this.geo.setDrawRange(0, count);
+    this.pos.needsUpdate = this.uv.needsUpdate = this.fade.needsUpdate = this.indices.needsUpdate = true;
   }
 }

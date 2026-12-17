@@ -122,8 +122,8 @@ function buildWaterfalls(track, rng) {
     depthWrite: false,
     uniforms: {
       uTime: { value: 0 },
-      uTop: { value: C('#60e5f2') },
-      uMid: { value: C('#2cb5d6') },
+      uTop: { value: C(track.def.style === 'cel' ? '#60e5f2' : '#90bab7') },
+      uMid: { value: C(track.def.style === 'cel' ? '#2cb5d6' : '#476f77') },
       uFoam: { value: C('#f7fdff') },
     },
     vertexShader: /* glsl */ `
@@ -156,12 +156,14 @@ function buildWaterfalls(track, rng) {
         float foam = smoothstep(0.56, 0.72, streak1 * 0.65 + streak2 * 0.45);
         // frothy crest at top and splash mist at bottom
         float topFoam = smoothstep(0.84, 0.98, uv.y);
-        float botFoam = smoothstep(0.24, 0.0, uv.y);
-        float edgeFade = smoothstep(0.0, 0.14, uv.x) * smoothstep(1.0, 0.86, uv.x);
+        float botFoam = 1.0 - smoothstep(0.0, 0.24, uv.y);
+        float edgeFade = smoothstep(0.0, 0.14, uv.x) * (1.0 - smoothstep(0.86, 1.0, uv.x));
+        float ribbons = noise(vec2(uv.x * 18.0 + 1.6 * uv.y, uv.y * 1.3));
+        edgeFade *= smoothstep(0.24, 0.55, ribbons + botFoam * 0.46);
 
         vec3 col = mix(uMid, uTop, smoothstep(0.25, 0.85, uv.y));
         float fMask = clamp(foam * 0.85 + topFoam * 0.9 + botFoam * 0.95, 0.0, 1.0);
-        col = mix(col, uFoam, step(0.45, fMask) * 0.88 + fMask * 0.12);
+        col = mix(col, uFoam, smoothstep(0.26, 0.93, fMask) * 0.78 + fMask * 0.17);
 
         float alpha = edgeFade * (0.76 + fMask * 0.22);
         if (alpha < 0.05) discard;
@@ -189,8 +191,8 @@ function buildWaterfalls(track, rng) {
         vec2 d = vUv - 0.5;
         float r = length(d) * 2.0;
         float wave = sin(r * 16.0 - uTime * 5.2) * 0.5 + 0.5;
-        float ring = smoothstep(0.98, 0.35, r) * (0.45 + 0.55 * step(0.45, wave));
-        float core = smoothstep(0.48, 0.1, r);
+        float ring = (1.0 - smoothstep(0.35, 0.98, r)) * (0.45 + 0.55 * smoothstep(0.21, 0.79, wave));
+        float core = 1.0 - smoothstep(0.1, 0.48, r);
         float a = clamp(ring * 0.65 + core * 0.55, 0.0, 0.92);
         if (a < 0.04) discard;
         gl_FragColor = vec4(0.92, 0.99, 1.0, a);
@@ -215,7 +217,12 @@ function buildWaterfalls(track, rng) {
 
   for (const sp of spots) {
     const f = track.frameAt(sp.t);
+    const cel = track.def.style === 'cel';
     const bankOff = f.halfWidth + 1.4;
+    // Let the head of the fall disappear into its own rock shelf, rather
+    // than pouring out of empty sky above a low saddle.
+    const shelf = wallProfile(sp.t, sp.side, 5, 1, cel);
+    const drop = cel ? sp.h : Math.max(3, shelf.y - 0.6);
     const basePos = f.p.clone().addScaledVector(f.right, sp.side * bankOff);
 
     // Curved ribbon cascading from cliff ledge down into the river
@@ -223,12 +230,13 @@ function buildWaterfalls(track, rng) {
     const pos = [];
     const uv = [];
     const idx = [];
-    const hw = sp.w * 0.5;
+    const hw = sp.w * (cel ? 0.5 : 0.32);
     for (let i = 0; i <= segsY; i++) {
       const k = i / segsY; // 0 = bottom, 1 = top
-      const y = -0.3 + k * sp.h;
+      const y = -0.3 + k * drop;
       // bulges slightly outward toward the river as water arcs off the ledge
-      const outward = Math.sin(k * Math.PI * 0.85) * 1.4 - (1 - k) * 0.8 + k * 2.2;
+      const outward = cel ? Math.sin(k * Math.PI * 0.85) * 1.4 - (1 - k) * 0.8 + k * 2.2
+        : 1.45 - 0.65 * k - (shelf.off + 0.8) * Math.pow(k, 6);
       pos.push(-hw, y, outward, hw, y, outward);
       uv.push(0, k, 1, k);
       if (i > 0) {
@@ -251,7 +259,7 @@ function buildWaterfalls(track, rng) {
     group.add(mesh);
 
     // Foaming plunge pool splash ring at waterline
-    const splash = new THREE.Mesh(new THREE.PlaneGeometry(sp.w * 1.6, sp.w * 1.25), ringMat);
+    const splash = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2.8, hw * 2.25), ringMat);
     splash.rotation.x = -Math.PI / 2;
     splash.position.copy(basePos).addScaledVector(inward, 1.5);
     splash.position.y = f.p.y + 0.07;
@@ -259,6 +267,7 @@ function buildWaterfalls(track, rng) {
     group.add(splash);
   }
 
+  if (track.def.style !== 'cel') return { group, wfMat, ringMat };
   // Luminous 3D Rainbow Arch spanning the Crystal Waterfall Gorge over the second mega-ramp
   const rainbowT = megaTs[1] != null ? track.wrapT(megaTs[1] + 0.012) : 0.57;
   const rf = track.frameAt(rainbowT);
@@ -402,7 +411,8 @@ function buildCrystals(track, rng) {
   const group = new THREE.Group();
   group.name = 'Crystals';
   const geos = [];
-  const palette = ['#48e5ff', '#7bf1a8', '#c77dff', '#56cfe1', '#ff79c6'];
+  const palette = track.def.style === 'cel' ? ['#48e5ff', '#7bf1a8', '#c77dff', '#56cfe1', '#ff79c6']
+    : ['#a8bbb9', '#7a9b8a', '#c19b87', '#669295', '#bb8a80'];
 
   // Concentrated in Crystal Waterfall Gorge (0.48 - 0.76) plus a few accents near mega-ramps
   for (let i = 0; i < 26; i++) {
@@ -418,7 +428,7 @@ function buildCrystals(track, rng) {
     // 3-4 faceted crystal spikes per cluster
     const spikes = 3 + (i % 2);
     for (let s = 0; s < spikes; s++) {
-      const h = 1.6 + rng() * 2.6;
+      const h = (1.6 + rng() * 2.6) * (track.def.style === 'cel' ? 1 : 0.55);
       const r = 0.26 + rng() * 0.34;
       const g = new THREE.ConeGeometry(r, h, 5);
       g.translate(0, h * 0.5, 0);
@@ -439,7 +449,7 @@ function buildCrystals(track, rng) {
     flatShading: true,
     ramp: RAMP_PAINT,
     emissive: C('#38b6ff'),
-    emissiveIntensity: 0.28,
+    emissiveIntensity: track.def.style === 'cel' ? 0.28 : 0.0,
   });
   if (geos.length) {
     const mesh = new THREE.Mesh(mergeGeometries(geos, false), mat);
@@ -457,7 +467,7 @@ function buildStylizedTrees(track, rng) {
   const foliageGeos = [];
 
   // Build one pine prototype and one puff/blossom tree prototype
-  const avgHalf = track.widths.reduce((a, b) => a + b, 0) / track.widths.length;
+  const avgHalf = track.widths.reduce((a, b) => a + b, 0) / (2 * track.widths.length);
 
   for (let i = 0; i < 88; i++) {
     const t = 0.02 + rng() * 0.96;
@@ -468,11 +478,11 @@ function buildStylizedTrees(track, rng) {
 
     // Place on upper cliff ledges (row 3 or row 5) and oasis banks
     const rowIdx = rng() < 0.55 ? 3 : 5;
-    const wp = wallProfile(t, side, rowIdx, narrowK);
+    const wp = wallProfile(t, side, rowIdx, narrowK, track.def.style === 'cel');
     const off = f.halfWidth + wp.off + 0.6 + rng() * 1.4;
     const y = f.p.y + wp.y - 0.4;
     const pos = f.p.clone().addScaledVector(f.right, side * off).setY(y);
-    const sc = 0.85 + rng() * 0.85;
+    const sc = (0.85 + rng() * 0.85) * (track.def.style === 'cel' ? 1 : 0.62);
 
     // Trunk
     const tr = new THREE.CylinderGeometry(0.18 * sc, 0.30 * sc, 2.4 * sc, 6);
@@ -498,7 +508,7 @@ function buildStylizedTrees(track, rng) {
       }
     } else {
       // Multi-tiered Pixar stylized pine / cypress
-      const col = b.crystal > 0.45 ? '#35a79c' : (rng() < 0.5 ? '#48b85c' : '#70cc52');
+      const col = b.crystal > 0.45 ? '#466149' : (rng() < 0.5 ? '#64722e' : '#81983e');
       for (let tier = 0; tier < 3; tier++) {
         const rad = (1.55 - tier * 0.35) * sc;
         const h = (2.1 - tier * 0.2) * sc;
@@ -769,7 +779,7 @@ export function createEnvProps(scene, track) {
       }
     },
     setNight(on) {
-      if (crystals.mat) crystals.mat.emissiveIntensity = on ? 1.15 : 0.28;
+      if (crystals.mat) crystals.mat.emissiveIntensity = on ? 0.46 : track.def.style === 'cel' ? 0.28 : 0;
     },
   };
 }
