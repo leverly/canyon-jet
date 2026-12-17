@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Spray } from './effects.js';
 import { RACE_LAPS } from './track.js';
 import { toonMaterial, RAMP_PAINT } from './toon.js';
+import { RacingMesh } from './raceModel.js';
 
 export const FIELD_SIZE = 6; // player + five rivals
 
@@ -42,181 +43,54 @@ const angleDelta = (a, b) => {
 const clamp = THREE.MathUtils.clamp;
 
 // ---------------------------------------------------------------- geometry
-// A rival is one merged vertex-coloured mesh (~600 tris): lofted planing hull,
-// cream deck, dark cockpit, driver + team helmet, engine hatch and bow number
-// plate. One draw call per boat keeps a six-boat field affordable.
-class Builder {
-  constructor() {
-    this.p = [];
-    this.c = [];
-  }
-
-  vert(v, col) {
-    this.p.push(v.x, v.y, v.z);
-    this.c.push(col.r, col.g, col.b);
-  }
-
-  tri(a, b, c, col) {
-    this.vert(a, col); this.vert(b, col); this.vert(c, col);
-  }
-
-  quad(a, b, c, d, col) {
-    this.tri(a, b, c, col);
-    this.tri(a, c, d, col);
-  }
-
-  box(cx, cy, cz, w, h, d, col) {
-    const x0 = cx - w / 2, x1 = cx + w / 2;
-    const y0 = cy - h / 2, y1 = cy + h / 2;
-    const z0 = cz - d / 2, z1 = cz + d / 2;
-    const p = (x, y, z) => ({ x, y, z });
-    this.quad(p(x0, y1, z0), p(x1, y1, z0), p(x1, y1, z1), p(x0, y1, z1), col);
-    this.quad(p(x0, y0, z1), p(x1, y0, z1), p(x1, y0, z0), p(x0, y0, z0), col);
-    this.quad(p(x0, y0, z0), p(x1, y0, z0), p(x1, y1, z0), p(x0, y1, z0), col);
-    this.quad(p(x1, y0, z1), p(x0, y0, z1), p(x0, y1, z1), p(x1, y1, z1), col);
-    this.quad(p(x0, y0, z1), p(x0, y0, z0), p(x0, y1, z0), p(x0, y1, z1), col);
-    this.quad(p(x1, y0, z0), p(x1, y0, z1), p(x1, y1, z1), p(x1, y1, z0), col);
-  }
-
-  sphere(cx, cy, cz, r, col, seg = 9, rings = 6) {
-    for (let j = 0; j < rings; j++) {
-      const a0 = -Math.PI / 2 + (j / rings) * Math.PI;
-      const a1 = -Math.PI / 2 + ((j + 1) / rings) * Math.PI;
-      const y0 = Math.sin(a0) * r, rr0 = Math.cos(a0) * r;
-      const y1 = Math.sin(a1) * r, rr1 = Math.cos(a1) * r;
-      for (let i = 0; i < seg; i++) {
-        const t0 = (i / seg) * Math.PI * 2, t1 = ((i + 1) / seg) * Math.PI * 2;
-        const p = (y, rr, th) => ({ x: cx + Math.cos(th) * rr, y: cy + y, z: cz + Math.sin(th) * rr });
-        this.quad(p(y0, rr0, t0), p(y0, rr0, t1), p(y1, rr1, t1), p(y1, rr1, t0), col);
-      }
-    }
-  }
-
-  geometry() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
-    g.computeVertexNormals();
-    return g;
-  }
-}
-
+// The whole rival, including both riders and the twin jets, stays one draw.
 function buildRivalGeometry(team) {
-  const B = new Builder();
-  const teamC = new THREE.Color(team.color);
-  const accent = new THREE.Color(team.accent);
-  const cream = new THREE.Color('#f2ecdc');
-  const dark = new THREE.Color('#171d24');
-  const carbon = new THREE.Color('#2b333c');
-  const seatC = new THREE.Color('#3a2a22');
-  const suit = new THREE.Color('#1b2a3a');
-  const glass = new THREE.Color('#1d3542');
-  const cyan = new THREE.Color('#7fe3ff');
-
-  const N = 16;
-  const Z0 = -2.78, Z1 = 2.92;
-  const st = [];
-  for (let i = 0; i <= N; i++) {
-    const u = i / N;
-    const z = Z0 + (Z1 - Z0) * u;
-    // beam: full at the transom, a small tumblehome waist, then a long
-    // sharp bow — the profile that reads as a sport boat, not a pontoon
-    let w;
-    if (u < 0.5) {
-      w = 0.86 + 0.09 * Math.sin(Math.PI * u * 1.8);
+  const b = new RacingMesh();
+  const paint = team.color, accent = team.accent;
+  const cream = '#fff8e6', dark = '#132138', glass = '#326482';
+  const point = (x, y, z) => new THREE.Vector3(x, y, z);
+  // z, beam radius, sheer and keel heights. A continuous deck closes the
+  // cockpit so even a low side view never sees through to the water.
+  const sections = [[-2.76, .78, .63, -.10], [-2.35, .91, .68, -.18],
+    [-1.4, .99, .70, -.22], [-.42, 1.02, .72, -.25], [.65, 1, .73, -.16],
+    [1.42, .87, .75, -.04], [2, .65, .77, .10], [2.58, .33, .77, .28], [2.92, .025, .75, .42]];
+  for (const side of [-1, 1]) {
+    let prev;
+    for (const [z, w, y, keel] of sections) {
+      const p = (u, h) => point(side * w * u, h, z);
+      const row = [p(0, keel), p(.8, .26), p(.92, y - .21), p(.99, y - .105),
+        p(1, y - .05), p(.93, y + .05), p(.79, y + .05), p(.73, y), p(.16, y + .02), p(0, y + .02)];
+      const colors = [accent, paint, cream, dark, paint, cream, accent, z <= .65 ? dark : paint, z <= .65 ? dark : cream];
+      if (prev) colors.forEach((c, i) => b.quad(prev[i], prev[i + 1], row[i + 1], row[i], c));
+      if (!prev || z === 2.92) for (let i = 1; i < row.length - 1; i++) b.tri(row[0], row[i], row[i + 1], dark);
+      prev = row;
+    }
+    const x = side * .315;
+    b.box(x, .92, -.75, .46, .37, .12, dark, -.15);
+    b.box(x, .98, -.817, .28, .083, .024, paint);
+    b.oval(x, 1.015, -.48, .235, .29, .175, '#ffad22', 8, 5);
+    b.oval(x, 1.46, -.416, .265, .27, .27, side > 0 ? paint : cream, 10, 6);
+    b.oval(x, 1.437, -.4, .28, .106, .3, dark, 10, 4);
+    b.box(x, 1.434, -.694, .122, .07, .029, side > 0 ? cream : paint);
+    b.oval(x, 1.436, -.168, .222, .089, .08, glass, 8, 4);
+    if (side > 0) {
+      b.tri(point(x, 1.67, -.36), point(x, 1.84, -.63), point(x, 1.59, -.65), cream);
     } else {
-      w = 0.9 * Math.pow(Math.max(0, 1 - (u - 0.5) / 0.5), 1.35);
+      for (const s of [-1, 1]) b.tube(point(x + s * .135, 1.632, -.43),
+        point(x + s * .215, 1.818, -.50), .096, paint, .012, 5);
     }
-    w = Math.max(0.035, w);
-    // keel: deep V amidships, lifting towards the bow
-    const d = Math.max(0.05, 0.6 * (1 - 0.9 * Math.pow(u, 1.5)));
-    // sheer: low at the transom, rising into a tall bow
-    const sh = 0.38 + 0.62 * Math.pow(u, 1.55);
-    st.push({ z, w, d, sh });
+    b.jet(side * .36, .32, -2.74, .196, cream);
+    b.box(side * .406, .561, -2.77, .41, .068, .037, '#ff4231');
+    b.box(side * .47, .856, -2.114, .316, .035, .46, accent);
+    for (let i = 0; i < 3; i++) b.box(side * .47, .888, -2.28 + i * .155, .326, .03, .06, dark);
   }
-  const section = (s, sign) => [
-    { x: 0, y: -s.d, z: s.z },
-    { x: sign * s.w * 0.5, y: -s.d * 0.8, z: s.z },
-    { x: sign * s.w * 0.88, y: -s.d * 0.25, z: s.z },
-    { x: sign * s.w, y: s.sh * 0.5, z: s.z },
-    { x: sign * s.w * 0.97, y: s.sh, z: s.z },
-  ];
-
-  for (let i = 0; i < N; i++) {
-    const a = st[i], b = st[i + 1];
-    for (const sign of [1, -1]) {
-      const A = section(a, sign), C = section(b, sign);
-      for (let k = 0; k < 4; k++) {
-        const col = k === 3 ? accent : teamC; // coloured sheer strake
-        B.quad(A[k], A[k + 1], C[k + 1], C[k], col);
-      }
-    }
-  }
-
-  // deck: cream sole (matches the player's boat), cockpit cut out of the middle
-  for (let i = 0; i < N; i++) {
-    const u = (i + 0.5) / N;
-    if (u > 0.26 && u < 0.62) continue; // cockpit opening
-    const a = st[i], b = st[i + 1];
-    const pa = section(a, 1)[4], qa = section(a, -1)[4];
-    const pb = section(b, 1)[4], qb = section(b, -1)[4];
-    const ca = { x: 0, y: a.sh + 0.045, z: a.z };
-    const cb = { x: 0, y: b.sh + 0.045, z: b.z };
-    B.quad(qa, ca, cb, qb, cream);
-    B.quad(ca, pa, pb, cb, cream);
-  }
-  // team-coloured gunwale cap: the stripe you read at chase distance
-  for (const sign of [1, -1]) {
-    for (let i = 0; i < N; i++) {
-      const a = st[i], b = st[i + 1];
-      const wa = a.w * 0.94, wb = b.w * 0.94;
-      B.quad(
-        { x: sign * wa, y: a.sh + 0.055, z: a.z },
-        { x: sign * wa * 0.72, y: a.sh + 0.058, z: a.z },
-        { x: sign * wb * 0.72, y: b.sh + 0.058, z: b.z },
-        { x: sign * wb, y: b.sh + 0.055, z: b.z }, accent
-      );
-    }
-  }
-  // cockpit: dark recessed tub with a team-coloured rim, matching the player boat
-  B.box(0, 0.36, -0.5, 1.55, 0.12, 2.05, dark);
-  B.box(0.80, 0.47, -0.5, 0.1, 0.12, 2.05, teamC);
-  B.box(-0.80, 0.47, -0.5, 0.1, 0.12, 2.05, teamC);
-  B.box(0, 0.47, 0.52, 1.7, 0.12, 0.1, accent);
-  B.box(0, 0.47, -1.52, 1.7, 0.12, 0.1, accent);
-
-  // transom
-  const A0 = section(st[0], 1), Q0 = section(st[0], -1);
-  for (let k = 0; k < 4; k++) B.quad(Q0[k], Q0[k + 1], A0[k + 1], A0[k], teamC);
-
-  // cockpit sole, seat and dash sit inside the cut-out
-  B.box(0, 0.32, -0.5, 1.15, 0.06, 1.7, dark);
-  B.box(0, 0.46, -1.0, 0.78, 0.17, 0.52, seatC);
-  B.box(0, 0.64, -1.24, 0.78, 0.36, 0.12, seatC);
-
-  B.box(0, 0.53, 0.3, 0.9, 0.22, 0.34, carbon);
-  B.quad({ x: -0.24, y: 0.53, z: 0.135 }, { x: 0.24, y: 0.53, z: 0.135 },
-    { x: 0.24, y: 0.65, z: 0.135 }, { x: -0.24, y: 0.65, z: 0.135 }, cyan);
-  B.quad({ x: -0.48, y: 0.58, z: 0.55 }, { x: 0.48, y: 0.58, z: 0.55 },
-    { x: 0.4, y: 0.86, z: 0.45 }, { x: -0.4, y: 0.86, z: 0.45 }, glass);
-
-  // driver: suit, shoulders, helmet with visor
-  B.box(0, 0.76, -1.02, 0.4, 0.46, 0.3, suit);
-  B.box(0, 0.95, -1.02, 0.46, 0.14, 0.32, suit);
-  B.sphere(0, 1.08, -1.02, 0.15, teamC);
-  B.quad({ x: -0.11, y: 1.01, z: -0.873 }, { x: 0.11, y: 1.01, z: -0.873 },
-    { x: 0.11, y: 1.13, z: -0.873 }, { x: -0.11, y: 1.13, z: -0.873 }, dark);
-
-  // engine hatch, also cream, with a team stripe
-  B.box(0, 0.5, -2.12, 1.56, 0.16, 0.9, cream);
-  B.box(0, 0.585, -2.12, 0.34, 0.02, 0.82, accent);
-  B.box(0, 0.72, 1.62, 0.42, 0.02, 0.34, cream);
-  B.box(0, 0.733, 1.62, 0.24, 0.02, 0.2, accent);
-
-  // jet nozzle
-  B.box(0, -0.02, -2.84, 0.34, 0.22, 0.16, carbon);
-
-  return B.geometry();
+  b.box(0, .716, -2.07, 1.49, .25, 1.22, paint);
+  b.box(0, .845, -2.07, .334, .019, 1.22, cream);
+  b.box(0, .861, -2.07, .065, .019, 1.22, paint);
+  b.box(0, .824, .23, 1.14, .19, .32, dark);
+  b.quad(point(-.64, .82, .52), point(.64, .82, .52), point(.6, 1.18, .34), point(-.6, 1.18, .34), glass);
+  b.box(0, 1.18, .34, 1.24, .043, .043, cream);
+  return b.geometry();
 }
 
 function markerTexture(color) {
@@ -248,7 +122,8 @@ function markerTexture(color) {
 
 // ---------------------------------------------------------------- rivals
 export class Rivals {
-  constructor({ scene, track, colliders }) {
+  constructor({ scene, track, colliders, pads = [] }) {
+    this.pads = pads;
     this.scene = scene;
     this.track = track;
     this.colliders = colliders;
@@ -276,7 +151,7 @@ export class Rivals {
     // same cel shading as the player's boat so the field reads as one style
     this.material = toonMaterial({
       vertexColors: true,
-      flatShading: true,
+      gain: .54,
       ramp: RAMP_PAINT,
       side: THREE.DoubleSide,
     });
@@ -310,7 +185,7 @@ export class Rivals {
     const v = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       // lateral grip budget: tighter corners force a lower speed
-      v[i] = clamp(Math.sqrt(15.5 / Math.max(curv[i], 2.5e-3)), 9.0, 23.8);
+      v[i] = clamp(Math.sqrt(18 / Math.max(curv[i], 2.5e-3)), 9.0, 28.6);
     }
     // brake early enough for the corner ahead
     for (let pass = 0; pass < 2; pass++) {
@@ -364,7 +239,7 @@ export class Rivals {
     });
     const marker = new THREE.Sprite(markerMat);
     marker.scale.set(0.8, 0.8, 1);
-    marker.position.y = 1.9;
+    marker.position.y = 2.39;
     root.add(marker);
 
     root.scale.setScalar(0.95);
@@ -389,7 +264,7 @@ export class Rivals {
       lap: 1,
       line: 0,
       phase: index * 1.7,
-      skill: 0.94 - index * 0.012,
+      skill: 0.97 - index * 0.024,
       bank: 0,
       pitch: 0,
       bob: Math.random() * 6.28,
@@ -416,7 +291,11 @@ export class Rivals {
       r.lap = 1;
       r.line = slot.lateral / Math.max(1, f.halfWidth) * 0.5;
       r.lineNow = r.line;
-      r.skill = 0.94 - i * 0.012;
+      r.nextPad = 0;
+      r.turbo = 0;
+      r.deck = null;
+      r.deckPitch = 0;
+      r.flight = null;
       r.bank = 0;
       r.pitch = 0;
       r.finished = false;
@@ -480,6 +359,18 @@ export class Rivals {
       r.hint = proj.index;
       const hw = proj.halfWidth;
 
+      // Own cursor per racer: a rival cannot consume the player's pad. Anyone
+      // can hit it, but the front pair deliberately commits before the turn.
+      r.turbo = Math.max(0, r.turbo - dt);
+      const pad = this.pads[r.nextPad];
+      const aheadM = pad ? (pad.t - track.finishT + r.lap - 1 - r.progress) * track.length : Infinity;
+      if (pad && !r.finished && aheadM <= pad.reach) {
+        if (aheadM < -pad.reach) r.nextPad++;
+        else if (!r.flight && Math.abs(proj.lateral - pad.lateral) < pad.tolerance) {
+          r.nextPad++;
+          r.turbo = 1.8;
+        }
+      }
       let vTarget;
       if (r.finished) {
         vTarget = 8.5;
@@ -491,11 +382,15 @@ export class Rivals {
         let rubber = 1;
         if (gap > 0.025) rubber = 1 + Math.min(0.14, (gap - 0.025) * 1.1);
         else if (gap < -0.03) rubber = 1 - Math.min(0.12, (-gap - 0.03) * 0.8);
-        vTarget = this.speedProfile[idx] * r.skill * rubber;
+        const straight = THREE.MathUtils.smoothstep(this.speedProfile[idx], 20, 28);
+        vTarget = this.speedProfile[idx] * r.skill * rubber + (r.turbo ? straight * 6.5 : 0);
       }
 
       // preferred line: gentle weave plus obstacle avoidance
       let line = clamp(r.line + Math.sin(r.phase + r.progress * 22) * 0.07, -0.55, 0.55);
+      if (r.index < 2 && aheadM > 0 && aheadM < 48 && !r.finished) {
+        line = THREE.MathUtils.lerp(line, pad.lateral / hw, 1 - THREE.MathUtils.smoothstep(aheadM, 24, 48));
+      }
       const fwd = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
       const ahead = r.pos.clone().addScaledVector(fwd, Math.max(6, r.speed * 0.75));
 
@@ -536,11 +431,11 @@ export class Rivals {
       const turn = clamp(dAng * 3.4, -1.5, 1.5);
       r.heading += turn * dt;
 
-      const accel = 12.5;
+      const accel = r.turbo > 0 ? 21 : 12.5;
       const brake = 16;
       if (r.speed < vTarget) r.speed = Math.min(vTarget, r.speed + accel * dt);
       else r.speed = Math.max(vTarget, r.speed - brake * dt);
-      r.speed = clamp(r.speed, 0, 27.5);
+      r.speed = clamp(r.speed, 0, 36);
 
       const nf = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
       r.pos.addScaledVector(nf, r.speed * dt);
@@ -554,29 +449,22 @@ export class Rivals {
 
       const p2 = track.project(r.pos, r.hint, 12);
       r.hint = p2.index;
-      r.pos.y = p2.height;
-      // rivals ride the jump decks too, easing over them instead of launching
-      // so the pack still reads as one race
-      const deck = track.rampSurface(r.pos);
-      if (deck) {
-        r.pos.y = Math.max(r.pos.y, deck.y);
-        r.deckPitch = -deck.slope;
-      } else {
-        r.deckPitch = (r.deckPitch || 0) * Math.max(0, 1 - dt * 6);
-      }
       const maxLat = p2.halfWidth - 1.3;
       if (Math.abs(p2.lateral) > maxLat) {
         const sign = Math.sign(p2.lateral);
         r.pos.copy(p2.point).addScaledVector(p2.right, sign * maxLat);
-        r.speed *= 0.985;
+        r.speed *= Math.exp(-1.81 * dt);
       }
 
+      this.rideSurface(r, p2.height, dt);
       const dT = track.deltaT(r.lastT, p2.t);
       r.progress += dT;
       r.lastT = p2.t;
       r.tNow = p2.t;
       r.lineNow = clamp(p2.lateral / Math.max(1, p2.halfWidth), -1, 1);
-      r.lap = Math.min(RACE_LAPS, 1 + Math.floor(r.progress));
+      const lap = Math.min(RACE_LAPS, 1 + Math.floor(r.progress));
+      if (lap > r.lap) r.nextPad = 0;
+      r.lap = lap;
 
       if (!r.finished && r.progress >= RACE_LAPS) {
         r.finished = true;
@@ -637,6 +525,30 @@ export class Rivals {
 
     this.updateSpray(dt);
     this.spray.points.visible = this.group.visible;
+  }
+
+  // Carry the launch height across the lip rather than snapping a rival
+  // down to the river. Match the player's 21 m/s² arcade gravity.
+  rideSurface(r, waterY, dt) {
+    const deck = r.flight ? null : this.track.rampSurface(r.pos);
+    if (r.deck && !deck && r.speed > 7) {
+      const mega = r.deck.mega && r.deck.k > 0.85;
+      const vy = Math.max(2.4, r.deck.grade * r.speed);
+      r.flight = { y: r.deck.y, vy: mega ? Math.max(11.2, vy * r.deck.boostKick) : vy, time: 0 };
+    }
+    r.deck = deck;
+    if (r.flight) {
+      const f = r.flight;
+      f.time += dt;
+      r.pos.y = f.y + f.time * (f.vy - 10.5 * f.time);
+      r.deckPitch += (Math.atan2(21 * f.time - f.vy, r.speed) - r.deckPitch) * Math.min(1, dt * 4);
+      if (r.pos.y > waterY) return;
+      r.flight = null;
+      r.pos.y = waterY;
+      this.spray.burst(r.pos, 20, 5);
+    }
+    r.pos.y = deck ? Math.max(waterY, deck.y) : waterY;
+    r.deckPitch = deck ? -deck.slope : r.deckPitch * Math.exp(-dt * 7);
   }
 
   // Half-length and half-beam of a boat's footprint, used for the pairwise
@@ -790,8 +702,8 @@ export class Rivals {
   }
 
   emitRivalSpray(r, dt, dist, visible = true) {
-    if (!visible || dist > 55 || r.speed < 6) return;
-    if (Math.random() > Math.min(0.85, r.speed * 0.03)) return;
+    if (!visible || r.flight || r.deck || dist > 55 || r.speed < 6) return;
+    if (Math.random() > dt * Math.min(116, r.speed * 3.6)) return;
     const fwd = new THREE.Vector3(Math.sin(r.heading), 0, Math.cos(r.heading));
     const right = new THREE.Vector3(fwd.z, 0, -fwd.x);
     const p = r.pos.clone().addScaledVector(fwd, -2.0);
@@ -800,7 +712,7 @@ export class Rivals {
     p.y += 0.15;
     this.spray.emit(p, {
       x: -fwd.x * (2 + Math.random() * 3) + right.x * side,
-      y: 1.0 + Math.random() * 1.6,
+      y: 1.0 + Math.random() * 1.6 + (r.turbo > 0 ? 1.6 : 0),
       z: -fwd.z * (2 + Math.random() * 3) + right.z * side,
     }, 0.4 + Math.random() * 0.3, 0.45 + Math.random() * 0.4);
   }

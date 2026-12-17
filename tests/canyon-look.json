@@ -1,0 +1,104 @@
+{
+  "_comment": "1150 x 648 original. Orange hull and transom x=345..644; lower edge near y=474. Exclude foam and shadow.",
+  "regions": [
+    {
+      "name": "sky",
+      "box": [
+        0.3,
+        0.0,
+        0.7,
+        0.31
+      ]
+    },
+    {
+      "name": "left cliff",
+      "box": [
+        0.0,
+        0.12,
+        0.24,
+        0.74
+      ]
+    },
+    {
+      "name": "right cliff",
+      "box": [
+        0.76,
+        0.15,
+        1.0,
+        0.74
+      ]
+    },
+    {
+      "name": "water",
+      "box": [
+        0.3,
+        0.73,
+        0.78,
+        1.0
+      ]
+    },
+    {
+      "name": "subject",
+      "box": [
+        0.33,
+        0.42,
+        0.57,
+        0.81
+      ]
+    }
+  ],
+  "masks": {
+    "sky": {
+      "rule": "sky",
+      "band": [
+        0.0,
+        0.45
+      ]
+    },
+    "water": {
+      "rule": "water",
+      "band": [
+        0.45,
+        1.0
+      ]
+    }
+  },
+  "boat": {
+    "ref": [
+      0.3,
+      0.434,
+      0.56,
+      0.731
+    ],
+    "shot": "shot-bbox.json"
+  },
+  "hud": [
+    {
+      "name": "left stack",
+      "box": [
+        0.0,
+        0.0,
+        0.165,
+        0.4
+      ]
+    },
+    {
+      "name": "speed panel",
+      "box": [
+        0.81,
+        0.0,
+        1.0,
+        0.25
+      ]
+    }
+  ],
+  "weights": {
+    "palette": 0.32,
+    "regions": 0.28,
+    "composition": 0.28,
+    "hud": 0.12
+  },
+  "palette_bins": 6,
+  "lab_scale": 50,
+  "tolerance": 0.18
+}

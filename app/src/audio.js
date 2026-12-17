@@ -322,16 +322,19 @@ export class AudioBus {
     osc.stop(time + 0.2);
   }
 
-  update({ speedNorm = 0, throttle = 0, boost = false, active = true } = {}) {
+  update({ speedNorm = 0, throttle = 0, boost = false, active = true, wet = true, carve = 0 } = {}) {
     if (!this.ready) return;
     const t = this.ctx.currentTime;
     const target = active ? 0.5 + throttle * 0.5 : 0;
     this.engGain.gain.setTargetAtTime(target * 0.075, t, 0.1);
     this.engFilter.frequency.setTargetAtTime(340 + speedNorm * 820 + (boost ? 260 : 0), t, 0.12);
-    const f = 44 + speedNorm * 96 + (boost ? 26 : 0);
+    // The impeller spins up unloaded; the rush of water drops out until touchdown.
+    const f = 44 + speedNorm * 96 + (boost ? 26 : 0) + (wet ? 0 : throttle * 24);
     this.osc1.frequency.setTargetAtTime(f, t, 0.12);
     this.osc2.frequency.setTargetAtTime(f * 1.5 + 6, t, 0.12);
-    this.waterGain.gain.setTargetAtTime(active ? 0.018 + speedNorm * 0.10 : 0.012, t, 0.15);
+    const wash = active && wet ? 0.018 + speedNorm * (0.10 + 0.045 * carve) : 0.012;
+    this.waterGain.gain.setTargetAtTime(wash, t, 0.075);
+    this.waterFilter.frequency.setTargetAtTime(640 + speedNorm * (260 + carve * 650), t, 0.10);
     this.boostGain.gain.setTargetAtTime(boost ? 0.085 : 0, t, 0.08);
     this.targetIntensity = active ? Math.min(1, 0.28 + speedNorm * 0.6 + (boost ? 0.18 : 0)) : 0.12;
   }

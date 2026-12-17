@@ -9,17 +9,17 @@ export const PAINT_WATER = new URLSearchParams(location.search).get('paint') ===
 export const PRESETS = {
   day: {
     sky: {
-      zenith: '#2a6bcc', horizon: '#8ecdf0', cloud: '#ffffff',
-      sunColor: '#ffe9c6', sunDir: [0.55, 0.72, -0.42], cloudiness: 0.55,
+      zenith: '#144ca0', horizon: '#689ff2', cloud: '#fff0d8',
+      sunColor: '#ffe9c6', sunDir: [0.55, 0.72, -0.42], cloudiness: 0.92,
       night: 0, sunPower: 2.4, glow: 0.14, stars: 0,
     },
     light: {
       sunColor: '#ffe9c6', sunIntensity: 2.75,
       hemiSky: '#d8f0fb', hemiGround: '#a97a58', hemi: 1.95, fill: 0.72, bounce: 0.46,
-      fog: '#bfe3f2', near: 170, far: 640, exposure: 1.16,
+      fog: '#96b7d8', near: 16, far: 165, exposure: 1.16,
     },
-    water: { shallow: '#93dccb', mid: '#41a3a6', deep: '#266b90', foam: '#f6f7f2', reflect: '#e3f3f2', rain: 0 },
-    post: { bloom: 0.08, vignette: 0.5, grain: 0.012 },
+    water: { shallow: '#79c7ad', mid: '#388b87', deep: '#24597d', foam: '#f6f7f2', reflect: '#e3f3f2', rain: 0 },
+    post: { bloom: 0.045, vignette: 0.34, grain: 0.003 },
     grip: 1.0,
   },
   night: {
@@ -138,7 +138,7 @@ export class WeatherFX {
     this.rain = new Rain(scene);
     this.flash = 0;
     this.nextLightning = 6 + Math.random() * 8;
-    this.flashEl = document.getElementById('flash');
+    this.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.hemi = lighting.hemi;
     this.sun = lighting.sun;
     this.fill = lighting.fill;
@@ -164,12 +164,19 @@ export class WeatherFX {
       if (su.uStars) su.uStars.value = p.sky.stars;
     }
 
+    // Keep the sky, specular lobe and travelling shadow rig in the same
+    // world-space frame, including the cel palette's subsequent sky override.
+    this.sun.userData.sunDir = su?.uSunDir.value ?? new THREE.Vector3(...p.sky.sunDir).normalize();
+    this.sun.position.copy(this.sun.target.position).addScaledVector(this.sun.userData.sunDir, 170);
     this.sun.color.set(p.light.sunColor);
     this.sun.intensity = p.light.sunIntensity;
     this.hemi.color.set(p.light.hemiSky);
     this.hemi.groundColor.set(p.light.hemiGround);
     this.hemi.intensity = p.light.hemi;
     this.fill.intensity = p.light.fill;
+    // Oppose the key across the gorge, keeping backlit sandstone readable.
+    const dir = this.sun.userData.sunDir;
+    this.fill.position.set(-dir.x, 0.44, -dir.z);
     if (this.bounce && p.light.bounce != null) this.bounce.intensity = p.light.bounce;
     this.scene.fog.color.set(p.light.fog);
     this.scene.fog.near = p.light.near;
@@ -182,6 +189,8 @@ export class WeatherFX {
     wu.uMid.value.set(p.water.mid);
     wu.uDeep.value.set(p.water.deep);
     wu.uFoam.value.set(p.water.foam);
+    wu.uSunDir.value = this.sun.userData.sunDir;
+    wu.uSunLight.value.copy(this.sun.color).multiplyScalar(p.light.sunIntensity / PRESETS.day.light.sunIntensity);
     if (wu.uReflectTint) wu.uReflectTint.value.set(p.water.reflect);
     if (wu.uRain) wu.uRain.value = p.water.rain;
     wu.uFogColor.value.set(p.light.fog);
@@ -236,18 +245,17 @@ export class WeatherFX {
       this.nextLightning -= dt;
       if (this.nextLightning <= 0) {
         this.nextLightning = 7 + Math.random() * 10;
-        this.flash = 1;
+        if (!this.reduceMotion) this.flash = 1;
         if (this.audio) this.audio.thunder();
       }
     }
     if (this.flash > 0) {
-      this.flash = Math.max(0, this.flash - dt * 3.2);
-      if (this.flashEl) this.flashEl.style.opacity = String(this.flash * 0.42);
-      if (this.flash > 0.02) {
-        this.sun.intensity += this.flash * 1.8;
-      }
-    } else if (this.flashEl && this.flashEl.style.opacity !== '0') {
-      this.flashEl.style.opacity = '0';
+      // A distant storm lifts the ambient scene gently; never flash the screen.
+      this.flash = Math.max(0, this.flash - dt * 1.25);
+      const pulse = Math.sin(Math.PI * this.flash) ** 2;
+      this.sun.intensity = PRESETS.rain.light.sunIntensity + pulse * 0.16;
+      this.water.mesh.material.uniforms.uSunLight.value.copy(this.sun.color)
+        .multiplyScalar(this.sun.intensity / PRESETS.day.light.sunIntensity);
     }
   }
 }

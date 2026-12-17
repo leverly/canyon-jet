@@ -5,27 +5,22 @@ import { toonMaterial, RAMP_PAINT, RAMP_SOFT } from './toon.js';
 const C = (hex) => new THREE.Color(hex);
 
 // ------------------------------------------------------------------ textures
-function turboPadTexture() {
+const PAD_LENGTH = 8.6;
+const PAD_WIDTH = 3.6;
+
+function turboPadTexture(color) {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 256;
   const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, 128, 256);
-  const bg = ctx.createLinearGradient(0, 0, 0, 256);
-  bg.addColorStop(0, 'rgba(14, 196, 224, 0.25)');
-  bg.addColorStop(0.5, 'rgba(32, 238, 255, 0.72)');
-  bg.addColorStop(1, 'rgba(255, 214, 70, 0.85)');
-  ctx.fillStyle = bg;
-  ctx.fillRect(10, 0, 108, 256);
+  ctx.fillStyle = '#092d48';
+  ctx.fillRect(0, 0, 128, 256);
+  ctx.fillStyle = color;
+  ctx.fillRect(4, 0, 9, 256);
+  ctx.fillRect(115, 0, 9, 256);
 
-  // glowing neon borders
-  ctx.fillStyle = '#fff5b8';
-  ctx.fillRect(6, 0, 8, 256);
-  ctx.fillRect(114, 0, 8, 256);
-
-  // 4 bright forward chevrons
   for (let i = 0; i < 4; i++) {
-    const y = 20 + i * 60;
-    ctx.fillStyle = i % 2 === 0 ? '#ffe45e' : '#ffffff';
+    const y = 6 + i * 64;
+    ctx.fillStyle = i % 2 === 0 ? color : '#ffffff';
     ctx.beginPath();
     ctx.moveTo(22, y + 34);
     ctx.lineTo(64, y + 4);
@@ -40,6 +35,31 @@ function turboPadTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
+}
+
+// Upright markers remain legible when the water is edge-on in chase view.
+function padMarker(color, number) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = color;
+  ctx.strokeStyle = '#092d48';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(64, 5);
+  ctx.lineTo(123, 64);
+  ctx.lineTo(64, 123);
+  ctx.lineTo(5, 64);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#092d48';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 74px sans-serif';
+  ctx.fillText(number, 64, 89);
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.SpriteMaterial({ map, depthWrite: false });
 }
 
 // ------------------------------------------------------------------ TrackGameplay
@@ -83,6 +103,9 @@ export class TrackGameplay {
   }
 
   _hazardClear(t) {
+    // Leave the whole approach open, including the outer edge of a vortex.
+    const margin = 11 / this.track.length;
+    if (this.track.def.flowLines?.some(([start, , end]) => t > start - margin && t < end + margin)) return false;
     const gates = this.track.checkpointTs(4).concat([this.track.finishT, this.track.startT]);
     if (gates.some((g) => Math.abs(this.track.deltaT(g, t)) < 0.022)) return false;
     const ramps = this.track.rampDefs || [];
@@ -94,53 +117,105 @@ export class TrackGameplay {
   }
 
   _hazardT(t) {
-    for (const offset of [0, 0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.08, -0.08]) {
-      const candidate = this.track.wrapT(t + offset);
-      if (this._hazardClear(candidate)) return candidate;
+    // A line can occupy all the old fallback slots. Search outwards in metre
+    // steps, keeping displaced hazards apart instead of piling them up.
+    const placed = [...this.patrolBuoys, ...this.logs, ...this.whirlpools];
+    let nearest;
+    for (let m = 0; m <= this.track.length / 2; m++) {
+      for (const sign of [1, -1]) {
+        const candidate = this.track.wrapT(t + sign * m / this.track.length);
+        if (!this._hazardClear(candidate)) continue;
+        nearest ??= candidate;
+        if (placed.every(h => Math.abs(this.track.deltaT(h.t, candidate)) * this.track.length >= 8)) return candidate;
+      }
     }
-    return t;
+    return nearest ?? t;
   }
 
   // ---- 1. Turbo Boost Pads (水上涡轮加速带)
   _buildTurboPads() {
-    const tex = turboPadTexture();
-    this.turboTex = tex;
-    const mat = new THREE.MeshBasicMaterial({
-      map: tex,
-      transparent: true,
-      opacity: 0.92,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const geo = new THREE.PlaneGeometry(3.6, 8.6);
-    geo.rotateX(-Math.PI / 2);
+    const styles = ['#26f6ff', '#ffca29'].map((color, i) => ({
+      mat: new THREE.MeshBasicMaterial({
+        map: turboPadTexture(color), transparent: true, opacity: 0.94,
+        depthWrite: false, side: THREE.DoubleSide,
+      }),
+      badge: padMarker(color, i + 1),
+    }));
+    this.turboTextures = styles.map(s => s.mat.map);
+    for (const [start, from, end, to] of this.track.def.flowLines || []) {
+      for (const [t, side, style] of [[start, from, styles[0]], [end, to, styles[1]]]) {
+        const f = this.track.frameAt(t);
+        const lateral = side * f.halfWidth;
+        const pos = f.p.clone().addScaledVector(f.right, lateral);
+        // Sample both rails along the actual bend/grade, with UV top downstream.
+        const geo = new THREE.PlaneGeometry(PAD_WIDTH, PAD_LENGTH, 1, 6);
+        const vertices = geo.attributes.position;
+        for (let row = 0; row <= 6; row++) {
+          const frame = this.track.frameAt(t + (0.5 - row / 6) * PAD_LENGTH / this.track.length);
+          for (let col = 0; col < 2; col++) {
+            const p = frame.p.clone().addScaledVector(frame.right, lateral + (col - 0.5) * PAD_WIDTH).sub(pos);
+            vertices.setXYZ(row * 2 + col, p.x, p.y, p.z);
+          }
+        }
+        const mesh = new THREE.Mesh(geo, style.mat);
+        mesh.position.copy(pos);
+        mesh.position.y += 0.06;
+        mesh.renderOrder = 2;
+        const marker = new THREE.Sprite(style.badge);
+        marker.position.y = 1.85;
+        marker.scale.setScalar(1.65);
+        mesh.add(marker);
+        this.root.add(mesh);
+        this.turboPads.push({ t, lateral, pos, mesh, marker,
+          reach: PAD_LENGTH / 2 + 0.2, tolerance: PAD_WIDTH / 2 + 0.5 });
+      }
+    }
+    this.resetLines();
+  }
 
-    const spots = [
-      { t: 0.072, side: 0 },
-      { t: 0.215, side: -0.22 },
-      { t: 0.315, side: 0.24 },
-      { t: 0.455, side: 0 },
-      { t: 0.525, side: 0 }, // lead-in before Crystal Waterfall Mega-Ramp!
-      { t: 0.655, side: -0.25 },
-      { t: 0.755, side: 0.2 },
-      { t: 0.925, side: 0 },
-    ];
-    for (const sp of spots) {
-      const f = this.track.frameAt(sp.t);
-      const lat = sp.side * f.halfWidth;
-      const p = f.p.clone().addScaledVector(f.right, lat);
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(p.x, p.y + 0.1, p.z);
-      mesh.rotation.y = Math.atan2(f.tan.x, f.tan.z);
-      mesh.renderOrder = 2;
-      this.root.add(mesh);
-      this.turboPads.push({
-        pos: p,
-        tan: f.tan.clone(),
-        right: f.right.clone(),
-        mesh,
-        cooldown: 0,
-      });
+  resetLines() {
+    this._nextPad = 0;
+    this._lineT = null;
+    this._lineActive = false;
+    for (const pad of this.turboPads) pad.marker.visible = true;
+  }
+
+  breakLine() {
+    const wasActive = this._lineActive;
+    this._lineActive = false;
+    return wasActive;
+  }
+
+  _checkLines(boat, events) {
+    if (this._nextPad >= this.turboPads.length) return;
+    const proj = this.track.project(boat.pos, boat.trackHint, 12);
+    // Unwrap around the start: reversing across t=0 must not spend the lap.
+    const step = this._lineT === null ? 0 : this.track.deltaT(this.track.wrapT(this._lineT), proj.t);
+    this._lineT = this._lineT === null ? proj.t : this._lineT + step;
+    const speed = boat.vel.dot(proj.tangent);
+    if (step < -1e-6 || speed < -0.1) {
+      if (this.breakLine()) events.push({ type: 'lineMiss' });
+      return;
+    }
+
+    // The cursor consumes both hits and misses. Even a lone second pad gives
+    // turbo, but it cannot finish a broken line or be farmed by backtracking.
+    while (this._nextPad < this.turboPads.length) {
+      const pad = this.turboPads[this._nextPad];
+      const along = (this._lineT - pad.t) * this.track.length;
+      if (along < -pad.reach) break;
+      const passed = along > pad.reach;
+      if (!passed && (speed <= 0 || boat.airborne || Math.abs(proj.lateral - pad.lateral) >= pad.tolerance)) break;
+      const second = this._nextPad % 2 === 1;
+      this._nextPad++;
+      pad.marker.visible = false;
+      if (!passed) events.push({ type: 'turbo', x: pad.pos.x, y: pad.pos.y, z: pad.pos.z });
+      if (second) {
+        if (this.breakLine()) events.push({ type: passed ? 'lineMiss' : 'lineComplete' });
+      } else if (!passed) {
+        this._lineActive = true;
+        events.push({ type: 'lineStart', side: Math.sign(this.turboPads[this._nextPad].lateral) });
+      }
     }
   }
 
@@ -497,7 +572,7 @@ export class TrackGameplay {
 
   reset() {
     this.lap = 1;
-    for (const p of this.turboPads) p.cooldown = 0;
+    this.resetLines();
     for (const o of this.nitroOrbs) {
       o.respawn = 0;
       o.group.visible = true;
@@ -532,22 +607,9 @@ export class TrackGameplay {
     const lap = this.lap;
 
     // Scroll turbo pad chevrons & whirlpools
-    if (this.turboTex) this.turboTex.offset.y = -(time * 1.85) % 1;
+    for (const tex of this.turboTextures) tex.offset.y = -(time * 1.85) % 1;
     if (this.whirlpoolMat) this.whirlpoolMat.uniforms.uTime.value = time;
-
-    // 1. Animate & check Turbo Pads
-    for (const pad of this.turboPads) {
-      pad.cooldown = Math.max(0, pad.cooldown - dt);
-      if (!active || pad.cooldown > 0 || boat.airborne) continue;
-      const dx = boat.pos.x - pad.pos.x;
-      const dz = boat.pos.z - pad.pos.z;
-      const along = dx * pad.tan.x + dz * pad.tan.z;
-      const lat = dx * pad.right.x + dz * pad.right.z;
-      if (Math.abs(along) < 4.5 && Math.abs(lat) < 2.3) {
-        pad.cooldown = 1.6;
-        events.push({ type: 'turbo', x: pad.pos.x, y: pad.pos.y, z: pad.pos.z });
-      }
-    }
+    if (active) this._checkLines(boat, events);
 
     // 2. Animate & check Nitro Orbs (water + mid-air)
     for (const orb of this.nitroOrbs) {

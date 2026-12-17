@@ -101,7 +101,7 @@ const GradeShader = {
       col.g = texture2D(tDiffuse, vUv).g;
       col.b = texture2D(tDiffuse, vUv + d * ca).b;
       col = grade(col);
-      float vig = smoothstep(1.08, 0.30, r2 * 1.75);
+      float vig = 1.0 - smoothstep(0.30, 1.08, r2 * 1.75);
       col *= mix(1.0, vig, uVignette);
       float g = fract(sin(dot(vUv * uRes + uTime * 61.7, vec2(12.9898, 78.233))) * 43758.5453);
       col += (g - 0.5) * uGrain;
@@ -141,6 +141,13 @@ function buildComposer() {
 
   if (USE_BLOOM) {
     bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.08, 0.4, 1.0);
+    // Do not spread a single invalid HDR sample through the blur pyramid.
+    const highPass = bloom.materialHighPassFilter;
+    highPass.fragmentShader = highPass.fragmentShader.replace(
+      'float v = luminance( texel.xyz );',
+      `if (any(isnan(texel)) || any(isinf(texel))) { gl_FragColor = vec4(0.0); return; }
+       float v = luminance( texel.xyz );`
+    );
     composer.addPass(bloom);
   }
 
@@ -225,7 +232,7 @@ async function boot() {
   boat.reset();
 
   setProgress(94, 'grinding the rival liveries');
-  const rivals = new Rivals({ scene, track, colliders: rocks.colliders });
+  const rivals = new Rivals({ scene, track, colliders: rocks.colliders, pads: gameplay.turboPads });
   const minimap = new Minimap(track);
 
   game = new Game({
@@ -234,14 +241,9 @@ async function boot() {
   });
   game.showTitle();
   if (celLook) {
-    // The title card is written for the sandstone build ("four seasons of
-    // canyon"). Say what this circuit actually is instead of selling the
-    // player a different track.
     document.querySelector('.title-card h1').innerHTML = 'INKWELL<br/><span>RUSH</span>';
-    document.querySelector('.title-card .lede').innerHTML =
-      '赛璐珞动画风环道 —— <b>墨线勾边、平涂硬色阶、网点阴影</b>与高速集中线，'
-      + '穿越冷调蓝峡与奶油色岩台，冲刺双段瀑布大跳板；<b>六船三圈</b>，逐圈升级的动态急流障碍。';
-    document.querySelector('.title-card .eyebrow').textContent = 'CEL-SHADED CIRCUIT · 6-BOAT GRID · 3 LAPS';
+    document.querySelector('.title-card .eyebrow').textContent = '赛璐珞特别赛　 /　 6 BOATS　 3 LAPS';
+
   }
 
   buildComposer();
@@ -371,8 +373,6 @@ async function boot() {
   });
 }
 
-const keyart = document.getElementById('keyart');
-const keyartBadge = document.getElementById('keyart-badge');
 const refViewer = document.getElementById('ref-viewer');
 
 function openRef() {
@@ -510,6 +510,30 @@ document.querySelectorAll('[data-q]').forEach((btn) => {
   });
 });
 
+// Draw each course from the same plan points as Track, without building five worlds.
+function routeIcon(def) {
+  const curve = new THREE.CatmullRomCurve3(def.points.map(([x, z]) => new THREE.Vector3(x, 0, z)), true);
+  const path = curve.getSpacedPoints(96);
+  const box = new THREE.Box3().setFromPoints(path);
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const scale = 38 / Math.max(size.x, size.z);
+  const pts = path.map(p => p.sub(center).multiplyScalar(scale));
+  const d = pts.map(p => `${p.x.toFixed(1)},${p.z.toFixed(1)}`).join(' ');
+  return `<svg class="tc-route" viewBox="-24 -24 48 48" aria-hidden="true">
+    <polygon points="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="${pts[0].x}" cy="${pts[0].z}" r="3.5" fill="currentColor" stroke="#143237" stroke-width="1.5"/>
+  </svg>`;
+}
+
+const routeTips = {
+  redstone: '缓坡 S 弯 · 跟线入门',
+  granite: '双重窄峡 · 左右换线',
+  ember: '开阔长直道 · 全速冲刺',
+  serpent: '连续陡坡 · 借坡腾空',
+  inkwell: '漫画蓝峡 · 节奏连弯',
+};
+
 // track picker: reloads with ?track=<id>, keeps weather / quality
 const trackGrid = document.getElementById('track-grid');
 if (trackGrid) {
@@ -519,10 +543,11 @@ if (trackGrid) {
     btn.type = 'button';
     btn.className = `track-card${def.id === current ? ' active' : ''}`;
     btn.dataset.track = def.id;
+    btn.setAttribute('aria-pressed', String(def.id === current));
     btn.innerHTML = `
-      <span class="tc-name">${def.name}</span>
-      <span class="tc-tag">${def.tag}</span>
-      <span class="tc-meta"><span class="tc-diff">${def.difficulty}</span><span>6 BOATS · 3 LAPS</span></span>
+      ${routeIcon(def)}
+      <span><span class="tc-name">${def.name}</span><span class="tc-tag">${routeTips[def.id]}</span></span>
+      <span class="tc-meta"><span class="tc-diff">${def.difficulty}</span><span>${def.lapSeconds}s / LAP</span></span>
     `;
     btn.addEventListener('click', () => {
       if (def.id === current) return;
@@ -566,7 +591,7 @@ function frame() {
     const step = dt / n;
     for (let i = 0; i < n; i++) game.update(step, now);
     if (water) {
-      const intensity = Math.max(0, Math.min(1, game.boat.normSpeed + (game.boat.boosting ? 0.3 : 0)));
+      const intensity = game.waterDrive();
       water.update(now, game.boat.pos, intensity, game.boat.forward());
     }
     if (gradePass) gradePass.uniforms.uTime.value = now;
@@ -587,13 +612,6 @@ function frame() {
     celPass.uniforms.uSpeed.value = THREE.MathUtils.clamp(speed, 0, 1.15);
   }
   renderer.info.reset();
-  const titleLike = game && (game.mode === 'title');
-  // The reference photograph is the painted build's key art. On the cel
-  // circuit it would sit a photo under a hand-drawn world, so the title card
-  // shows the cel render itself instead.
-  const showKeyart = titleLike && !celLook;
-  if (keyart) keyart.style.display = showKeyart ? 'block' : 'none';
-  if (keyartBadge) keyartBadge.style.display = showKeyart ? 'block' : 'none';
   if (composer) composer.render();
   else renderer.render(scene, camera);
 }

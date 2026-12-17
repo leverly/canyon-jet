@@ -12,6 +12,8 @@ export const RACE_LAPS = 3;
 // plan, so a climb, a dive or a crest never bends the channel sideways. Two
 // adjacent stations 12 m apart in height over a ~75 m segment is roughly an
 // 18% grade — steep enough that a crest throws the hull into the air.
+// Flow lines are ordered [entry t, entry side, exit t, exit side]. Sides are
+// fractions of the local half-width; zero is the centre of the river.
 export const TRACK_DEFS = [
   {
     id: 'redstone',
@@ -20,6 +22,12 @@ export const TRACK_DEFS = [
     difficulty: 'BALANCED',
     lapSeconds: 54,
     seed: 11,
+    flowLines: [ // Learn on centre, then make gentle corrections back to it.
+      [0.046, 0, 0.072, 0],
+      [0.208, -0.18, 0.241, 0],
+      [0.425, 0, 0.457, 0],
+      [0.752, 0, 0.796, 0.18],
+    ],
     width: { base: 14.6, amps: [3.1, 2.0, 1.4], min: 9.6, max: 21.0 },
     elev: [0, 7, 16.4, 21.1, 11.7, 2.3, -2.3, -6.2, -3.1, 3.9, 13.3, 19.5, 10.1, 1.6, -3.1, -1.6],
     ramps: [
@@ -42,6 +50,12 @@ export const TRACK_DEFS = [
     difficulty: 'TECHNICAL',
     lapSeconds: 50,
     seed: 23,
+    flowLines: [ // Change banks, including the 8.2 m bottleneck before the falls.
+      [0.045, 0.32, 0.072, -0.35],
+      [0.173, 0.3, 0.211, -0.4],
+      [0.512, -0.35, 0.543, 0.46],
+      [0.81, 0.34, 0.837, -0.42],
+    ],
     width: { base: 12.6, amps: [2.9, 2.4, 1.8], min: 8.2, max: 18.4 },
     elev: [0, 8.6, 18.7, 24.2, 13.3, 0.8, -7, -10.1, -2.3, 5.5, 14.8, 21.8, 15.6, 3.9, -5.5, -7],
     ramps: [
@@ -64,6 +78,11 @@ export const TRACK_DEFS = [
     difficulty: 'FAST',
     lapSeconds: 66,
     seed: 37,
+    flowLines: [ // Hold a lane at full throttle on the two long straights.
+      [0.045, 0, 0.072, 0],
+      [0.178, -0.2, 0.238, -0.2],
+      [0.929, 0, 0.987, 0],
+    ],
     width: { base: 17.8, amps: [3.8, 2.3, 1.6], min: 11.8, max: 26.0 },
     elev: [0, 10.1, 21.8, 26.5, 18.7, 4.7, -6.2, -11.7, -7, 2.3, 14, 24.2, 28.1, 17.2, 2.3, -7],
     ramps: [
@@ -91,6 +110,12 @@ export const TRACK_DEFS = [
     style: 'cel',
     lapSeconds: 58,
     seed: 71,
+    flowLines: [ // Short / long beats, alternating the apex side.
+      [0.049, 0, 0.072, 0.27],
+      [0.454, 0.24, 0.493, -0.16],
+      [0.766, -0.22, 0.792, -0.3],
+      [0.952, -0.2, 0.989, 0.26],
+    ],
     width: { base: 14.0, amps: [3.0, 2.2, 1.7], min: 9.0, max: 19.6 },
     elev: [0, 8, 17.5, 22.5, 12.5, 1.5, -6.5, -9.5, -3.5, 6, 15, 20.5, 11.5, 2.5, -4.5, -3],
     ramps: [
@@ -114,6 +139,11 @@ export const TRACK_DEFS = [
     difficulty: 'EXPERT',
     lapSeconds: 62,
     seed: 53,
+    flowLines: [ // Set up the two waterfall launches and the last kicker.
+      [0.202, -0.21, 0.234, 0],
+      [0.512, 0.27, 0.539, 0],
+      [0.783, -0.26, 0.811, 0],
+    ],
     width: { base: 13.6, amps: [3.5, 2.8, 2.0], min: 8.4, max: 20.0 },
     elev: [0, 10.9, 24.2, 29.6, 17.2, 1.6, -10.1, -15.6, -6.2, 7, 18.7, 27.3, 21.1, 6.2, -7, -8.6],
     ramps: [

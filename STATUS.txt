@@ -1,4 +1,18 @@
-STATUS: COMPLETE — playable, verified, documented.
+STATUS: Local playable revision — daylight reference pass. Not published.
+
+The four ordinary courses use warm, stepped sandstone, cool distance haze,
+a low three-quarter chase view, and a foamy hull-relative wake. The fifth
+course retains its ink pass. The full standings and key guide are expandable.
+The user's original still remains in references/; it is not a race background.
+
+Fixed layout probes: node tests/canyon-look.cjs current (serve app on 8123).
+Use tests/canyon-look.json with the reference-to-game similarity script and
+each probe's JSON projected hull box. Four-view mean art-direction composite:
+37.3 before, 61.2 after. Not a pixel match or an independent art verdict.
+The ramp probe follows the river at fixed speed, not a ballistic jump.
+Real gameplay has traffic, jumps, pickups, gates and changing cloud cover.
+
+Previous revision:
 
 Delivered
 - Fifth circuit, INKWELL RUSH, with its own cel render path (this revision): the four painted

@@ -28,6 +28,9 @@ export class Game {
     this.comboTimer = 0;
     this.pickups = 0;
     this.stunts = 0;
+    this.lines = 0;
+    this.jumps = 0;
+    this.sprayBudget = 0;
     this.rank = FIELD_SIZE;
     this.finalRank = null;
     this.raceClock = 0;
@@ -56,15 +59,18 @@ export class Game {
     this.scrapeTimer = 0;
     this.best = this.loadBest();
     this.lookSmooth = new THREE.Vector3();
+    this.chaseAnchor = new THREE.Vector3();
+    this.chaseTravel = new THREE.Vector3();
     this.cameraInited = false;
     // C cycles these. Keep the name short: the toast only shows for a moment.
     this.camModes = [
-      { id: 'chase', label: '追尾视角', fov: 54 },
+      { id: 'chase', label: '追尾视角', fov: 49 },
       { id: 'wide', label: '远景视角', fov: 56 },
       { id: 'helm', label: '驾驶视角', fov: 62 },
       { id: 'fp', label: '第一人称', fov: 72 },
     ];
     this.camMode = 0;
+    this.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.stats = { frames: 0, accum: 0, avgMs: 0, worstMs: 0 };
     this.collisions = 0;
     this.bankHits = 0;
@@ -157,6 +163,9 @@ export class Game {
   restartRun() {
     this.boat.reset(this.playerSlot.t, this.playerSlot.lateral);
     this.mode = 'countdown';
+    this.collisions = 0;
+    this.bankHits = 0;
+    this.hud.setLine();
     this.raceTime = this.track.lapSeconds * RACE_LAPS;
     this.timeLeft = this.raceTime;
     this.score = 0;
@@ -186,6 +195,9 @@ export class Game {
     this.comboTimer = 0;
     this.pickups = 0;
     this.stunts = 0;
+    this.lines = 0;
+    this.jumps = 0;
+    this.sprayBudget = 0;
     if (this.gameplay) this.gameplay.reset();
     if (this.rivals) this.rivals.setVisible(true);
     if (this.minimap) { this.minimap.show(true); this.minimap.resetReadout(); }
@@ -248,6 +260,8 @@ export class Game {
     this.stuckT = 0;
     this.shake = 0;
     this.lastRecovery = kind;
+    this.gameplay?.breakLine();
+    this.hud.setLine();
     this.wake.reset(); // do not streak the trail across the lateral snap
     this.hud.toast(kind === 'auto' ? 'AUTO RECOVERY  ·  BACK ON LINE' : 'RESET  ·  BACK ON LINE', false);
     this.audio.tone(420, 0.16, 'triangle', 0.06);
@@ -261,9 +275,7 @@ export class Game {
     const tx = this.boat.pos.x + fwd.x * 20;
     const tz = this.boat.pos.z + fwd.z * 20;
     this.sun.target.position.set(tx, this.boat.pos.y, tz);
-    // light from the left so the wall on the right of the channel takes the
-    // sun, as in the reference still (screen-left stays shaded)
-    this.sun.position.set(tx - 90, this.boat.pos.y + 130, tz - 70);
+    this.sun.position.copy(this.sun.target.position).addScaledVector(this.sun.userData.sunDir, 170);
     this.sun.target.updateMatrixWorld();
   }
 
@@ -285,8 +297,6 @@ export class Game {
       this.hud.tickScore(dt);
       return;
     }
-
-    const active = this.mode === 'running';
 
     if (this.mode === 'countdown') {
       this.countdownT -= dt;
@@ -316,6 +326,8 @@ export class Game {
       }
     }
 
+    const active = this.mode === 'running';
+    if (active) this.hud.tickLine(dt);
     const info = this.boat.update(dt, time, this.colliders, active);
     this.handleEvents(info, dt);
 
@@ -362,17 +374,25 @@ export class Game {
 
     if (active) {
       if (!this.photoMode) this.checkProgress(info.proj);
-      this.emitSpray(info, dt);
-      this.wake.setIntensity(clamp01(0.3 + info.normSpeed * 0.9 + (info.boosting ? 0.3 : 0)));
-      this.wake.push(this.boat.stern(), this.boat.right(), clamp01(0.3 + info.normSpeed * 0.9 + (info.boosting ? 0.3 : 0)), dt);
+      const intensity = this.waterDrive();
+      const wet = !info.airborne && !info.onRamp;
+      if (intensity > 0.1 && info.speed > 3) {
+        const stern = this.boat.stern();
+        const right = this.boat.right();
+        this.emitSpray(info, dt, stern, right);
+        this.wake.push(stern, right, intensity, dt);
+      } else {
+        this.wake.detach();
+      }
       this.audio.update({
         speedNorm: Math.min(1, info.normSpeed),
         throttle: this.boat.throttleSmooth,
-        boost: info.boosting,
+        boost: info.boosting || this.boat.turboTimer > 0,
+        wet, carve: Math.abs(this.boat.steerSmooth),
         active: true,
       });
     } else {
-      this.wake.setIntensity(0.15);
+      this.wake.detach();
       this.audio.update({ speedNorm: 0, throttle: 0, active: false });
     }
 
@@ -522,7 +542,7 @@ export class Game {
           this.scrapeTimer = 0.18;
         }
       } else if (ev.type === 'launch') {
-        this.jumps = (this.jumps || 0) + 1;
+        this.jumps++;
         this.shake = Math.max(this.shake, ev.mega ? 0.36 : 0.24);
         this.spray.burst(new THREE.Vector3(ev.x, this.boat.pos.y + 0.1, ev.z), ev.mega ? 44 : 26, ev.mega ? 7 : 5);
         if (ev.mega) {
@@ -576,6 +596,19 @@ export class Game {
         this.hud.setScore(this.score);
         this.hud.flashScore();
         this.hud.toast(`TURBO SURGE!  +${pts}`, false);
+      } else if (ev.type === 'lineStart') {
+        // The track's positive lateral axis points left in the chase view.
+        const lane = ev.side > 0 ? '↖ 左线' : ev.side < 0 ? '右线 ↗' : '↑ 中线';
+        this.hud.setLine(`1 / 2　下一段　${lane}`);
+      } else if (ev.type === 'lineComplete') {
+        this.lines++;
+        this.score += 1200;
+        this.boat.refillNitro(0.30);
+        this.hud.setScore(this.score);
+        this.hud.setLine('连线成功　+1,200　氮气补给', 1.6, 'complete');
+        this.audio.tone(1568, 0.28, 'sine', 0.08, 0.18);
+      } else if (ev.type === 'lineMiss') {
+        this.hud.setLine('连线中断', 0.85, 'miss');
       } else if (ev.type === 'nitro') {
         this.pickups++;
         this.bumpCombo();
@@ -716,6 +749,8 @@ export class Game {
     }
 
     this.lap += 1;
+    this.gameplay?.resetLines();
+    this.hud.setLine();
     this.gatesThisLap = 0;
     this.nextGate = 0;
     this.prevSign = null;
@@ -766,7 +801,9 @@ export class Game {
       if (idx >= 0) board[idx].finishTime = this.raceClock;
       resultBoard = board;
     }
+    this.hud.setLine();
     this.hud.showResults({
+      lines: this.lines,
       reason,
       score: this.score,
       timeLeft: this.timeLeft,
@@ -785,30 +822,37 @@ export class Game {
     this.boat.input.throttle = 0;
   }
 
-  emitSpray(info, dt) {
-    const speed = info.speed;
-    // no hull spray while the boat is out of the water
-    if (speed < 3 || info.airborne) return;
-    const baseY = this.boat.pos.y;
+  waterDrive() {
+    const b = this.boat;
+    if (b.airborne || b.onRamp) return 0;
+    return clamp01(b.normSpeed * (b.boosting || b.turboTimer > 0 ? 1.3 : 1));
+  }
+
+  emitSpray(info, dt, stern, right) {
     const norm = Math.min(1, info.normSpeed);
     const fwd = this.boat.forward();
-    const right = this.boat.right();
-    const stern = this.boat.stern();
-    const amount = Math.min(6, Math.floor(norm * 3 + (info.boosting ? 3 : 0)) + 1);
-    for (let i = 0; i < amount; i++) {
-      const side = i % 2 === 0 ? 1 : -1;
+    const turn = this.boat.steerSmooth * norm;
+    const surge = info.boosting || this.boat.turboTimer > 0;
+    // Budget in droplets/second, not droplets/physics step. The loaded outside
+    // chine throws a wider, taller fan than the inside of the turn.
+    this.sprayBudget += dt * norm * (400 + (surge ? 220 : 0) + Math.abs(turn) * 110);
+    for (; this.sprayBudget >= 1; this.sprayBudget--) {
+      const side = Math.random() < 0.5 - turn * 0.24 ? 1 : -1;
+      const load = Math.max(0, -side * turn);
       const p = stern.clone().addScaledVector(right, side * (0.55 + Math.random() * 0.45));
-      p.y = baseY + 0.18 + Math.random() * 0.2;
+      p.y += 0.12 + Math.random() * 0.15;
+      const back = 2.5 + Math.random() * 4.5;
+      const out = side * (1 + Math.random() * 2 + load * 4);
       const v = {
-        x: -fwd.x * (2.5 + Math.random() * 4.5) + right.x * side * (1 + Math.random() * 2),
-        y: 1.2 + Math.random() * 2.4 + (info.boosting ? 1.2 : 0),
-        z: -fwd.z * (2.5 + Math.random() * 4.5) + right.z * side * (1 + Math.random() * 2),
+        x: -fwd.x * back + right.x * out,
+        y: 1.2 + Math.random() * 2.4 + (surge ? 1.2 : 0) + load * 1.9,
+        z: -fwd.z * back + right.z * out,
       };
       this.spray.emit(p, v, 0.55 + Math.random() * 0.5, 0.55 + Math.random() * 0.85);
     }
-    if (norm > 0.55 && Math.random() < 0.35) {
+    if (norm > 0.55 && Math.random() < dt * 42) {
       const bow = this.boat.pos.clone().addScaledVector(fwd, 1.9);
-      bow.y = baseY + 0.1;
+      bow.y = info.proj.height + info.slope * 1.9 + 0.1;
       for (const side of [-1, 1]) {
         const v = {
           x: right.x * side * 3.2 + fwd.x * 1.5,
@@ -849,7 +893,7 @@ export class Game {
     const right = this.boat.right();
     const baseY = this.boat.pos.y;
     const norm = Math.min(1.2, this.boat.normSpeed);
-    const boost = this.boat.boosting;
+    const boost = this.boat.boostLift;
     // first person: the eye is a point on the hull, at the helm seat and just
     // ahead of the driver's head mesh, so pitch, bank and bob all come straight
     // from the pivot matrix — an offset built from fwd/right cannot follow a
@@ -862,7 +906,7 @@ export class Game {
       // the planing squat is the hull deliberately nosing up at speed; at full
       // throttle it would stare at the cliffs, so only a third of it is kept.
       // Ramp and slope pitch are followed whole.
-      const planePitch = -0.02 - norm * 0.075 - (boost ? 0.035 : 0);
+      const planePitch = -0.02 - Math.min(1, norm) * 0.075 - boost * 0.035;
       const lookPitch = (pivot.rotation.x - planePitch) + planePitch * 0.35;
       const dist = 14 + norm * 6;
       const look = desired.clone().addScaledVector(fwd, dist);
@@ -872,7 +916,7 @@ export class Game {
     let dist, height, lateral, lookAhead, lookY;
     if (mode === 'wide') {
       // pulled back and up: the whole channel, both walls and the next gate
-      dist = 13.2 + norm * 2.0 + (boost ? 1.2 : 0);
+      dist = 13.2 + norm * 2.0 + boost * 1.2;
       height = 6.4 + norm * 0.8;
       lateral = 0.4;
       lookAhead = 10.5 + norm * 2.6;
@@ -886,13 +930,27 @@ export class Game {
       lookAhead = 16 + norm * 4;
       lookY = 1.1;
     } else {
-      // a tighter chase than the wide-basin build: the boat fills more of the
-      // frame and the cliff walls stay in shot on both sides
-      dist = 7.9 + norm * 1.3 + (boost ? 0.9 : 0);
-      height = 3.0 + norm * 0.45;
-      lateral = 0.9 - this.boat.steerSmooth * 0.55;
-      lookAhead = 7.6 + norm * 2.1;
-      lookY = 1.95;
+      // A low rear three-quarter view, just off the wake. Keep the boat left
+      // of centre to give the bow and the next bend room on screen.
+      dist = 6.55 + norm * 0.35 + boost * 0.22;
+      height = 1.70 - dist * this.boat.pitchSmooth * 0.85;
+      lateral = -1.90 - this.boat.steerSmooth * 0.46;
+      lookAhead = 1.55;
+      lookY = 0.42 + lookAhead * this.boat.pitchSmooth;
+      // Clear the full width of the plank mesh, including its square sides.
+      // Start lifting before the foot and settle only once the eye is past it.
+      for (const r of this.track.ramps()) {
+        const dx = this.boat.pos.x - r.foot.x, dz = this.boat.pos.z - r.foot.z;
+        const along = dx * r.tan.x + dz * r.tan.z;
+        if (along < -12 || along > r.length + 18) continue;
+        const across = Math.abs(dx * r.right.x + dz * r.right.z);
+        const near = 1 - THREE.MathUtils.smoothstep(across - r.width / 2, 1.5, 5);
+        const over = THREE.MathUtils.smoothstep(along, -12, r.length - 2)
+          * (1 - THREE.MathUtils.smoothstep(along, r.length + 7, r.length + 18));
+        const lift = near * over * Math.max(0, r.foot.y + r.rise + 1.4 - baseY - height);
+        height += lift;
+        lookY += lift * 0.14;
+      }
     }
     let desired;
     if (mode === 'wide') {
@@ -926,19 +984,20 @@ export class Game {
     }
     const look = this.boat.pos.clone().addScaledVector(fwd, lookAhead);
     look.y = baseY + lookY;
+    if (mode === 'chase') look.addScaledVector(right, 0.06);
 
     // cinematic fly-in: orbit from a low front three-quarter to the chase position
     const introW = mode === 'helm' || mode === 'fp' ? 0 : this.mode === 'title' ? 0.9 : this.mode === 'countdown' ? THREE.MathUtils.clamp(this.countdownT / 3.0, 0, 1) : 0;
     if (introW > 0.001) {
       const w = Math.pow(introW, 0.85);
-      const chaseAngle = this.boat.heading + Math.PI;
-      const introAngle = this.boat.heading + 2.35;
+      const chaseAngle = Math.atan2(desired.x - this.boat.pos.x, desired.z - this.boat.pos.z);
+      const introAngle = this.boat.heading + 3.92;
       let da = chaseAngle - introAngle;
       while (da > Math.PI) da -= Math.PI * 2;
       while (da < -Math.PI) da += Math.PI * 2;
       const ang = introAngle + da * (1 - w);
       const introDist = 10.6;
-      const chaseDist = desired.distanceTo(this.boat.pos);
+      const chaseDist = Math.hypot(desired.x - this.boat.pos.x, desired.z - this.boat.pos.z);
       const distOut = introDist * w + chaseDist * (1 - w);
       const h = 1.5 * w + height * (1 - w);
       desired.set(
@@ -954,7 +1013,9 @@ export class Game {
   }
 
   snapCamera() {
+    if (this.camera.view?.enabled) this.camera.clearViewOffset();
     const { desired, look } = this.cameraTargets();
+    this.chaseAnchor.copy(this.boat.pos);
     this.camera.position.copy(desired);
     this.lookSmooth.copy(look);
     this.camera.lookAt(this.lookSmooth);
@@ -962,7 +1023,31 @@ export class Game {
     this.camera.updateProjectionMatrix();
   }
 
+  // Frame the actual crew in the free half of the track picker, not a still.
+  showGridBoat() {
+    const w = window.innerWidth, h = window.innerHeight;
+    const stacked = w <= 760;
+    const angle = this.boat.heading - 0.92 + (this.reduceMotion ? 0 : 0.085 * Math.sin(this.time * 0.42));
+    const camera = this.camera;
+    const dist = 6.2;
+    camera.position.copy(this.boat.pos);
+    camera.position.x += Math.sin(angle) * dist;
+    camera.position.z += Math.cos(angle) * dist;
+    camera.position.y += 2.55;
+    this.lookSmooth.copy(this.boat.pos);
+    this.lookSmooth.y += 0.78;
+    camera.lookAt(this.lookSmooth);
+    const frameWidth = stacked ? 6.5 : 11.7;
+    camera.fov = 2 * Math.atan(frameWidth * h / (2 * dist * w)) * 180 / Math.PI;
+    camera.setViewOffset(w, h, stacked ? 0 : -w * 0.235, stacked ? h * 0.335 : -h * 0.035, w, h);
+  }
+
   updateCamera(dt) {
+    this.boat.setFirstPerson(!this.photoCam && this.camModes[this.camMode].id === 'fp');
+    if (this.mode === 'title') {
+      this.showGridBoat();
+      return;
+    }
     if (this.photoCam) {
       const p = this.photoCamParams || { dist: 9.8, height: 3.3, lateral: -1.6, lookAhead: 6.8, lookY: 2.25 };
       const fwd = this.boat.forward();
@@ -973,7 +1058,22 @@ export class Game {
       const look = this.boat.pos.clone().addScaledVector(fwd, p.lookAhead);
       look.y = baseY + p.lookY;
       const a = 1 - Math.exp(-dt * 12);
-      this.camera.position.lerp(desired, a);
+      if (mode === 'chase') {
+      // Dampen orbit, not travel. World-space lag used to add as much as
+      // ten metres of camera distance at speed and shrink the boat away.
+      const travel = this.chaseTravel.subVectors(this.boat.pos, this.chaseAnchor);
+      this.camera.position.add(travel);
+      this.lookSmooth.add(travel);
+      this.chaseAnchor.copy(this.boat.pos);
+    }
+    this.camera.position.lerp(desired, a);
+    if (mode === 'chase') {
+      const lane = this.track.project(this.camera.position, this.boat.trackHint, 28);
+      const limit = Math.max(2.2, lane.halfWidth - 1.05);
+      const over = lane.lateral - THREE.MathUtils.clamp(lane.lateral, -limit, limit);
+      this.camera.position.addScaledVector(lane.right, -over);
+      this.camera.position.y = Math.max(this.camera.position.y, lane.height + 0.9);
+    }
       this.lookSmooth.lerp(look, a);
       this.camera.lookAt(this.lookSmooth);
       this.camera.fov += (58 - this.camera.fov) * Math.min(1, dt * 6);
@@ -995,22 +1095,40 @@ export class Game {
     // metre behind a ramp launch and the bow deck swallows the frame. Only the
     // look direction is damped, to soften the hull's bob on the horizon.
     const a = firstPerson ? 1 : 1 - Math.exp(-dt * (rigid ? 16 : 4.2));
+    if (mode === 'chase') {
+      // Dampen orbit, not travel. World-space lag used to add as much as
+      // ten metres of camera distance at speed and shrink the boat away.
+      const travel = this.chaseTravel.subVectors(this.boat.pos, this.chaseAnchor);
+      this.camera.position.add(travel);
+      this.lookSmooth.add(travel);
+      this.chaseAnchor.copy(this.boat.pos);
+    }
     this.camera.position.lerp(desired, a);
+    if (mode === 'chase') {
+      const lane = this.track.project(this.camera.position, this.boat.trackHint, 28);
+      const limit = Math.max(2.2, lane.halfWidth - 1.05);
+      const over = lane.lateral - THREE.MathUtils.clamp(lane.lateral, -limit, limit);
+      this.camera.position.addScaledVector(lane.right, -over);
+      this.camera.position.y = Math.max(this.camera.position.y, lane.height + 0.9);
+    }
     this.lookSmooth.lerp(look, 1 - Math.exp(-dt * (firstPerson ? 24 : rigid ? 16 : 5.4)));
     this.camera.lookAt(this.lookSmooth);
 
     const norm = Math.min(1.2, this.boat.normSpeed);
-    const baseFov = this.camModes[this.camMode].fov;
-    const fovTarget = baseFov + norm * (firstPerson ? 6 : rigid ? 5 : mode === 'wide' ? 7 : 10) + (this.boat.boosting ? (firstPerson ? 4 : 5) : 0);
+    const portrait = mode === 'chase' ? 1 - THREE.MathUtils.smoothstep(this.camera.aspect, 0.42, 1.1) : 0;
+    const baseFov = this.camModes[this.camMode].fov + portrait * 28;
+    const surge = this.boat.boosting || this.boat.turboTimer > 0;
+    const fovTarget = this.reduceMotion ? baseFov : baseFov
+      + norm * (firstPerson ? 6 : rigid ? 5 : mode === 'wide' ? 7 : 4) + (surge ? (mode === 'chase' ? 2.5 : 4) : 0);
     this.camera.fov += (fovTarget - this.camera.fov) * Math.min(1, dt * 3.2);
     this.camera.updateProjectionMatrix();
 
-    if (this.shake > 0) {
-      const s = this.shake * (firstPerson ? 0.4 : rigid ? 0.6 : 1);
-      this.camera.rotation.x += (Math.random() - 0.5) * s * 0.05;
-      this.camera.rotation.y += (Math.random() - 0.5) * s * 0.05;
-      this.camera.rotation.z += (Math.random() - 0.5) * s * 0.04;
-      this.shake = Math.max(0, this.shake - dt * 1.7);
+    this.shake = Math.max(0, this.shake - dt * 1.7);
+    if (this.reduceMotion) return;
+    // One small, continuous heave instead of independent random rotations on
+    // every physics step. Keep the horizon stable in both cockpit cameras.
+    if (!rigid && this.shake > 0) {
+      this.camera.rotation.x += Math.sin(this.clock * 28) * this.shake * 0.005;
     }
     // the hull's roll is the main source of sideways camera sway; on the helm
     // view it belongs (the seat really does lean), but gentler so it does not
@@ -1046,7 +1164,8 @@ export class Game {
       normSpeed: this.boat.normSpeed,
       airborne: this.boat.airborne,
       airY: this.boat.airY,
-      jumps: this.jumps || 0,
+      jumps: this.jumps,
+      lines: this.lines,
       nitro: this.boat.nitro,
       boosting: this.boosting,
       t: proj.t,

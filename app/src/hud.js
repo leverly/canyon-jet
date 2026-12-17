@@ -14,12 +14,15 @@ export class Hud {
       scoreChip: document.querySelector('.score-chip'),
       speed: $('speed'),
       pips: $('pips'),
+      gateCount: $('gate-count'),
       lap: $('lap'),
       pos: $('pos'),
       board: $('board'),
       boost: $('boost-arc'),
       countdown: $('countdown'),
       toast: $('toast'),
+      lineCue: $('line-cue'),
+      resLines: $('res-lines'),
       minimap: $('minimap-panel'),
       loading: $('loading'),
       loadBar: $('load-bar'),
@@ -52,7 +55,9 @@ export class Hud {
     this.lastTime = '';
     this.pips = [];
     this.pipTotal = 0;
-    this.setGates(0, 8);
+    this.currentLap = 1;
+    this.lapTotal = 3;
+    this.setGates(0, 12);
   }
 
   show() {
@@ -125,7 +130,8 @@ export class Hud {
     this.el.boost.classList.toggle('low', clamped < 0.22);
   }
 
-  setGates(cleared, total = 8) {
+  setGates(cleared, total = this.pipTotal) {
+    this.cleared = cleared;
     if (total !== this.pipTotal) {
       this.el.pips.innerHTML = '';
       this.pips = [];
@@ -136,16 +142,27 @@ export class Hud {
         this.pips.push(p);
       }
     }
-    const perLap = total % 3 === 0 ? total / 3 : total;
-    for (let i = 0; i < this.pips.length; i++) {
-      this.pips[i].classList.toggle('done', i < cleared);
-      this.pips[i].classList.toggle('next', i === cleared && cleared < total);
-      this.pips[i].classList.toggle('lap-edge', (i + 1) % perLap === 0);
-    }
+    this.updateGates();
   }
 
   setLap(lap, total = 3) {
-    if (this.el.lap) this.el.lap.textContent = `${lap} / ${total}`;
+    this.currentLap = lap;
+    this.lapTotal = total;
+    this.el.lap.textContent = `${lap} / ${total}`;
+    this.updateGates();
+  }
+
+  updateGates() {
+    // Keep 4/4 until the finish line, not just until the last gate.
+    const perLap = this.pipTotal / this.lapTotal;
+    const start = (this.currentLap - 1) * perLap;
+    const count = Math.max(0, Math.min(perLap, this.cleared - start));
+    this.el.gateCount.textContent = `${count} / ${perLap}`;
+    this.pips.forEach((pip, i) => {
+      pip.classList.toggle('done', i < this.cleared);
+      pip.classList.toggle('next', i === this.cleared && i < start + perLap);
+      pip.classList.toggle('lap-edge', (i + 1) % perLap === 0);
+    });
   }
 
   setCombo(mult) {
@@ -221,7 +238,19 @@ export class Hud {
     this.toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
   }
 
-  showResults({ reason, score, timeLeft, gates, laps, lap, lapTimes, totalLaps, best, totalGates, rank, field, board }) {
+  setLine(text = '', seconds = 0, state = 'active') {
+    this.lineTimer = seconds;
+    this.el.lineCue.textContent = text;
+    this.el.lineCue.dataset.state = state;
+    this.el.lineCue.classList.toggle('hidden', !text);
+  }
+
+  tickLine(dt) {
+    if (this.lineTimer > 0 && (this.lineTimer -= dt) <= 0) this.setLine();
+  }
+
+  showResults({ reason, score, timeLeft, gates, laps, lap, lapTimes, totalLaps, best, totalGates, rank, field, board, lines }) {
+    this.el.resLines.textContent = String(lines);
     this.el.results.classList.remove('hidden');
     const finished = reason === 'finish';
     this.el.resEyebrow.textContent = finished ? 'RACE COMPLETE' : 'TIME UP';
